@@ -46,4 +46,15 @@ describe('az-failure lesson', () => {
     const today = new Date().toISOString().slice(0, 10);
     expect((await azFailure()).lastChecked <= today).toBe(true);
   });
+
+  test('derived timings are labeled illustrative, not docs', async () => {
+    const lesson = await azFailure();
+    const steps = [...lesson.steps, ...lesson.scenarios.flatMap((s) => s.steps)];
+    const timings = steps.flatMap((s) => s.numbers).filter((n) => /take (a server|it) out/i.test(n.label));
+    expect(timings.length).toBe(2);
+    for (const n of timings) {
+      expect(n.kind).toBe('illustrative');
+      expect(n.value).toBe('roughly 35 to 65 s');
+    }
+  });
 });

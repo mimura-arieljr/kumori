@@ -121,7 +121,7 @@ steps:
     state: { az-a: down, app1: down, app2: down, db-primary: down }
     highlight: [users-alb, alb-app3, alb-app4]
     numbers:
-      - { label: Time to take a server out (defaults), value: about 60 s (2 checks 30 s apart), kind: docs, source: alb-health }
+      - { label: Time to take a server out (defaults), value: roughly 35 to 65 s, kind: illustrative }
       - { label: Healthy app servers, value: 2 of 4, kind: illustrative }
     sourceRefs: [alb-health]
 
@@ -175,7 +175,7 @@ scenarios:
         state: { app1: down }
         highlight: [users-alb, alb-app2, alb-app3, alb-app4, app2-dbp, app3-dbp, app4-dbp]
         numbers:
-          - { label: Time to take it out (defaults), value: about 60 s (2 checks 30 s apart), kind: docs, source: alb-health }
+          - { label: Time to take it out (defaults), value: roughly 35 to 65 s, kind: illustrative }
         sourceRefs: [alb-health]
       - id: server-replaced
         title: Auto Scaling replaces it
