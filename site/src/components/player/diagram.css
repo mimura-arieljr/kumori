@@ -1,115 +1,226 @@
 .diagram {
+  position: relative;
   width: 100%;
-  height: auto;
-  font-family: inherit;
+  height: 100%;
+  min-height: 0;
+}
+.diagram > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.diagram .zone rect {
-  fill: #f6f8fa;
-  stroke: #8c96a3;
-  stroke-dasharray: 6 4;
-  transition: fill 400ms ease, stroke 400ms ease;
+/* Frames */
+.frame > rect {
+  transition: fill 0.5s, stroke 0.5s;
 }
-.diagram .zone-label {
-  font-size: 11px;
-  font-weight: 600;
-  fill: #5a6472;
-}
-.diagram .zone--down rect {
-  fill: #fff0ef;
-  stroke: #d93025;
-}
-.diagram .zone--down .zone-label {
-  fill: #b3261e;
-}
-.diagram .zone--degraded rect {
-  fill: #fff8e6;
-  stroke: #e8a317;
-}
-
-.diagram .edge {
-  fill: none;
-  stroke: #b8c0cc;
+.frame--region > rect {
+  fill: var(--region);
+  stroke: var(--zone-line);
   stroke-width: 1;
-  opacity: 0.35;
-  transition: stroke 300ms ease, opacity 300ms ease;
+  stroke-dasharray: 2 4;
 }
-.diagram .arrowhead {
-  fill: #b8c0cc;
+.frame--zone > rect {
+  stroke: var(--zone-line);
+  stroke-width: 1.2;
 }
-.diagram .arrowhead--active {
-  fill: #ff9900;
+.frame--tint-a > rect {
+  fill: var(--zone-a);
 }
-.diagram .edge--active {
-  opacity: 1;
-  stroke: #ff9900;
-  stroke-width: 3;
-  stroke-dasharray: 8 6;
-  animation: kumori-flow 900ms linear infinite;
+.frame--tint-b > rect {
+  fill: var(--zone-b);
 }
-
-@keyframes kumori-flow {
-  to {
-    stroke-dashoffset: -14;
-  }
-}
-
-.diagram .node image {
-  transition: opacity 400ms ease;
-}
-.diagram .node-label {
-  font-size: 11px;
-  fill: #1d2433;
-}
-.diagram .node-cross {
-  stroke: #d93025;
-  stroke-width: 4;
-  stroke-linecap: round;
-  opacity: 0;
-  transition: opacity 300ms ease;
-}
-.diagram .node--down image,
-.diagram .node--down .node-label {
-  opacity: 0.35;
-}
-.diagram .node--down .node-cross {
-  opacity: 1;
-}
-.diagram .node--degraded image {
+.frame--group > rect {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 5;
   opacity: 0.7;
 }
-.diagram .node--promoting image {
-  animation: kumori-pulse 1.2s ease-in-out infinite;
+.frame--down > rect {
+  stroke: var(--bad);
+  stroke-width: 1.6;
 }
-.diagram .node--new image {
-  animation: kumori-appear 600ms ease-out;
+.hatch-bg {
+  fill: color-mix(in srgb, var(--bad) 6%, transparent);
+}
+.hatch-line {
+  stroke: var(--bad);
+  stroke-width: 2;
+  opacity: 0.18;
+}
+.frame-label {
+  font: 600 12.5px var(--font-ui);
+  fill: var(--ink-soft);
+}
+.frame--down .frame-label {
+  fill: var(--bad);
 }
 
-@keyframes kumori-pulse {
-  50% {
-    opacity: 0.4;
-  }
+/* Edges */
+.edge {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+  opacity: 0.22;
+  transition: opacity 0.45s, stroke 0.45s, stroke-width 0.45s;
 }
-@keyframes kumori-appear {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+.edge--active {
+  stroke: var(--accent);
+  opacity: 0.95;
+  stroke-width: 2.2;
+  filter: var(--edge-glow);
 }
-
-/* Nodes that appear later in the story. */
-.diagram .node--hidden,
-.diagram .edge--hidden {
-  visibility: hidden;
+.edge--sync {
+  stroke-dasharray: 5 5;
+}
+.edge--sync.edge--active {
+  stroke: var(--good);
+}
+.edge--gone {
   opacity: 0;
 }
+.packet {
+  fill: var(--accent);
+  filter: var(--edge-glow);
+}
 
-/* Reduced motion: show states, skip movement. */
+/* Nodes */
+.node {
+  transition: opacity 0.45s, transform 0.45s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.node image {
+  transition: filter 0.45s;
+}
+.node-label {
+  font: 600 13px var(--font-ui);
+  fill: var(--ink);
+}
+.halo {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1;
+  transition: stroke 0.4s, fill 0.4s;
+}
+:root[data-theme='dark'] .node[data-icon='users'] image {
+  filter: invert(0.9);
+}
+.node--down {
+  opacity: 0.55;
+}
+.node--down image {
+  filter: grayscale(1);
+}
+.node--down .halo {
+  stroke: var(--bad);
+  stroke-width: 2;
+}
+.node-cross {
+  stroke: var(--bad);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.node--down .node-cross {
+  opacity: 1;
+}
+.node--degraded .halo {
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.node--promoting .halo {
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  animation: kumori-ring 1.4s ease-in-out infinite;
+}
+.node--new .halo {
+  stroke: var(--good);
+  stroke-width: 2.4;
+}
+.node--hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+@keyframes kumori-ring {
+  50% {
+    stroke-width: 5;
+  }
+}
+
+/* Interactive parts */
+.diagram--interactive [role='button'] {
+  cursor: pointer;
+}
+.diagram--interactive .node[role='button']:hover .halo,
+.diagram--interactive .node[role='button']:focus-visible .halo {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.diagram--interactive [role='button']:focus {
+  outline: none;
+}
+.diagram--interactive .frame[role='button']:focus-visible > rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* Badges (HTML overlay) */
+.badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.badge {
+  position: absolute;
+  transform: translate(0, -50%);
+  white-space: nowrap;
+  font: 600 12px/1 var(--font-ui);
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(15, 30, 50, 0.08);
+  animation: kumori-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.badge[data-tone='bad'] {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.badge[data-tone='warn'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.badge[data-tone='good'] {
+  color: var(--good);
+  border-color: var(--good);
+}
+:root[data-theme='dark'] .badge {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+@keyframes kumori-pop {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%) scale(0.9);
+  }
+}
+
+/* Static diagrams and reduced motion: no movement at all. */
 .diagram--static *,
-.diagram--static .edge--active {
+.diagram--static .badge {
   animation: none !important;
   transition: none !important;
 }
-.diagram--static .edge--active {
-  stroke-dasharray: none;
+@media (prefers-reduced-motion: reduce) {
+  .diagram * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

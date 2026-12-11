@@ -55,7 +55,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   return (
     <div className="player">
       <div className="player-main">
-        <Diagram diagram={lesson.diagram} step={step} animate={animate} replayNonce={state.replayNonce} />
+        <Diagram lesson={lesson} step={step} mode="interactive" animate={animate} paused={false} replayNonce={state.replayNonce} />
         <StepPanel
           step={step}
           position={state.stepIndex + 1}

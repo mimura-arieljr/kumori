@@ -70,6 +70,6 @@ describe('LessonPlayer', () => {
   test('uses a static diagram when reduced motion is requested', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
     const { container } = render(<LessonPlayer lesson={lesson} />);
-    expect(container.querySelector('svg')).toHaveClass('diagram--static');
+    expect(container.querySelector('.diagram')).toHaveClass('diagram--static');
   });
 });
