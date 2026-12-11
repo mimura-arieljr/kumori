@@ -3,8 +3,16 @@ import { App } from 'aws-cdk-lib';
 import { GitHubDeployStack } from './github-deploy-stack';
 import { SiteStack } from './site-stack';
 
-// us-east-1: CloudFront logging v2 and custom-domain ACM certificates must live there.
-export const ENV = { account: '445839263812', region: 'us-east-1' };
+// Sydney, chosen by the user. Future us-east-1 needs (ACM cert, logging v2) get their own stack.
+export const ENV = { account: '445839263812', region: 'ap-southeast-2' };
+
+export const GITHUB = {
+  owner: 'mimura-arieljr',
+  ownerId: 94419433,
+  repo: 'kumori',
+  repoId: 1492605140,
+  environment: 'production',
+};
 
 export function createApp(opts: { siteDistPath?: string } = {}): App {
   const app = new App();
@@ -12,6 +20,6 @@ export function createApp(opts: { siteDistPath?: string } = {}): App {
     env: ENV,
     siteDistPath: opts.siteDistPath ?? join(__dirname, '..', '..', 'site', 'dist'),
   });
-  new GitHubDeployStack(app, 'GitHubDeployStack', { env: ENV, repo: 'mimura-arieljr/kumori', branch: 'main' });
+  new GitHubDeployStack(app, 'GitHubDeployStack', { env: ENV, ...GITHUB });
   return app;
 }

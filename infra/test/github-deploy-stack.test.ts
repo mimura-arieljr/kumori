@@ -1,13 +1,12 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { ENV } from '../lib/app';
+import { ENV, GITHUB } from '../lib/app';
 import { GitHubDeployStack } from '../lib/github-deploy-stack';
 
-const props = { env: ENV, repo: 'mimura-arieljr/kumori', branch: 'main' };
 const template = (extra: object = {}) =>
-  Template.fromStack(new GitHubDeployStack(new App(), 'GitHubDeployStack', { ...props, ...extra }));
+  Template.fromStack(new GitHubDeployStack(new App(), 'GitHubDeployStack', { env: ENV, ...GITHUB, ...extra }));
 
-test('trust policy pins aud and sub exactly', () => {
+test('trust policy pins aud and the production environment subject (both formats)', () => {
   template().hasResourceProperties('AWS::IAM::Role', {
     RoleName: 'kumori-github-deploy',
     AssumeRolePolicyDocument: {
@@ -17,7 +16,10 @@ test('trust policy pins aud and sub exactly', () => {
           Condition: {
             StringEquals: {
               'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-              'token.actions.githubusercontent.com:sub': 'repo:mimura-arieljr/kumori:ref:refs/heads/main',
+              'token.actions.githubusercontent.com:sub': [
+                'repo:mimura-arieljr/kumori:environment:production',
+                'repo:mimura-arieljr@94419433/kumori@1492605140:environment:production',
+              ],
             },
           },
         }),
@@ -26,14 +28,14 @@ test('trust policy pins aud and sub exactly', () => {
   });
 });
 
-test('role can only assume cdk bootstrap roles', () => {
+test('role can only assume cdk bootstrap roles in its own region', () => {
   const policies = Object.values(template().findResources('AWS::IAM::Policy'));
   const statements = policies.flatMap((p) => p.Properties.PolicyDocument.Statement);
   expect(statements).toEqual([
     {
       Effect: 'Allow',
       Action: 'sts:AssumeRole',
-      Resource: 'arn:aws:iam::445839263812:role/cdk-hnb659fds-*',
+      Resource: 'arn:aws:iam::445839263812:role/cdk-hnb659fds-*-445839263812-ap-southeast-2',
     },
   ]);
 });

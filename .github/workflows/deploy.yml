@@ -21,6 +21,8 @@ jobs:
   deploy:
     needs: ci
     runs-on: ubuntu-latest
+    # Waits for a required reviewer; the AWS role only trusts this environment.
+    environment: production
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -38,7 +40,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: arn:aws:iam::445839263812:role/kumori-github-deploy
-          aws-region: us-east-1
+          aws-region: ap-southeast-2
       - name: Deploy site stack
         working-directory: infra
         run: npx cdk deploy SiteStack --require-approval never

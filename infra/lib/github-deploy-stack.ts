@@ -3,14 +3,17 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
 
 export interface GitHubDeployStackProps extends StackProps {
+  owner: string;
+  ownerId: number;
   repo: string;
-  branch: string;
+  repoId: number;
+  environment: string;
   existingOidcProviderArn?: string;
 }
 
 const GITHUB_OIDC = 'token.actions.githubusercontent.com';
 
-// Role GitHub Actions assumes via OIDC; it can only hand off to the CDK bootstrap roles.
+// Role GitHub Actions assumes via OIDC; it can only hand off to this region's CDK bootstrap roles.
 export class GitHubDeployStack extends Stack {
   constructor(scope: Construct, id: string, props: GitHubDeployStackProps) {
     super(scope, id, props);
@@ -26,11 +29,16 @@ export class GitHubDeployStack extends Stack {
 
     const role = new iam.Role(this, 'DeployRole', {
       roleName: 'kumori-github-deploy',
-      description: 'GitHub Actions deploy role for kumori (main branch only)',
+      description: 'GitHub Actions deploy role for kumori (production environment only)',
       assumedBy: new iam.WebIdentityPrincipal(providerArn, {
         StringEquals: {
           [`${GITHUB_OIDC}:aud`]: 'sts.amazonaws.com',
-          [`${GITHUB_OIDC}:sub`]: `repo:${props.repo}:ref:refs/heads/${props.branch}`,
+          // - Only jobs in the gated GitHub environment (required reviewer) can deploy.
+          // - Repos created after 2026-07-15 use the immutable OWNER@ID/REPO@ID subject format.
+          [`${GITHUB_OIDC}:sub`]: [
+            `repo:${props.owner}/${props.repo}:environment:${props.environment}`,
+            `repo:${props.owner}@${props.ownerId}/${props.repo}@${props.repoId}:environment:${props.environment}`,
+          ],
         },
       }),
     });
@@ -38,7 +46,7 @@ export class GitHubDeployStack extends Stack {
     role.addToPolicy(
       new iam.PolicyStatement({
         actions: ['sts:AssumeRole'],
-        resources: [`arn:aws:iam::${this.account}:role/cdk-hnb659fds-*`],
+        resources: [`arn:aws:iam::${this.account}:role/cdk-hnb659fds-*-${this.account}-${this.region}`],
       }),
     );
 

@@ -2,8 +2,6 @@ import { join } from 'node:path';
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
-import * as iam from 'aws-cdk-lib/aws-iam';
-import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
@@ -12,7 +10,7 @@ export interface SiteStackProps extends StackProps {
   siteDistPath: string;
 }
 
-// Private S3 bucket behind CloudFront (OAC), with access logs to a second private bucket.
+// Private S3 bucket behind CloudFront (OAC).
 export class SiteStack extends Stack {
   constructor(scope: Construct, id: string, props: SiteStackProps) {
     super(scope, id, props);
@@ -54,46 +52,8 @@ export class SiteStack extends Stack {
       errorResponses: [notFound(403), notFound(404)],
     });
 
-    // Access logs: standard logging (v2) to S3, encrypted with SSE-S3, kept 30 days.
-    const logBucket = new s3.Bucket(this, 'AccessLogBucket', {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
-      lifecycleRules: [{ expiration: Duration.days(30) }],
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-
-    logBucket.addToResourcePolicy(
-      new iam.PolicyStatement({
-        sid: 'AWSLogsDeliveryWrite',
-        principals: [new iam.ServicePrincipal('delivery.logs.amazonaws.com')],
-        actions: ['s3:PutObject'],
-        resources: [logBucket.arnForObjects(`AWSLogs/${this.account}/*`)],
-        conditions: {
-          StringEquals: { 's3:x-amz-acl': 'bucket-owner-full-control', 'aws:SourceAccount': this.account },
-          ArnLike: { 'aws:SourceArn': `arn:aws:logs:${this.region}:${this.account}:delivery-source:*` },
-        },
-      }),
-    );
-
-    const logSource = new logs.CfnDeliverySource(this, 'AccessLogSource', {
-      name: 'kumori-site-access-logs',
-      resourceArn: distribution.distributionArn,
-      logType: 'ACCESS_LOGS',
-    });
-    const logDestination = new logs.CfnDeliveryDestination(this, 'AccessLogDestination', {
-      name: 'kumori-site-access-logs-s3',
-      destinationResourceArn: logBucket.bucketArn,
-    });
-    logDestination.node.addDependency(logBucket.policy!);
-    const delivery = new logs.CfnDelivery(this, 'AccessLogDelivery', {
-      deliverySourceName: logSource.name,
-      deliveryDestinationArn: logDestination.attrArn,
-    });
-    delivery.node.addDependency(logSource);
-
+    // - No access logs yet: free CloudFront metrics cover the PoC.
+    // - Logging v2 must be configured in us-east-1, so it needs its own small stack.
     new s3deploy.BucketDeployment(this, 'DeploySite', {
       sources: [s3deploy.Source.asset(props.siteDistPath)],
       destinationBucket: siteBucket,

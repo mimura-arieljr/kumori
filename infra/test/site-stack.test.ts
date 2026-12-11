@@ -18,17 +18,15 @@ const behavior = (props: object) =>
     DistributionConfig: Match.objectLike({ DefaultCacheBehavior: Match.objectLike(props) }),
   });
 
-test('every bucket blocks all public access', () => {
+test('site bucket blocks all public access', () => {
   const buckets = Object.values(template.findResources('AWS::S3::Bucket'));
-  expect(buckets.length).toBeGreaterThanOrEqual(2);
-  for (const b of buckets) {
-    expect(b.Properties.PublicAccessBlockConfiguration).toEqual({
-      BlockPublicAcls: true,
-      BlockPublicPolicy: true,
-      IgnorePublicAcls: true,
-      RestrictPublicBuckets: true,
-    });
-  }
+  expect(buckets.length).toBe(1);
+  expect(buckets[0].Properties.PublicAccessBlockConfiguration).toEqual({
+    BlockPublicAcls: true,
+    BlockPublicPolicy: true,
+    IgnorePublicAcls: true,
+    RestrictPublicBuckets: true,
+  });
 });
 
 test('bucket policy denies non-TLS requests', () => {
@@ -76,26 +74,18 @@ test('403 and 404 map to /404.html with response code 404', () => {
   });
 });
 
-test('access logs are delivered to the log bucket', () => {
-  template.hasResourceProperties('AWS::Logs::DeliverySource', { LogType: 'ACCESS_LOGS' });
-  template.resourceCountIs('AWS::Logs::DeliveryDestination', 1);
-  template.resourceCountIs('AWS::Logs::Delivery', 1);
-  template.hasResourceProperties('AWS::S3::BucketPolicy', {
-    PolicyDocument: {
-      Statement: Match.arrayWith([
-        Match.objectLike({ Effect: 'Allow', Principal: { Service: 'delivery.logs.amazonaws.com' }, Action: 's3:PutObject' }),
-      ]),
-    },
-  });
+test('no access logging resources (deferred until the site is shared)', () => {
+  template.resourceCountIs('AWS::Logs::DeliverySource', 0);
+  template.resourceCountIs('AWS::Logs::Delivery', 0);
 });
 
 test('site files are deployed to the bucket', () => {
   template.resourceCountIs('Custom::CDKBucketDeployment', 1);
 });
 
-test('stacks deploy to us-east-1 in the kumori account', () => {
+test('stacks deploy to ap-southeast-2 in the kumori account', () => {
   const app = createApp({ siteDistPath: fakeDist() });
   const stack = app.node.findChild('SiteStack') as SiteStack;
-  expect(stack.region).toBe('us-east-1');
+  expect(stack.region).toBe('ap-southeast-2');
   expect(stack.account).toBe('445839263812');
 });
