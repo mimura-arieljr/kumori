@@ -13,6 +13,7 @@ export async function getStaticPaths() {
 const { lesson } = Astro.props as { lesson: Lesson };
 ---
 <Base title={`${lesson.title} | kumori`} description={lesson.intro}>
+  <main class="page">
   <header class="lesson-header">
     <h1>{lesson.title}</h1>
     <p class="lesson-meta">Pillar: {lesson.pillar} · Last checked {lesson.lastChecked}</p>
@@ -29,4 +30,5 @@ const { lesson } = Astro.props as { lesson: Lesson };
       ))}
     </ul>
   </section>
+  </main>
 </Base>

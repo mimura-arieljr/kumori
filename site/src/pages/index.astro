@@ -6,6 +6,7 @@ import { loadLessons } from '../lib/load-lessons';
 const lessons = await loadLessons(resolve('src/content/lessons'));
 ---
 <Base title="kumori: AWS architecture lessons">
+  <main class="page">
   <h1>Lessons</h1>
   <p>Step through real AWS architectures, then break them to see what fails and what recovers. Every AWS fact links to its AWS source.</p>
   <ul class="lesson-list">
@@ -18,4 +19,5 @@ const lessons = await loadLessons(resolve('src/content/lessons'));
       </li>
     ))}
   </ul>
+  </main>
 </Base>
