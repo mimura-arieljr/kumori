@@ -57,4 +57,25 @@ describe('az-failure lesson', () => {
       expect(n.value).toBe('roughly 35 to 65 s');
     }
   });
+
+  test('every node has a role', async () => {
+    for (const n of (await azFailure()).diagram.nodes) expect(n.role, n.id).toBeTruthy();
+  });
+
+  test('every step in every track has all four metrics', async () => {
+    const lesson = await azFailure();
+    expect(lesson.metrics.map((m) => m.id)).toEqual(['up', 'healthy', 'db', 'load']);
+    const steps = [...lesson.steps, ...lesson.scenarios.flatMap((s) => s.steps)];
+    for (const s of steps) expect(Object.keys(s.metrics).sort(), s.id).toEqual(['db', 'healthy', 'load', 'up']);
+  });
+
+  test('the cover step is zone-a-down', async () => {
+    expect((await azFailure()).cover).toBe('zone-a-down');
+  });
+
+  test('the Auto Scaling group is a frame, not a node', async () => {
+    const lesson = await azFailure();
+    expect(lesson.diagram.nodes.some((n) => n.id === 'asg')).toBe(false);
+    expect(lesson.diagram.frames.find((f) => f.id === 'asg')?.kind).toBe('group');
+  });
 });

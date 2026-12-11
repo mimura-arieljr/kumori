@@ -2,8 +2,6 @@ import { iconSrc } from '../../assets/aws-icons';
 import type { DiagramNode, Lesson, NodeState, Step } from '../../lib/lesson-schema';
 import './diagram.css';
 
-export const CELL_W = 120;
-export const CELL_H = 90;
 const ICON = 40;
 // Edges stop short of the icon so arrowheads stay visible.
 const EDGE_GAP = 30;
@@ -15,10 +13,7 @@ interface Props {
   replayNonce: number;
 }
 
-const center = (n: DiagramNode) => ({
-  x: n.position.col * CELL_W + CELL_W / 2,
-  y: n.position.row * CELL_H + CELL_H / 2 - 2,
-});
+const center = (n: DiagramNode) => n.at;
 
 function edgePath(a: DiagramNode, b: DiagramNode): string {
   const p = center(a);
@@ -34,19 +29,10 @@ export function Diagram({ diagram, step, animate, replayNonce }: Props) {
   const stateOf = (id: string): NodeState => step.state[id] ?? nodesById.get(id)?.defaultState ?? 'normal';
   const active = new Set(step.highlight);
 
-  const cols = Math.max(
-    ...diagram.nodes.map((n) => n.position.col + 1),
-    ...diagram.zones.map((z) => z.area.col + z.area.cols),
-  );
-  const rows = Math.max(
-    ...diagram.nodes.map((n) => n.position.row + 1),
-    ...diagram.zones.map((z) => z.area.row + z.area.rows),
-  );
-
   return (
     <svg
       className={`diagram${animate ? '' : ' diagram--static'}`}
-      viewBox={`0 0 ${cols * CELL_W} ${rows * CELL_H}`}
+      viewBox="0 0 960 540"
       role="img"
       aria-label={step.title}
     >
@@ -59,17 +45,11 @@ export function Diagram({ diagram, step, animate, replayNonce }: Props) {
         </marker>
       </defs>
 
-      {diagram.zones.map((z) => (
-        <g key={z.id} data-zone={z.id} className={`zone zone--${stateOf(z.id)}`}>
-          <rect
-            x={z.area.col * CELL_W + 4}
-            y={z.area.row * CELL_H + 4}
-            width={z.area.cols * CELL_W - 8}
-            height={z.area.rows * CELL_H - 8}
-            rx={8}
-          />
-          <text x={z.area.col * CELL_W + 12} y={z.area.row * CELL_H + 18} className="zone-label">
-            {z.label}
+      {diagram.frames.map((f) => (
+        <g key={f.id} data-zone={f.id} className={`zone zone--${stateOf(f.id)}`}>
+          <rect x={f.rect.x} y={f.rect.y} width={f.rect.w} height={f.rect.h} rx={8} />
+          <text x={f.rect.x + 8} y={f.rect.y + 14} className="zone-label">
+            {f.label}
           </text>
         </g>
       ))}

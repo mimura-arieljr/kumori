@@ -38,22 +38,35 @@ sources:
     title: "Well-Architected Reliability Pillar: REL11-BP05 Use static stability"
     url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html
 
+metrics:
+  - { id: up, label: Zones up }
+  - { id: healthy, label: Healthy servers }
+  - { id: db, label: Database }
+  - { id: load, label: Load per server }
+cover: zone-a-down
 diagram:
-  zones:
-    - { id: az-a, label: Availability Zone A, area: { col: 3, row: 0, cols: 3, rows: 2 } }
-    - { id: az-b, label: Availability Zone B, area: { col: 3, row: 3, cols: 3, rows: 2 } }
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 278, y: 12, w: 672, h: 518 } }
+    - { id: az-a, kind: zone, label: Availability Zone A, rect: { x: 398, y: 44, w: 538, h: 200 } }
+    - { id: az-b, kind: zone, label: Availability Zone B, rect: { x: 398, y: 300, w: 538, h: 214 } }
+    - id: asg
+      kind: group
+      label: Auto Scaling group
+      icon: auto-scaling
+      rect: { x: 466, y: 58, w: 240, h: 446 }
+      labelAt: { x: 478, y: 268 }
+      role: Keeps the app servers running across both zones and replaces ones that fail.
   nodes:
-    - { id: users, label: Users, icon: users, position: { col: 0, row: 2 } }
-    - { id: route53, label: Route 53, icon: route53, position: { col: 1, row: 0 } }
-    - { id: alb, label: Load balancer, icon: alb, position: { col: 2, row: 2 } }
-    - { id: asg, label: Auto Scaling group, icon: auto-scaling, position: { col: 3, row: 2 } }
-    - { id: app1, label: App 1, icon: ec2, zone: az-a, position: { col: 3, row: 0 } }
-    - { id: app2, label: App 2, icon: ec2, zone: az-a, position: { col: 3, row: 1 } }
-    - { id: app3, label: App 3, icon: ec2, zone: az-b, position: { col: 3, row: 3 } }
-    - { id: app4, label: App 4, icon: ec2, zone: az-b, position: { col: 3, row: 4 } }
-    - { id: app5, label: New server, icon: ec2, zone: az-b, position: { col: 4, row: 3 }, defaultState: hidden }
-    - { id: db-primary, label: DB primary, icon: rds, zone: az-a, position: { col: 5, row: 1 } }
-    - { id: db-standby, label: DB standby, icon: rds, zone: az-b, position: { col: 5, row: 3 } }
+    - { id: users, label: Users, icon: users, at: { x: 70, y: 270 }, role: They look up the site name, then send requests to the load balancer. }
+    - { id: route53, label: Route 53, icon: route53, at: { x: 175, y: 112 }, role: Answers the name lookup and points users at the load balancer. }
+    - { id: alb, label: Load balancer, icon: alb, at: { x: 332, y: 270 }, role: Receives every request and sends it to a healthy app server. }
+    - { id: app1, label: App 1, icon: ec2, at: { x: 520, y: 100 }, role: Runs one copy of the app in zone A. }
+    - { id: app2, label: App 2, icon: ec2, at: { x: 520, y: 190 }, role: Runs one copy of the app in zone A. }
+    - { id: app3, label: App 3, icon: ec2, at: { x: 520, y: 360 }, role: Runs one copy of the app in zone B. }
+    - { id: app4, label: App 4, icon: ec2, at: { x: 520, y: 450 }, role: Runs one copy of the app in zone B. }
+    - { id: app5, label: New server, icon: ec2, at: { x: 648, y: 405 }, defaultState: hidden, role: The replacement server Auto Scaling launches in zone B. }
+    - { id: db-primary, label: Database (primary), icon: rds, at: { x: 820, y: 145 }, role: Takes the app's reads and writes. It lives in zone A. }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 405 }, role: A copy in zone B, kept in sync and ready to take over. }
   edges:
     - { id: users-route53, from: users, to: route53 }
     - { id: users-alb, from: users, to: alb }
@@ -61,7 +74,7 @@ diagram:
     - { id: alb-app2, from: alb, to: app2 }
     - { id: alb-app3, from: alb, to: app3 }
     - { id: alb-app4, from: alb, to: app4 }
-    - { id: alb-app5, from: alb, to: app5 }
+    - { id: alb-app5, from: alb, to: app5, bend: below }
     - { id: app1-dbp, from: app1, to: db-primary }
     - { id: app2-dbp, from: app2, to: db-primary }
     - { id: app3-dbp, from: app3, to: db-primary }
@@ -71,11 +84,22 @@ diagram:
     - { id: app3-dbs, from: app3, to: db-standby }
     - { id: app4-dbs, from: app4, to: db-standby }
     - { id: app5-dbs, from: app5, to: db-standby }
-    - { id: dbp-dbs, from: db-primary, to: db-standby }
+    - { id: dbp-dbs, from: db-primary, to: db-standby, style: sync }
 
 steps:
   - id: setup
     title: The setup
+    tag: { label: Setup, tone: info }
+    keyIdea: "Two zones means one can fail without taking the whole app down."
+    changes:
+      - { text: "Two zones, two app servers in each" }
+      - { text: "Database primary in zone A, standby in zone B" }
+    badges: { db-standby: { text: Copy kept in sync } }
+    metrics:
+      up: { value: "2 of 2" }
+      healthy: { value: "4 of 4" }
+      db: { value: Primary in A }
+      load: { value: "about 25%" }
     body: >-
       This app runs in two Availability Zones, which are physically separate locations in one
       AWS Region. Route 53 answers the DNS lookup for the site and points users at the load
@@ -87,6 +111,17 @@ steps:
 
   - id: normal-traffic
     title: Normal traffic
+    tag: { label: Normal, tone: info }
+    keyIdea: "The load balancer spreads requests across both zones."
+    changes:
+      - { text: Requests spread across all four servers }
+      - { text: Every server writes to the primary }
+    badges: { app1: { text: "about 25%" }, app2: { text: "about 25%" }, app3: { text: "about 25%" }, app4: { text: "about 25%" } }
+    metrics:
+      up: { value: "2 of 2" }
+      healthy: { value: "4 of 4" }
+      db: { value: Primary in A }
+      load: { value: "about 25%" }
     body: >-
       Users look up the site in Route 53, then send requests to the load balancer. Cross-zone
       load balancing is on by default for an Application Load Balancer, so it spreads requests
@@ -99,6 +134,17 @@ steps:
 
   - id: health-checks
     title: Health checks
+    tag: { label: How it works, tone: info }
+    keyIdea: "Health checks, not people, decide when a server leaves the pool."
+    changes:
+      - { text: The load balancer probes each server }
+      - { text: "2 failures in a row: out of service" }
+    badges: { app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good }, app3: { text: healthy, tone: good }, app4: { text: healthy, tone: good } }
+    metrics:
+      up: { value: "2 of 2" }
+      healthy: { value: "4 of 4" }
+      db: { value: Primary in A }
+      load: { value: "about 25%" }
     body: >-
       The load balancer checks every server on a schedule by requesting a health check page.
       A server that fails enough checks in a row is taken out of service. It only goes back
@@ -113,6 +159,18 @@ steps:
 
   - id: zone-a-down
     title: Zone A goes dark
+    tag: { label: Failure, tone: bad }
+    keyIdea: "Detection takes time. Until 2 checks fail, some requests still go to zone A."
+    changes:
+      - { text: Zone A stops answering, tone: bad }
+      - { text: App 1 and App 2 removed after 2 failed checks, tone: bad }
+      - { text: Every request now goes to zone B, tone: warn }
+    badges: { app1: { text: failed 2 checks, tone: bad }, app2: { text: failed 2 checks, tone: bad }, db-primary: { text: not answering, tone: bad } }
+    metrics:
+      up: { value: "1 of 2", tone: bad }
+      healthy: { value: "2 of 4", tone: bad }
+      db: { value: Primary down, tone: bad }
+      load: { value: "about 50%", tone: warn }
     body: >-
       Everything in zone A stops answering: App 1, App 2 and the primary database. The load
       balancer keeps checking, and until App 1 and App 2 fail 2 checks in a row it can still
@@ -127,6 +185,17 @@ steps:
 
   - id: traffic-shifts
     title: Zone B carries everything
+    tag: { label: Impact, tone: warn }
+    keyIdea: "Static stability: size each zone so it can carry the load alone."
+    changes:
+      - { text: App 3 and App 4 carry all traffic, tone: warn }
+      - { text: Load per server roughly doubles, tone: warn }
+    badges: { app3: { text: about 2x load, tone: warn }, app4: { text: about 2x load, tone: warn } }
+    metrics:
+      up: { value: "1 of 2", tone: bad }
+      healthy: { value: "2 of 4", tone: bad }
+      db: { value: Primary down, tone: bad }
+      load: { value: about 2x, tone: warn }
     body: >-
       App 3 and App 4 now handle all the traffic, about double their normal load. That only
       works if zone B was sized to carry the full load on its own. AWS calls this static
@@ -141,6 +210,18 @@ steps:
 
   - id: db-failover
     title: The database fails over
+    tag: { label: Recovery, tone: good }
+    keyIdea: "Failover is a DNS change, so your apps must reconnect."
+    changes:
+      - { text: Standby promoted to primary, tone: good }
+      - { text: Database DNS name now points to zone B }
+      - { text: Apps reconnect to the new primary }
+    badges: { db-standby: { text: promoting, tone: warn }, db-primary: { text: not answering, tone: bad } }
+    metrics:
+      up: { value: "1 of 2", tone: bad }
+      healthy: { value: "2 of 4", tone: bad }
+      db: { value: Promoting B, tone: warn }
+      load: { value: about 2x, tone: warn }
     body: >-
       RDS detects that the primary is gone and promotes the standby in zone B. It does this by
       pointing the database's DNS name at the standby, so apps must reconnect. To know the
@@ -154,6 +235,17 @@ steps:
 
   - id: capacity-restored
     title: Capacity comes back
+    tag: { label: Recovery, tone: good }
+    keyIdea: "Auto Scaling uses load balancer health checks only if you turn them on."
+    changes:
+      - { text: Auto Scaling launches a server in zone B, tone: good }
+      - { text: It rebalances when zone A recovers }
+    badges: { app5: { text: new, tone: good }, db-standby: { text: now primary, tone: good } }
+    metrics:
+      up: { value: "1 of 2", tone: bad }
+      healthy: { value: "3 of 4", tone: warn }
+      db: { value: Primary in B, tone: good }
+      load: { value: easing, tone: good }
     body: >-
       With zone A unavailable, Auto Scaling launches replacement servers in zone B. It only
       acts on the load balancer's health checks if you turn them on for the group. By default
@@ -169,6 +261,17 @@ scenarios:
     steps:
       - id: server-down
         title: App 1 stops responding
+        tag: { label: Break it, tone: bad }
+        keyIdea: "One server down is routine. The load balancer routes around it."
+        changes:
+          - { text: App 1 removed after 2 failed checks, tone: bad }
+          - { text: The other three servers share its load }
+        badges: { app1: { text: failed 2 checks, tone: bad } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "3 of 4", tone: warn }
+          db: { value: Primary in A }
+          load: { value: "about 33%", tone: warn }
         body: >-
           App 1 crashes. After it fails 2 health checks in a row, the load balancer stops
           sending it requests and the other three servers take its share.
@@ -179,6 +282,17 @@ scenarios:
         sourceRefs: [alb-health]
       - id: server-replaced
         title: Auto Scaling replaces it
+        tag: { label: Recovery, tone: good }
+        keyIdea: "Turn on load balancer health checks so Auto Scaling replaces what the load balancer gave up on."
+        changes:
+          - { text: Auto Scaling replaces App 1, tone: good }
+          - { text: All four servers share the load again }
+        badges: { app1: { text: new, tone: good } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4", tone: good }
+          db: { value: Primary in A }
+          load: { value: "about 25%", tone: good }
         body: >-
           If the group uses load balancer health checks, Auto Scaling marks App 1 unhealthy on
           its next check and replaces it. Without them, Auto Scaling only replaces instances
@@ -193,6 +307,17 @@ scenarios:
     steps:
       - id: primary-fails
         title: The primary database fails
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Every app server can be up while every database call fails."
+        changes:
+          - { text: The primary database fails, tone: bad }
+          - { text: Database calls fail until the standby is promoted, tone: bad }
+        badges: { db-primary: { text: not answering, tone: bad }, db-standby: { text: promoting, tone: warn } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4" }
+          db: { value: Primary down, tone: bad }
+          load: { value: "about 25%" }
         body: >-
           Only the database fails. Every app server is still up, but its database calls fail
           until RDS finishes promoting the standby.
@@ -203,6 +328,17 @@ scenarios:
         sourceRefs: [rds-failover]
       - id: standby-takes-over
         title: The standby takes over
+        tag: { label: Recovery, tone: good }
+        keyIdea: "Failover moves the DNS name, so build connection retries into your app."
+        changes:
+          - { text: The standby in zone B is the new primary, tone: good }
+          - { text: Apps in both zones reconnect to it }
+        badges: { db-standby: { text: now primary, tone: good } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4" }
+          db: { value: Primary in B, tone: good }
+          load: { value: "about 25%" }
         body: >-
           RDS points the database's DNS name at the new primary in zone B, and app servers in
           both zones reconnect to it. AWS recommends building database connection retry into
@@ -216,6 +352,17 @@ scenarios:
     steps:
       - id: stale-dns
         title: Failover done, errors continue
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A finished failover does not help an app still using the old address."
+        changes:
+          - { text: Failover is done }
+          - { text: "Apps keep calling the old primary's address", tone: bad }
+        badges: { db-primary: { text: still being called, tone: bad } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4" }
+          db: { value: Primary in B }
+          load: { value: "about 25%" }
         body: >-
           RDS has finished failing over, but the app still fails. It cached the old DNS answer,
           so it keeps trying the old primary's address. Some Java setups cache DNS answers
@@ -225,6 +372,17 @@ scenarios:
         sourceRefs: [rds-failover]
       - id: stale-fix
         title: "The fix: look up again and reconnect"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Keep DNS answers only briefly and reconnect after database errors."
+        changes:
+          - { text: Apps look up the database name again, tone: good }
+          - { text: They reconnect to the new primary in zone B, tone: good }
+        badges: { db-standby: { text: now primary, tone: good } }
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4" }
+          db: { value: Primary in B, tone: good }
+          load: { value: "about 25%" }
         body: >-
           Keep DNS answers only briefly and reconnect after database errors. For Java, the RDS
           guide recommends caching DNS answers for no more than 60 seconds.

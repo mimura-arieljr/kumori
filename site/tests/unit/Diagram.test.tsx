@@ -18,8 +18,8 @@ describe('Diagram', () => {
   test('renders every node, zone and edge', () => {
     const c = draw();
     expect(c.querySelectorAll('[data-node]')).toHaveLength(4);
-    expect(c.querySelectorAll('[data-zone]')).toHaveLength(2);
-    expect(c.querySelectorAll('[data-edge]')).toHaveLength(3);
+    expect(c.querySelectorAll('[data-zone]')).toHaveLength(3);
+    expect(c.querySelectorAll('[data-edge]')).toHaveLength(4);
   });
 
   test('marks highlighted edges active', () => {
@@ -62,7 +62,7 @@ describe('Diagram', () => {
 describe('Diagram hidden nodes', () => {
   const withSpare = () => {
     const raw = rawFixture();
-    raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', zone: 'zone-b', position: { col: 3, row: 1 }, defaultState: 'hidden' });
+    raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', at: { x: 700, y: 400 }, role: 'Spare.', defaultState: 'hidden' });
     raw.diagram.edges.push({ id: 'lb-spare', from: 'lb', to: 'spare' });
     return parseLesson(raw);
   };

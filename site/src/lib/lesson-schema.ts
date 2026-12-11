@@ -16,10 +16,20 @@ const numberSchema = z.object({
 
 const nodeState = z.enum(['normal', 'down', 'degraded', 'promoting', 'new', 'hidden']);
 
+const tone = z.enum(['info', 'good', 'warn', 'bad']);
+
+// Diagram coordinates live in a fixed 960 x 540 canvas.
+const point = z.object({ x: z.number().min(0).max(960), y: z.number().min(0).max(540) });
+
 const stepSchema = z.object({
   id,
   title: z.string().min(1),
   body: z.string().min(1),
+  tag: z.object({ label: z.string().min(1), tone }).optional(),
+  keyIdea: z.string().min(1).optional(),
+  changes: z.array(z.object({ text: z.string().min(1), tone: tone.optional() })).default([]),
+  badges: z.record(z.string(), z.object({ text: z.string().min(1), tone: tone.optional() })).default({}),
+  metrics: z.record(z.string(), z.object({ value: z.string().min(1), tone: tone.optional() })).default({}),
   highlight: z.array(id).default([]),
   state: z.record(z.string(), nodeState).default({}),
   numbers: z.array(numberSchema).default([]),
@@ -28,25 +38,40 @@ const stepSchema = z.object({
 
 const scenarioSchema = z.object({ id, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
 
-const gridPos = z.object({ col: z.number().int().min(0), row: z.number().int().min(0) });
+const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
 
-const zoneSchema = z.object({
+const frameSchema = z.object({
   id,
+  kind: z.enum(['region', 'zone', 'group']),
   label: z.string().min(1),
-  area: gridPos.extend({ cols: z.number().int().min(1), rows: z.number().int().min(1) }),
+  rect: z.object({
+    x: z.number().min(0).max(960),
+    y: z.number().min(0).max(540),
+    w: z.number().positive(),
+    h: z.number().positive(),
+  }),
+  icon: iconName.optional(),
+  labelAt: point.optional(),
+  role: z.string().min(1).optional(),
 });
 
 const nodeSchema = z.object({
   id,
   label: z.string().min(1),
-  icon: z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` }),
-  zone: id.optional(),
-  position: gridPos,
+  icon: iconName,
+  at: point,
+  role: z.string().min(1),
   // Use 'hidden' for nodes that only appear later (e.g. replacement servers).
   defaultState: nodeState.default('normal'),
 });
 
-const edgeSchema = z.object({ id, from: id, to: id });
+const edgeSchema = z.object({
+  id,
+  from: id,
+  to: id,
+  style: z.enum(['flow', 'sync']).default('flow'),
+  bend: z.enum(['above', 'below']).optional(),
+});
 
 const lessonSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, 'slug must be lowercase letters, digits and hyphens'),
@@ -55,8 +80,10 @@ const lessonSchema = z.object({
   pillar: z.string().min(1),
   lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
   sources: z.array(sourceSchema),
+  metrics: z.array(z.object({ id, label: z.string().min(1) })).default([]),
+  cover: id.optional(),
   diagram: z.object({
-    zones: z.array(zoneSchema).default([]),
+    frames: z.array(frameSchema).default([]),
     nodes: z.array(nodeSchema).min(1),
     edges: z.array(edgeSchema).default([]),
   }),
@@ -67,11 +94,13 @@ const lessonSchema = z.object({
 
 export type NumberKind = z.infer<typeof numberSchema>['kind'];
 export type NodeState = z.infer<typeof nodeState>;
+export type Tone = z.infer<typeof tone>;
+export type Point = z.infer<typeof point>;
 export type Source = z.infer<typeof sourceSchema>;
 export type LessonNumber = z.infer<typeof numberSchema>;
 export type Step = z.infer<typeof stepSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
-export type Zone = z.infer<typeof zoneSchema>;
+export type Frame = z.infer<typeof frameSchema>;
 export type DiagramNode = z.infer<typeof nodeSchema>;
 export type Edge = z.infer<typeof edgeSchema>;
 export type Lesson = z.infer<typeof lessonSchema>;
@@ -93,20 +122,40 @@ function findEmDashes(value: unknown, path: string, issues: string[]): void {
   }
 }
 
-function crossReferenceIssues(lesson: Lesson): string[] {
+function duplicateIssues(kind: string, ids: string[]): string[] {
+  const seen = new Set<string>();
   const issues: string[] = [];
-  const sources = new Set(lesson.sources.map((s) => s.id));
-  const zones = new Set(lesson.diagram.zones.map((z) => z.id));
-  const nodes = new Set(lesson.diagram.nodes.map((n) => n.id));
-  const edges = new Set(lesson.diagram.edges.map((e) => e.id));
-
-  for (const n of lesson.diagram.nodes) {
-    if (n.zone && !zones.has(n.zone)) issues.push(`node "${n.id}": unknown zone "${n.zone}"`);
+  for (const i of ids) {
+    if (seen.has(i)) issues.push(`duplicate ${kind} id "${i}"`);
+    seen.add(i);
   }
-  for (const e of lesson.diagram.edges) {
+  return issues;
+}
+
+function crossReferenceIssues(lesson: Lesson): string[] {
+  const { frames: frameList, nodes: nodeList, edges: edgeList } = lesson.diagram;
+  const issues: string[] = [
+    ...duplicateIssues('node', nodeList.map((n) => n.id)),
+    ...duplicateIssues('edge', edgeList.map((e) => e.id)),
+    ...duplicateIssues('frame', frameList.map((f) => f.id)),
+    ...duplicateIssues('scenario', lesson.scenarios.map((s) => s.id)),
+    ...duplicateIssues('source', lesson.sources.map((s) => s.id)),
+    ...duplicateIssues('metric', lesson.metrics.map((m) => m.id)),
+  ];
+  const sources = new Set(lesson.sources.map((s) => s.id));
+  const frames = new Set(frameList.map((f) => f.id));
+  const nodes = new Set(nodeList.map((n) => n.id));
+  const edges = new Set(edgeList.map((e) => e.id));
+  const metrics = new Set(lesson.metrics.map((m) => m.id));
+
+  for (const e of edgeList) {
     for (const end of [e.from, e.to]) {
       if (!nodes.has(end)) issues.push(`edge "${e.id}": unknown node "${end}"`);
     }
+  }
+  if (lesson.scenarios.some((s) => s.id === 'main')) issues.push('scenario id "main" is reserved');
+  if (lesson.cover && !lesson.steps.some((s) => s.id === lesson.cover)) {
+    issues.push(`cover: unknown main step "${lesson.cover}"`);
   }
 
   const checkTrack = (track: string, steps: Step[]) => {
@@ -119,7 +168,16 @@ function crossReferenceIssues(lesson: Lesson): string[] {
         if (!edges.has(h)) issues.push(`${where}: unknown edge "${h}"`);
       }
       for (const key of Object.keys(step.state)) {
-        if (!nodes.has(key) && !zones.has(key)) issues.push(`${where}: unknown node or zone "${key}"`);
+        if (!nodes.has(key) && !frames.has(key)) issues.push(`${where}: unknown node or frame "${key}"`);
+      }
+      for (const key of Object.keys(step.badges)) {
+        if (!nodes.has(key)) issues.push(`${where}: badge on unknown node "${key}"`);
+      }
+      for (const m of metrics) {
+        if (!(m in step.metrics)) issues.push(`${where}: missing metric "${m}"`);
+      }
+      for (const key of Object.keys(step.metrics)) {
+        if (!metrics.has(key)) issues.push(`${where}: unknown metric "${key}"`);
       }
       for (const num of step.numbers) {
         if (num.kind === 'docs' && !num.source) issues.push(`${where}: docs number "${num.label}" needs a source`);

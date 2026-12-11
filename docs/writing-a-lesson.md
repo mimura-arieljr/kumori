@@ -6,17 +6,26 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 - `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`).
 - `sources`: every AWS page the lesson relies on, as `{ id, title, url }`.
-- `diagram`:
-  - `zones`: groups such as Availability Zones, placed on a grid with `area: { col, row, cols, rows }`.
-  - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`) and `position: { col, row }`. Set `defaultState: hidden` for a node that only appears later.
-  - `edges`: `{ id, from, to }` between nodes.
+- `metrics` (optional): the boxes above the diagram, as `{ id, label }`. When set, every step in every track must give each one a value.
+- `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
+- `diagram` (coordinates are in a fixed 960 x 540 canvas):
+  - `frames`: boxes drawn behind the nodes, `{ id, kind, label, rect: { x, y, w, h } }`. `kind` is `region`, `zone` (Availability Zone) or `group` (such as an Auto Scaling group). A group can have an `icon`, a `labelAt: { x, y }` and a `role`.
+  - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`), `at: { x, y }` (the icon's centre) and `role` (one sentence: what this part does in this lesson). Set `defaultState: hidden` for a node that only appears later.
+  - `edges`: `{ id, from, to }` between nodes. Optional `style: sync` (a dashed line with no moving requests, such as database replication; default `flow`) and `bend: above | below` to curve around other nodes.
 - `steps`: the main story. Each step has `id`, `title`, `body`, and optionally:
+  - `tag`: `{ label, tone }`, the pill above the title. Tones: `info`, `good`, `warn`, `bad`.
+  - `keyIdea`: the one sentence to remember.
+  - `changes`: what changed in this step, as `{ text, tone? }`.
+  - `badges`: node ids mapped to `{ text, tone? }`, small labels drawn beside the node.
+  - `metrics`: metric ids mapped to `{ value, tone? }`. These values are illustrative.
   - `highlight`: edge ids drawn as the active path.
-  - `state`: node or zone ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
+  - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`.
-- `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system.
+- `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved.
 - `closing`: the "what would you change?" question shown on the last main step.
+
+All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique within their kind.
 
 ## Number labels
 
@@ -29,7 +38,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 ## Sourcing rules
 
 1. Look every AWS fact up first with the AWS MCP Server (`search_documentation`, `read_documentation`) and the matching AWS skill.
-2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out.
+2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
 4. Update `lastChecked` whenever you re-check the sources.
 5. No em dashes anywhere (the build rejects them).
