@@ -17,7 +17,7 @@ interface Props {
 
 const center = (n: DiagramNode) => ({
   x: n.position.col * CELL_W + CELL_W / 2,
-  y: n.position.row * CELL_H + CELL_H / 2 - 8,
+  y: n.position.row * CELL_H + CELL_H / 2 - 2,
 });
 
 function edgePath(a: DiagramNode, b: DiagramNode): string {
@@ -30,8 +30,8 @@ function edgePath(a: DiagramNode, b: DiagramNode): string {
 }
 
 export function Diagram({ diagram, step, animate, replayNonce }: Props) {
-  const stateOf = (id: string): NodeState => step.state[id] ?? 'normal';
   const nodesById = new Map(diagram.nodes.map((n) => [n.id, n]));
+  const stateOf = (id: string): NodeState => step.state[id] ?? nodesById.get(id)?.defaultState ?? 'normal';
   const active = new Set(step.highlight);
 
   const cols = Math.max(
@@ -76,11 +76,12 @@ export function Diagram({ diagram, step, animate, replayNonce }: Props) {
           const from = nodesById.get(e.from);
           const to = nodesById.get(e.to);
           if (!from || !to) return null;
+          const hidden = stateOf(from.id) === 'hidden' || stateOf(to.id) === 'hidden';
           return (
             <path
               key={e.id}
               data-edge={e.id}
-              className={`edge${active.has(e.id) ? ' edge--active' : ''}`}
+              className={`edge${active.has(e.id) ? ' edge--active' : ''}${hidden ? ' edge--hidden' : ''}`}
               d={edgePath(from, to)}
               markerEnd="url(#kumori-arrow)"
             />

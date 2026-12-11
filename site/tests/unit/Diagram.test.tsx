@@ -58,3 +58,27 @@ describe('Diagram', () => {
     expect(img?.getAttribute('href')).toBe(iconSrc.users);
   });
 });
+
+describe('Diagram hidden nodes', () => {
+  const withSpare = () => {
+    const raw = rawFixture();
+    raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', zone: 'zone-b', position: { col: 3, row: 1 }, defaultState: 'hidden' });
+    raw.diagram.edges.push({ id: 'lb-spare', from: 'lb', to: 'spare' });
+    return parseLesson(raw);
+  };
+
+  test('a node with defaultState hidden is hidden, and so are its edges', () => {
+    const l = withSpare();
+    const c = render(<Diagram diagram={l.diagram} step={l.steps[0]} animate replayNonce={0} />).container;
+    expect(c.querySelector('[data-node="spare"]')).toHaveClass('node--hidden');
+    expect(c.querySelector('[data-edge="lb-spare"]')).toHaveClass('edge--hidden');
+  });
+
+  test('a step can reveal a hidden node with state new', () => {
+    const l = withSpare();
+    const step = { ...l.steps[0], state: { spare: 'new' as const }, highlight: ['lb-spare'] };
+    const c = render(<Diagram diagram={l.diagram} step={step} animate replayNonce={0} />).container;
+    expect(c.querySelector('[data-node="spare"]')).toHaveClass('node--new');
+    expect(c.querySelector('[data-edge="lb-spare"]')).not.toHaveClass('edge--hidden');
+  });
+});

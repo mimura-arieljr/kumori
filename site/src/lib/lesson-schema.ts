@@ -14,7 +14,7 @@ const numberSchema = z.object({
   source: id.optional(),
 });
 
-const nodeState = z.enum(['normal', 'down', 'degraded', 'promoting', 'new']);
+const nodeState = z.enum(['normal', 'down', 'degraded', 'promoting', 'new', 'hidden']);
 
 const stepSchema = z.object({
   id,
@@ -42,6 +42,8 @@ const nodeSchema = z.object({
   icon: z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` }),
   zone: id.optional(),
   position: gridPos,
+  // Use 'hidden' for nodes that only appear later (e.g. replacement servers).
+  defaultState: nodeState.default('normal'),
 });
 
 const edgeSchema = z.object({ id, from: id, to: id });

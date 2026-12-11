@@ -92,6 +92,13 @@
   }
 }
 
+/* Nodes that appear later in the story. */
+.diagram .node--hidden,
+.diagram .edge--hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* Reduced motion: show states, skip movement. */
 .diagram--static *,
 .diagram--static .edge--active {
