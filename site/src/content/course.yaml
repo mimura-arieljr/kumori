@@ -1,0 +1,18 @@
+# The course outline: sections in order, each with its lessons in order.
+# A lesson with a matching file in lessons/ is ready; the others show as "Coming soon".
+sections:
+  - title: Foundations
+    lessons:
+      - slug: request-through-aws
+        title: A request through AWS
+        blurb: Follow one request from a browser to the database and back.
+  - title: Reliability
+    lessons:
+      - slug: az-failure
+        title: Surviving an Availability Zone failure
+        blurb: What happens when a whole zone fails, and what keeps the app running?
+  - title: Performance and cost
+    lessons:
+      - slug: caching
+        title: Caching to cut latency and cost
+        blurb: See where a cache helps, where it hurts, and what it saves.

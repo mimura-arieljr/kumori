@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import type { Course } from '../../lib/course';
+import { positionOf } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
+import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
 import { restoreProgress, saveProgress } from '../../lib/progress';
-import { ControlBar } from './ControlBar';
-import { Diagram } from './Diagram';
+import type { Services } from '../../lib/services';
+import { ThemeToggle } from '../ThemeToggle';
+import { Diagram, type PartEvent } from './Diagram';
+import { LessonNav } from './LessonNav';
+import { MetricStrip } from './MetricStrip';
+import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { StepPanel } from './StepPanel';
+import { Timeline } from './Timeline';
 import './player.css';
 
 // Some browsers throw on localStorage access (privacy settings).
@@ -20,11 +28,28 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function LessonPlayer({ lesson }: { lesson: Lesson }) {
+// Space should still press a focused control, so the player only pauses when focus is elsewhere.
+function isControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('button, a, input, select, textarea, summary, [role="button"]') !== null;
+}
+
+interface Props {
+  lesson: Lesson;
+  services: Services;
+  course: Course;
+}
+
+export function LessonPlayer({ lesson, services, course }: Props) {
   const reducer = useMemo(() => playerReducer(lesson), [lesson]);
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [tip, setTip] = useState<Pick<PartEvent, 'part' | 'anchor' | 'bounds'> | null>(null);
+  const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
+  const dialogOpen = useRef(false);
+  dialogOpen.current = selected !== null;
 
   // Restore after mount so server HTML and the first client render match.
   useEffect(() => {
@@ -39,43 +64,168 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || dialogOpen.current) return;
       if (e.key === 'ArrowRight') dispatch({ type: 'next' });
-      if (e.key === 'ArrowLeft') dispatch({ type: 'back' });
+      else if (e.key === 'ArrowLeft') dispatch({ type: 'back' });
+      else if (e.key === 'r' || e.key === 'R') dispatch({ type: 'replay' });
+      else if (e.key === ' ' && !isControl(e.target)) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const trackKey = state.track.kind === 'main' ? 'main' : state.track.id;
+  const firstTrack = useRef(true);
+  // The control that started or ended a scenario is gone, so focus the new step's heading.
+  useEffect(() => {
+    if (firstTrack.current) {
+      firstTrack.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    if (!active || active === document.body || !active.isConnected) {
+      root.current?.querySelector<HTMLElement>('.step-panel h2')?.focus();
+    }
+  }, [trackKey]);
+
   const step = currentStep(lesson, state);
-  const total = stepsFor(lesson, state.track).length;
-  const scenario = state.track.kind === 'scenario' ? state.track.id : null;
-  const scenarioLabel = lesson.scenarios.find((s) => s.id === scenario)?.label ?? null;
+  const steps = stepsFor(lesson, state.track);
+  const total = steps.length;
+  const scenarioId = state.track.kind === 'scenario' ? state.track.id : null;
+  const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
+  const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
+  const { n, total: lessonCount } = positionOf(course, lesson.slug);
+  const stepLabel = scenarioLabel ? `${scenarioLabel}, step ${state.stepIndex + 1}` : `step ${state.stepIndex + 1}`;
+
+  const onPart = (e: PartEvent) => {
+    if (e.type === 'hover' || e.type === 'focus') setTip({ part: e.part, anchor: e.anchor, bounds: e.bounds });
+    else if (e.type === 'leave' || e.type === 'blur') setTip(null);
+    else {
+      setTip(null);
+      setSelected(e.part);
+    }
+  };
+
+  const goToMain = (index: number) => {
+    if (scenarioId) dispatch({ type: 'exitScenario' });
+    dispatch({ type: 'goTo', index });
+  };
 
   return (
-    <div className="player">
-      <div className="player-main">
-        <Diagram diagram={lesson.diagram} step={step} animate={animate} replayNonce={state.replayNonce} />
-        <StepPanel
-          step={step}
-          position={state.stepIndex + 1}
-          total={total}
-          trackLabel={scenarioLabel}
-          sources={lesson.sources}
-          closing={isLastMainStep(lesson, state) ? lesson.closing : null}
-          pillar={lesson.pillar}
-        />
-      </div>
-      <ControlBar
+    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`}>
+      <LessonNav
+        course={course}
+        slug={lesson.slug}
+        summary={`${lesson.steps.length} steps, ${lesson.scenarios.length} break-it scenarios`}
+        progress={{ step: mainIndex + 1, total: lesson.steps.length }}
+      />
+
+      <header className="lesson-head">
+        <div>
+          <p className="crumbs">
+            <a href="/" className="crumb-home">
+              All lessons
+            </a>
+            <span>
+              {lesson.pillar} / Lesson {n} of {lessonCount}
+            </span>
+          </p>
+          <h1>{lesson.title}</h1>
+          <p className="intro">{lesson.intro}</p>
+        </div>
+        <ThemeToggle />
+      </header>
+
+      <section className="stage" aria-label="Architecture diagram">
+        <div className="stage-top">
+          <MetricStrip
+            key={state.replayNonce}
+            metrics={lesson.metrics}
+            values={step.metrics}
+            previous={steps[state.stepIndex - 1]?.metrics ?? null}
+            animate={animate}
+          />
+          <div className="stage-ctl">
+            <button type="button" className="btn" title="Replay this step (R)" onClick={() => dispatch({ type: 'replay' })}>
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              Replay
+            </button>
+            {animate && (
+              <button type="button" className="btn" title="Pause or play the animation (Space)" onClick={() => setPaused((p) => !p)}>
+                {paused ? 'Play' : 'Pause'}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="canvas">
+          <div className="canvas-inner">
+            <Diagram
+              lesson={lesson}
+              step={step}
+              mode="interactive"
+              animate={animate}
+              paused={paused}
+              replayNonce={state.replayNonce}
+              onPart={onPart}
+            />
+            {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
+          </div>
+        </div>
+        <div className="stage-foot">
+          <div className="legend" aria-hidden="true">
+            <span>
+              <i />
+              Requests
+            </span>
+            <span>
+              <i className="sync" />
+              Database copy
+            </span>
+            <span>
+              <i className="idle" />
+              Idle path
+            </span>
+          </div>
+          {!scenarioId && lesson.scenarios.length > 0 && (
+            <div className="break-it">
+              <span>Break it:</span>
+              {lesson.scenarios.map((s) => (
+                <button key={s.id} type="button" onClick={() => dispatch({ type: 'enterScenario', id: s.id })}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <Timeline steps={lesson.steps} current={mainIndex} inScenario={scenarioId !== null} onGoTo={goToMain} />
+
+      <StepPanel
+        step={step}
         position={state.stepIndex + 1}
         total={total}
+        scenarioLabel={scenarioLabel}
+        sources={lesson.sources}
+        nextTitle={steps[state.stepIndex + 1]?.title ?? null}
+        closing={isLastMainStep(lesson, state) ? lesson.closing : null}
+        pillar={lesson.pillar}
+        canBack={state.stepIndex > 0}
+        canNext={state.stepIndex < total - 1}
         onBack={() => dispatch({ type: 'back' })}
         onNext={() => dispatch({ type: 'next' })}
-        onReplay={() => dispatch({ type: 'replay' })}
-        scenarios={lesson.scenarios.map((s) => ({ id: s.id, label: s.label }))}
-        activeScenarioId={scenario}
-        onEnterScenario={(id) => dispatch({ type: 'enterScenario', id })}
         onExitScenario={() => dispatch({ type: 'exitScenario' })}
+      />
+
+      <NodeDialog
+        info={selected ? partInfo(lesson, services, step, selected) : null}
+        stepLabel={stepLabel}
+        onClose={() => setSelected(null)}
       />
     </div>
   );

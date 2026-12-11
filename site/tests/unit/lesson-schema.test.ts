@@ -41,10 +41,15 @@ describe('parseLesson', () => {
     expect(issuesFor(raw).join('\n')).toContain('unknown edge "bogus"');
   });
 
-  test('rejects a state key that is not a node or zone id', () => {
+  test('rejects a state key that is not a node or frame id', () => {
     const raw = rawFixture();
     raw.steps[1].state = { mystery: 'down' };
-    expect(issuesFor(raw).join('\n')).toContain('unknown node or zone "mystery"');
+    expect(issuesFor(raw).join('\n')).toContain('unknown node or frame "mystery"');
+  });
+
+  test('accepts a state key that names a frame', () => {
+    const lesson = parseLesson(rawFixture());
+    expect(lesson.steps[1].state['zone-a']).toBe('down');
   });
 
   test('rejects an edge whose from/to is not a node id', () => {
@@ -53,11 +58,6 @@ describe('parseLesson', () => {
     expect(issuesFor(raw).join('\n')).toContain('unknown node "nowhere"');
   });
 
-  test('rejects a node whose zone is not a zone id', () => {
-    const raw = rawFixture();
-    raw.diagram.nodes[2].zone = 'zone-z';
-    expect(issuesFor(raw).join('\n')).toContain('unknown zone "zone-z"');
-  });
 
   test('rejects duplicate step ids within a track', () => {
     const raw = rawFixture();
@@ -80,7 +80,7 @@ describe('parseLesson', () => {
   test('collects all issues, not just the first', () => {
     const raw = rawFixture();
     raw.steps[0].highlight = ['bogus'];
-    raw.diagram.nodes[2].zone = 'zone-z';
+    raw.steps[0].sourceRefs = ['ghost'];
     expect(issuesFor(raw)).toHaveLength(2);
   });
 
@@ -96,3 +96,91 @@ test('rejects an unknown icon name', () => {
   raw.diagram.nodes[0].icon = 'lambda';
   expect(issuesFor(raw).join('\n')).toContain('unknown icon "lambda"');
 });
+
+describe('schema v2', () => {
+  test('fills defaults for the new step fields and edge style', () => {
+    const lesson = parseLesson(rawFixture());
+    expect(lesson.steps[0].changes).toEqual([]);
+    expect(lesson.steps[0].badges).toEqual({});
+    expect(lesson.diagram.edges[0].style).toBe('flow');
+    expect(lesson.diagram.edges[3].style).toBe('sync');
+    expect(lesson.diagram.edges[2].bend).toBe('below');
+    expect(lesson.steps[1].tag).toEqual({ label: 'Failure', tone: 'bad' });
+    expect(lesson.metrics).toEqual([{ id: 'up', label: 'Zones up' }]);
+    expect(lesson.cover).toBe('s2');
+  });
+
+  test('rejects a badge on an unknown node', () => {
+    const raw = rawFixture();
+    raw.steps[0].badges = { x: { text: 'hi' } };
+    expect(issuesFor(raw).join('\n')).toContain('badge on unknown node "x"');
+  });
+
+  test('rejects a badge on a frame', () => {
+    const raw = rawFixture();
+    raw.steps[0].badges = { 'zone-a': { text: 'hi' } };
+    expect(issuesFor(raw).join('\n')).toContain('badge on unknown node "zone-a"');
+  });
+
+  test('rejects a step that lacks a declared metric, in any track', () => {
+    const raw = rawFixture();
+    delete raw.steps[1].metrics.up;
+    delete raw.scenarios[0].steps[0].metrics;
+    const text = issuesFor(raw).join('\n');
+    expect(text).toContain('step "s2": missing metric "up"');
+    expect(text).toContain('step "k1": missing metric "up"');
+  });
+
+  test('rejects a value for an undeclared metric', () => {
+    const raw = rawFixture();
+    raw.steps[0].metrics.zzz = { value: 'x' };
+    expect(issuesFor(raw).join('\n')).toContain('unknown metric "zzz"');
+  });
+
+  test('rejects a cover that is not a main step', () => {
+    const raw = rawFixture();
+    raw.cover = 'nope';
+    expect(issuesFor(raw).join('\n')).toContain('cover: unknown main step "nope"');
+  });
+
+  test.each([
+    ['node', (r: any) => r.diagram.nodes.push({ ...r.diagram.nodes[2] }), 'app1'],
+    ['edge', (r: any) => r.diagram.edges.push({ ...r.diagram.edges[0] }), 'users-lb'],
+    ['frame', (r: any) => r.diagram.frames.push({ ...r.diagram.frames[1] }), 'zone-a'],
+    ['scenario', (r: any) => r.scenarios.push(structuredClone(r.scenarios[0])), 'kill-app'],
+    ['source', (r: any) => r.sources.push({ ...r.sources[0] }), 'src-a'],
+    ['metric', (r: any) => r.metrics.push({ ...r.metrics[0] }), 'up'],
+  ])('rejects a duplicate %s id', (kind, mutate, dup) => {
+    const raw = rawFixture();
+    mutate(raw);
+    expect(issuesFor(raw).join('\n')).toContain(`duplicate ${kind} id "${dup}"`);
+  });
+
+  test('reserves the scenario id "main"', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].id = 'main';
+    expect(issuesFor(raw).join('\n')).toContain('scenario id "main" is reserved');
+  });
+
+  test('requires a role on every node', () => {
+    const raw = rawFixture();
+    delete raw.diagram.nodes[0].role;
+    expect(issuesFor(raw).join('\n')).toContain('diagram.nodes.0.role');
+  });
+
+  test('keeps node positions inside the 960 x 540 canvas', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[0].at.x = 1000;
+    raw.diagram.nodes[1].at.y = 600;
+    const text = issuesFor(raw).join('\n');
+    expect(text).toContain('diagram.nodes.0.at.x');
+    expect(text).toContain('diagram.nodes.1.at.y');
+  });
+
+  test('a node badgeSide must be left, right or below', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[0].badgeSide = 'above';
+    expect(issuesFor(raw).join('\n')).toContain('diagram.nodes.0.badgeSide');
+  });
+});
+

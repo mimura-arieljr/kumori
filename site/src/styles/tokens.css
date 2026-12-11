@@ -1,0 +1,51 @@
+/* Theme tokens. Values from the approved mockups (light = "Console", dark = "Night shift"). */
+:root {
+  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-num: 'IBM Plex Mono', ui-monospace, monospace;
+}
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e7ecf2;
+  --surface: #ffffff;
+  --surface-2: #f3f6f9;
+  --ink: #17212c;
+  --ink-soft: #586a7d;
+  --line: #cad4df;
+  --accent: #2a62d9;
+  --on-accent: #ffffff;
+  --good: #13866f;
+  --warn: #a8650a;
+  --bad: #c2312f;
+  --zone-a: #eeeafb;
+  --zone-b: #e3f3ef;
+  --zone-line: #b9c4d2;
+  --region: #f7f9fb;
+  --stage-bg: radial-gradient(circle, #c6d0dc 1px, transparent 1.2px) 0 0 / 18px 18px, #f7f9fb;
+  --edge-glow: none;
+  --shadow: 0 1px 2px rgba(23, 33, 44, 0.06);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1322;
+  --surface: #111c2f;
+  --surface-2: #162540;
+  --ink: #e4ecf6;
+  --ink-soft: #93a6bf;
+  --line: #22344f;
+  --accent: #5ccff0;
+  --on-accent: #06121f;
+  --good: #43cf96;
+  --warn: #f2b544;
+  --bad: #ff6767;
+  --zone-a: rgba(140, 120, 255, 0.09);
+  --zone-b: rgba(67, 207, 150, 0.07);
+  --zone-line: #2b4163;
+  --region: rgba(255, 255, 255, 0.015);
+  --stage-bg: linear-gradient(rgba(92, 207, 240, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(92, 207, 240, 0.05) 1px, transparent 1px) 0 0 / 28px 28px, #0e192b;
+  --edge-glow: drop-shadow(0 0 4px rgba(92, 207, 240, 0.8));
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}

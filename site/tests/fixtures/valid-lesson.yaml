@@ -7,19 +7,24 @@ sources:
   - id: src-a
     title: Source A
     url: https://docs.aws.amazon.com/example
+metrics:
+  - { id: up, label: Zones up }
 diagram:
-  zones:
-    - { id: zone-a, label: Zone A, area: { col: 2, row: 0, cols: 1, rows: 1 } }
-    - { id: zone-b, label: Zone B, area: { col: 2, row: 1, cols: 1, rows: 1 } }
+  frames:
+    - { id: region, kind: region, label: Region, rect: { x: 260, y: 10, w: 680, h: 520 } }
+    - { id: zone-a, kind: zone, label: Zone A, rect: { x: 380, y: 30, w: 520, h: 200 } }
+    - { id: zone-b, kind: zone, label: Zone B, rect: { x: 380, y: 300, w: 520, h: 200 } }
   nodes:
-    - { id: users, label: Users, icon: users, position: { col: 0, row: 0 } }
-    - { id: lb, label: Load balancer, icon: alb, position: { col: 1, row: 0 } }
-    - { id: app1, label: App 1, icon: ec2, zone: zone-a, position: { col: 2, row: 0 } }
-    - { id: app2, label: App 2, icon: ec2, zone: zone-b, position: { col: 2, row: 1 } }
+    - { id: users, label: Users, icon: users, at: { x: 70, y: 270 }, role: Sends the requests. }
+    - { id: lb, label: Load balancer, icon: alb, at: { x: 300, y: 270 }, role: Spreads requests. }
+    - { id: app1, label: App 1, icon: ec2, at: { x: 520, y: 130 }, role: Runs the app in zone A. }
+    - { id: app2, label: App 2, icon: ec2, at: { x: 520, y: 400 }, role: Runs the app in zone B. }
   edges:
     - { id: users-lb, from: users, to: lb }
     - { id: lb-app1, from: lb, to: app1 }
-    - { id: lb-app2, from: lb, to: app2 }
+    - { id: lb-app2, from: lb, to: app2, bend: below }
+    - { id: app1-app2, from: app1, to: app2, style: sync }
+cover: s2
 steps:
   - id: s1
     title: Normal traffic
@@ -27,14 +32,22 @@ steps:
     highlight: [users-lb, lb-app1, lb-app2]
     numbers:
       - { label: Latency, value: 10 ms, kind: illustrative }
+    metrics: { up: { value: 2 of 2, tone: good } }
   - id: s2
     title: Zone A fails
     body: Only App 2 gets traffic.
+    tag: { label: Failure, tone: bad }
+    keyIdea: One zone can carry the load.
+    changes:
+      - { text: Zone A is gone, tone: bad }
+      - { text: App 2 takes all traffic }
+    badges: { app1: { text: unreachable, tone: bad } }
     highlight: [lb-app2]
     state: { zone-a: down, app1: down }
     numbers:
       - { label: Failover, value: 60 s, kind: docs, source: src-a }
     sourceRefs: [src-a]
+    metrics: { up: { value: 1 of 2, tone: bad } }
 scenarios:
   - id: kill-app
     label: Kill App 1
@@ -44,4 +57,5 @@ scenarios:
         body: The load balancer stops using it.
         highlight: [lb-app2]
         state: { app1: down }
+        metrics: { up: { value: 2 of 2 } }
 closing: What would you change?

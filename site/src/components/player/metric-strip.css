@@ -1,0 +1,67 @@
+.metric-strip {
+  min-width: 0;
+}
+.metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+/* Boxes never shrink below their content; the strip wraps instead. */
+.metric {
+  flex: none;
+  min-width: 112px;
+  box-sizing: border-box;
+  padding: 9px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.metric .k {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.metric .v {
+  font-family: var(--font-num);
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.metric[data-tone='bad'] {
+  border-color: var(--bad);
+}
+.metric[data-tone='bad'] .v {
+  color: var(--bad);
+}
+.metric[data-tone='warn'] {
+  border-color: var(--warn);
+}
+.metric[data-tone='warn'] .v {
+  color: var(--warn);
+}
+.metric[data-tone='good'] .v {
+  color: var(--good);
+}
+.metric.changed {
+  animation: kumori-flash 1.1s ease;
+}
+@keyframes kumori-flash {
+  30% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+}
+.metrics-note {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin: 8px 0 0;
+  padding-left: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric.changed {
+    animation: none;
+  }
+}

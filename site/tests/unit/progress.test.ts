@@ -76,4 +76,15 @@ describe('progress', () => {
   test('does not throw when storage.getItem throws', () => {
     expect(restoreProgress(throwingStorage(), lesson)).toEqual(initialState());
   });
+
+  test('stores the time it was saved', () => {
+    saveProgress(storage, lesson, { ...initialState(), stepIndex: 1 }, 1234);
+    expect(JSON.parse(storage.getItem(progressKey(lesson.slug))!).savedAt).toBe(1234);
+  });
+
+  test('restores a record saved before savedAt existed', () => {
+    storage.setItem(progressKey(lesson.slug), JSON.stringify({ v: 1, track: 'main', stepId: 's2' }));
+    expect(restoreProgress(storage, lesson).stepIndex).toBe(1);
+  });
 });
+

@@ -1,21 +1,47 @@
 ---
 import { resolve } from 'node:path';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { ContinueButton } from '../components/home/ContinueButton';
+import { CourseRoute } from '../components/home/CourseRoute';
 import Base from '../layouts/Base.astro';
+import { loadCourse } from '../lib/course';
 import { loadLessons } from '../lib/load-lessons';
+import '../styles/home.css';
 
 const lessons = await loadLessons(resolve('src/content/lessons'));
+const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
+const first = course.sections.flatMap((s) => s.entries).find((e) => e.ready)!;
+const sub =
+  'Step through how an architecture works, break it on purpose, then learn the fix the AWS Well-Architected Framework recommends.';
 ---
-<Base title="kumori: AWS architecture lessons">
-  <h1>Lessons</h1>
-  <p>Step through real AWS architectures, then break them to see what fails and what recovers. Every AWS fact links to its AWS source.</p>
-  <ul class="lesson-list">
-    {lessons.map((l) => (
-      <li>
-        <a href={`/lessons/${l.slug}/`}>
-          <h2>{l.title}</h2>
-          <p>{l.intro}</p>
-        </a>
-      </li>
-    ))}
-  </ul>
+<Base title="kumori: AWS architecture lessons" description={sub}>
+  <div class="home">
+    <SiteHeader />
+    <main class="home-main">
+      <section class="pitch">
+        <h1>Design AWS systems the Well-Architected way.</h1>
+        <p>{sub}</p>
+        <ol class="steps3">
+          <li>
+            <b>Understand the design</b>
+            <span>Step through how requests move through real AWS services, and why each part is there.</span>
+          </li>
+          <li>
+            <b>Break it</b>
+            <span>Kill a server, fail the database or lose a zone, and watch what happens.</span>
+          </li>
+          <li>
+            <b>Fix it the Well-Architected way <em class="pill">Coming next</em></b>
+            <span>See which best practice prevents the failure or recovers from it, with a link to it.</span>
+          </li>
+        </ol>
+        <ContinueButton lessons={lessons} firstReady={{ slug: first.slug, title: first.title }} client:load />
+      </section>
+      <section aria-label="Course map">
+        <CourseRoute course={course} lessons={lessons} client:load />
+      </section>
+    </main>
+    <SiteFooter />
+  </div>
 </Base>
