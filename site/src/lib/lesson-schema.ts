@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ICON_NAMES } from '../assets/aws-icons';
 
 const EM_DASH = '—';
 
@@ -38,7 +39,7 @@ const zoneSchema = z.object({
 const nodeSchema = z.object({
   id,
   label: z.string().min(1),
-  icon: z.string().min(1),
+  icon: z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` }),
   zone: id.optional(),
   position: gridPos,
 });

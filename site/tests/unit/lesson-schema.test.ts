@@ -90,3 +90,9 @@ describe('parseLesson', () => {
     expect(issuesFor(raw).join('\n')).toContain('lastChecked');
   });
 });
+
+test('rejects an unknown icon name', () => {
+  const raw = rawFixture();
+  raw.diagram.nodes[0].icon = 'lambda';
+  expect(issuesFor(raw).join('\n')).toContain('unknown icon "lambda"');
+});
