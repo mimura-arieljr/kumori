@@ -67,7 +67,7 @@ describe('parseLesson', () => {
 
   test('rejects an em dash anywhere in the lesson text', () => {
     const raw = rawFixture();
-    raw.steps[0].body = 'Requests flow — to both apps.';
+    raw.steps[0].body = 'Requests flow \u2014 to both apps.';
     expect(issuesFor(raw).join('\n')).toContain('em dash in steps.0.body');
   });
 

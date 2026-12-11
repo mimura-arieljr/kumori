@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ICON_NAMES } from '../assets/aws-icons';
 
-const EM_DASH = '—';
+const EM_DASH = '\u2014';
 
 const id = z.string().min(1);
 
