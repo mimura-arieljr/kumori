@@ -65,8 +65,8 @@ diagram:
     - { id: app3, label: App 3, icon: ec2, at: { x: 520, y: 360 }, role: Runs one copy of the app in zone B. }
     - { id: app4, label: App 4, icon: ec2, at: { x: 520, y: 450 }, role: Runs one copy of the app in zone B. }
     - { id: app5, label: New server, icon: ec2, at: { x: 648, y: 405 }, defaultState: hidden, role: The replacement server Auto Scaling launches in zone B. }
-    - { id: db-primary, label: Database (primary), icon: rds, at: { x: 820, y: 145 }, role: Takes the app's reads and writes. It lives in zone A. }
-    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 405 }, role: A copy in zone B, kept in sync and ready to take over. }
+    - { id: db-primary, label: Database (primary), icon: rds, at: { x: 820, y: 145 }, badgeSide: below, role: Takes the app's reads and writes. It lives in zone A. }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 405 }, badgeSide: below, role: A copy in zone B, kept in sync and ready to take over. }
   edges:
     - { id: users-route53, from: users, to: route53 }
     - { id: users-alb, from: users, to: alb }

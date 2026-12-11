@@ -182,3 +182,26 @@ describe('LessonPlayer behaviour', () => {
     expect(container.querySelectorAll('.packet')).toHaveLength(0);
   });
 });
+
+describe('LessonPlayer focus and announcements', () => {
+  test('entering or leaving a scenario moves focus to the step heading', () => {
+    renderPlayer();
+    const kill = screen.getByRole('button', { name: 'Kill App 1' });
+    kill.focus();
+    fireEvent.click(kill);
+    expect(screen.getByRole('heading', { level: 2, name: 'App 1 dies' })).toHaveFocus();
+    const back = screen.getByRole('button', { name: 'Back to the main story' });
+    back.focus();
+    fireEvent.click(back);
+    expect(screen.getByRole('heading', { level: 2, name: 'Normal traffic' })).toHaveFocus();
+  });
+
+  test('the live region stays the same element across steps', () => {
+    const { container } = renderPlayer();
+    const live = container.querySelector('[aria-live]');
+    next();
+    expect(container.querySelector('[aria-live]')).toBe(live);
+    expect(live).toHaveTextContent('Zone A fails');
+  });
+});
+

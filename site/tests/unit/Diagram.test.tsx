@@ -105,6 +105,29 @@ describe('Diagram', () => {
     expect(c2.querySelector('[data-badge="app1"]')).not.toHaveClass('badge--left');
   });
 
+  test('a node can ask for its badge below it', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[2].badgeSide = 'below';
+    const l = parseLesson(raw);
+    const { container: c } = draw({ l, step: l.steps[1] });
+    expect(c.querySelector('[data-badge="app1"]')).toHaveClass('badge--below');
+  });
+
+  test('request dots start mid-path, not parked at the corner', () => {
+    const step = { ...s1, highlight: ['users-lb', 'lb-app1', 'lb-app2'] };
+    const { container: c } = draw({ step });
+    const begins = [...c.querySelectorAll('animateMotion')].map((a) => a.getAttribute('begin'));
+    expect(begins.length).toBe(6);
+    for (const b of begins) expect(b).toMatch(/^-\d/);
+  });
+
+  test('part events carry the container size', () => {
+    const onPart = vi.fn();
+    const { container: c } = draw({ onPart });
+    fireEvent.focus(c.querySelector('[data-node="lb"]')!);
+    expect(onPart.mock.calls[0][0].bounds).toEqual({ w: expect.any(Number), h: expect.any(Number) });
+  });
+
   test('draws node icons from the icon registry and marks the icon name', () => {
     const { container: c } = draw();
     const users = c.querySelector('[data-node="users"]')!;

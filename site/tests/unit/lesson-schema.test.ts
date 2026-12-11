@@ -176,4 +176,11 @@ describe('schema v2', () => {
     expect(text).toContain('diagram.nodes.0.at.x');
     expect(text).toContain('diagram.nodes.1.at.y');
   });
+
+  test('a node badgeSide must be left, right or below', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[0].badgeSide = 'above';
+    expect(issuesFor(raw).join('\n')).toContain('diagram.nodes.0.badgeSide');
+  });
 });
+

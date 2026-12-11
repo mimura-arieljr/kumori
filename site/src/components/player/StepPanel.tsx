@@ -45,9 +45,10 @@ export function StepPanel(p: Props) {
         )}
       </div>
 
-      {/* Keyed by step so the fade replays on each step. */}
-      <div className="swap" key={step.id} aria-live="polite">
-        <h2>{step.title}</h2>
+      {/* Stable live region; the keyed child replays the fade on each step. */}
+      <div aria-live="polite">
+      <div className="swap" key={step.id}>
+        <h2 tabIndex={-1}>{step.title}</h2>
         <p className="body">{step.body}</p>
 
         {step.keyIdea && (
@@ -121,6 +122,7 @@ export function StepPanel(p: Props) {
             <p className="pillar">Pillar: {p.pillar}</p>
           </div>
         )}
+      </div>
       </div>
 
       <div className="nav-btns">

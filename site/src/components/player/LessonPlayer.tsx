@@ -44,9 +44,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
-  const [tip, setTip] = useState<{ part: PartRef; anchor: { x: number; y: number } } | null>(null);
+  const [tip, setTip] = useState<Pick<PartEvent, 'part' | 'anchor' | 'bounds'> | null>(null);
   const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
   const dialogOpen = useRef(false);
   dialogOpen.current = selected !== null;
 
@@ -76,6 +77,20 @@ export function LessonPlayer({ lesson, services, course }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const trackKey = state.track.kind === 'main' ? 'main' : state.track.id;
+  const firstTrack = useRef(true);
+  // The control that started or ended a scenario is gone, so focus the new step's heading.
+  useEffect(() => {
+    if (firstTrack.current) {
+      firstTrack.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    if (!active || active === document.body || !active.isConnected) {
+      root.current?.querySelector<HTMLElement>('.step-panel h2')?.focus();
+    }
+  }, [trackKey]);
+
   const step = currentStep(lesson, state);
   const steps = stepsFor(lesson, state.track);
   const total = steps.length;
@@ -86,7 +101,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const stepLabel = scenarioLabel ? `${scenarioLabel}, step ${state.stepIndex + 1}` : `step ${state.stepIndex + 1}`;
 
   const onPart = (e: PartEvent) => {
-    if (e.type === 'hover' || e.type === 'focus') setTip({ part: e.part, anchor: e.anchor });
+    if (e.type === 'hover' || e.type === 'focus') setTip({ part: e.part, anchor: e.anchor, bounds: e.bounds });
     else if (e.type === 'leave' || e.type === 'blur') setTip(null);
     else {
       setTip(null);
@@ -100,7 +115,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   };
 
   return (
-    <div className={`lesson-app${scenarioId ? ' in-scenario' : ''}`}>
+    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`}>
       <LessonNav
         course={course}
         slug={lesson.slug}
@@ -158,7 +173,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
               replayNonce={state.replayNonce}
               onPart={onPart}
             />
-            {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} />}
+            {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
           </div>
         </div>
         <div className="stage-foot">

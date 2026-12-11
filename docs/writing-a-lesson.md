@@ -10,7 +10,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
 - `diagram` (coordinates are in a fixed 960 x 540 canvas):
   - `frames`: boxes drawn behind the nodes, `{ id, kind, label, rect: { x, y, w, h } }`. `kind` is `region`, `zone` (Availability Zone) or `group` (such as an Auto Scaling group). A group can have an `icon`, a `labelAt: { x, y }` and a `role`.
-  - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`), `at: { x, y }` (the icon's centre) and `role` (one sentence: what this part does in this lesson). Set `defaultState: hidden` for a node that only appears later.
+  - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`), `at: { x, y }` (the icon's centre) and `role` (one sentence: what this part does in this lesson). Set `defaultState: hidden` for a node that only appears later. Optional `badgeSide: left | right | below` moves its badge when it would cover another node (default: right, or left near the right edge).
   - `edges`: `{ id, from, to }` between nodes. Optional `style: sync` (a dashed line with no moving requests, such as database replication; default `flow`) and `bend: above | below` to curve around other nodes.
 - `steps`: the main story. Each step has `id`, `title`, `body`, and optionally:
   - `tag`: `{ label, tone }`, the pill above the title. Tones: `info`, `good`, `warn`, `bad`.

@@ -11,6 +11,8 @@ export interface PartEvent {
   part: PartRef;
   // Pixels relative to the diagram container, at the part's centre.
   anchor: { x: number; y: number };
+  // The container's size, so a tooltip can stay inside it.
+  bounds: { w: number; h: number };
 }
 
 interface Props {
@@ -27,6 +29,8 @@ const ICON = 44;
 const BADGE_OFFSET = TILE / 2 + 4;
 // Nodes right of this x get their badge on the left, so it stays inside the stage.
 const BADGE_FLIP_X = VIEW.w * 0.78;
+// Top edge of a badge placed under the node label.
+const BADGE_BELOW = TILE / 2 + 26;
 
 const frameCentre = (f: Frame) => ({ x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 });
 
@@ -73,7 +77,10 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
 
   const partProps = (part: PartRef, label: string, at: { x: number; y: number }) => {
     if (!interactive) return {};
-    const fire = (type: PartEvent['type']) => onPart?.({ type, part, anchor: toLocal(at.x, at.y) });
+    const fire = (type: PartEvent['type']) => {
+      const box = wrap.current?.getBoundingClientRect();
+      onPart?.({ type, part, anchor: toLocal(at.x, at.y), bounds: { w: box?.width ?? 0, h: box?.height ?? 0 } });
+    };
     return {
       tabIndex: 0,
       role: 'button',
@@ -169,7 +176,7 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
             {flowEdges.flatMap((e, k) =>
               [0, 1].map((n) => (
                 <circle key={`${e.id}-${n}`} r={4} className="packet" data-edge={e.id}>
-                  <animateMotion dur="1.8s" repeatCount="indefinite" begin={`${(n * 0.9 + k * 0.13).toFixed(2)}s`}>
+                  <animateMotion dur="1.8s" repeatCount="indefinite" begin={`-${(n * 0.9 + k * 0.13 + 0.01).toFixed(2)}s`}>
                     <mpath href={`#${uid}-e-${e.id}`} />
                   </animateMotion>
                 </circle>
@@ -202,12 +209,15 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
           {Object.entries(step.badges).map(([id, b]) => {
             const n = nodesById.get(id);
             if (!n || hidden(id)) return null;
-            const left = n.at.x > BADGE_FLIP_X;
-            const p = toLocal(n.at.x + (left ? -BADGE_OFFSET : BADGE_OFFSET), n.at.y);
+            const side = n.badgeSide ?? (n.at.x > BADGE_FLIP_X ? 'left' : 'right');
+            const p =
+              side === 'below'
+                ? toLocal(n.at.x, n.at.y + BADGE_BELOW)
+                : toLocal(n.at.x + (side === 'left' ? -BADGE_OFFSET : BADGE_OFFSET), n.at.y);
             return (
               <div
                 key={id}
-                className={`badge${left ? ' badge--left' : ''}`}
+                className={`badge${side === 'right' ? '' : ` badge--${side}`}`}
                 data-badge={id}
                 data-tone={b.tone}
                 style={{ left: p.x, top: p.y }}

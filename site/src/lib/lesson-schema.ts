@@ -61,6 +61,8 @@ const nodeSchema = z.object({
   icon: iconName,
   at: point,
   role: z.string().min(1),
+  // Where this node's badge goes; default: right, or left near the right edge.
+  badgeSide: z.enum(['left', 'right', 'below']).optional(),
   // Use 'hidden' for nodes that only appear later (e.g. replacement servers).
   defaultState: nodeState.default('normal'),
 });

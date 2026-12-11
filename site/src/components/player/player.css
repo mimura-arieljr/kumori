@@ -99,12 +99,12 @@
 .lesson-nav .soon {
   opacity: 0.6;
 }
-.progress {
+.lesson-nav .progress {
   margin-top: auto;
   font-size: 13px;
   color: var(--ink-soft);
 }
-.bar {
+.lesson-nav .bar {
   height: 6px;
   border-radius: 3px;
   background: var(--surface-2);
@@ -112,7 +112,7 @@
   margin-top: 8px;
   overflow: hidden;
 }
-.bar i {
+.lesson-nav .bar i {
   display: block;
   height: 100%;
   background: var(--accent);
@@ -319,7 +319,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar i {
+  .lesson-nav .bar i {
     transition: none;
   }
 }

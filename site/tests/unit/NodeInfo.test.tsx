@@ -75,3 +75,26 @@ describe('NodeTooltip', () => {
     expect(tip).toHaveStyle({ left: '100px', top: '50px' });
   });
 });
+
+describe('NodeTooltip placement', () => {
+  const bounds = { w: 600, h: 400 };
+  const left = () => parseFloat(screen.getByRole('tooltip').style.left);
+
+  test('stays inside the stage near the left and right edges', () => {
+    const { rerender } = render(<NodeTooltip info={info} anchor={{ x: 10, y: 300 }} bounds={bounds} />);
+    expect(left()).toBeGreaterThanOrEqual(133);
+    rerender(<NodeTooltip info={info} anchor={{ x: 590, y: 300 }} bounds={bounds} />);
+    expect(left()).toBeLessThanOrEqual(600 - 133);
+  });
+
+  test('opens below the part near the top', () => {
+    render(<NodeTooltip info={info} anchor={{ x: 300, y: 60 }} bounds={bounds} />);
+    expect(screen.getByRole('tooltip')).toHaveClass('node-tip--below');
+  });
+
+  test('opens above the part otherwise', () => {
+    render(<NodeTooltip info={info} anchor={{ x: 300, y: 300 }} bounds={bounds} />);
+    expect(screen.getByRole('tooltip')).not.toHaveClass('node-tip--below');
+  });
+});
+

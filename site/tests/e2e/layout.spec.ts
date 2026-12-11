@@ -17,20 +17,73 @@ async function overflowing(page: Page) {
   }, BOXES);
 }
 
-for (const width of [390, 768, 1280, 2560]) {
+// Text must not touch a box's border, and badges must not cover each other or a node.
+async function crowded(page: Page) {
+  return page.evaluate(() => {
+    const bad: string[] = [];
+    for (const m of document.querySelectorAll<HTMLElement>('.metric')) {
+      if (parseFloat(getComputedStyle(m).paddingLeft) < 8) bad.push(`metric padding: ${m.textContent}`);
+    }
+    const rect = (el: Element) => el.getBoundingClientRect();
+    const hit = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+    const badges = [...document.querySelectorAll('.badge')];
+    const tiles = [...document.querySelectorAll('.node:not(.node--hidden)')].map((n) => ({
+      id: n.getAttribute('data-node'),
+      r: rect(n.querySelector('.halo')!),
+    }));
+    badges.forEach((b, i) => {
+      const r = rect(b);
+      badges.slice(i + 1).forEach((o) => {
+        if (hit(r, rect(o))) bad.push(`badges overlap: ${b.textContent} / ${o.textContent}`);
+      });
+      for (const t of tiles) if (hit(r, t.r)) bad.push(`badge "${b.textContent}" covers ${t.id}`);
+      for (const l of document.querySelectorAll('.node:not(.node--hidden) .node-label')) {
+        if (hit(r, rect(l))) bad.push(`badge "${b.textContent}" covers label ${l.textContent}`);
+      }
+    });
+    return bad;
+  });
+}
+
+const STEPS = 7;
+
+for (const width of [390, 768, 1280, 1600, 2560]) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`no overflow at ${width}px, ${theme}`, async ({ page }) => {
+    test(`no overflow or crowding at ${width}px, ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      // Motion on: the metric flash class is only added when animating.
       await page.emulateMedia({ colorScheme: theme });
       await open(page, '/');
       expect(await overflowing(page)).toEqual([]);
       await open(page, LESSON);
-      await page.keyboard.press('ArrowRight');
-      await page.keyboard.press('ArrowRight');
-      await page.keyboard.press('ArrowRight');
-      expect(await overflowing(page)).toEqual([]);
+      for (let s = 1; s <= STEPS; s++) {
+        // Let the badge pop-in finish so boxes are measured where they settle.
+        await page.waitForTimeout(450);
+        expect(await overflowing(page), `step ${s}`).toEqual([]);
+        expect(await crowded(page), `step ${s}`).toEqual([]);
+        await page.keyboard.press('ArrowRight');
+      }
     });
   }
+}
+
+for (const width of [768, 1280, 1600, 2560]) {
+  test(`tooltips stay inside the stage at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, LESSON);
+    const stage = (await page.locator('.stage').boundingBox())!;
+    for (const node of await page.locator('.node:not(.node--hidden)').all()) {
+      await node.hover();
+      const tip = (await page.getByRole('tooltip').boundingBox())!;
+      const id = await node.getAttribute('data-node');
+      expect(tip.x, id!).toBeGreaterThanOrEqual(stage.x);
+      expect(tip.y, id!).toBeGreaterThanOrEqual(stage.y);
+      expect(tip.x + tip.width, id!).toBeLessThanOrEqual(stage.x + stage.width);
+      expect(tip.y + tip.height, id!).toBeLessThanOrEqual(stage.y + stage.height);
+    }
+  });
 }
 
 test.describe('phone', () => {

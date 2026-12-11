@@ -2,9 +2,22 @@ import { useEffect, useId, useRef } from 'react';
 import type { PartInfo } from '../../lib/part-info';
 import './node-info.css';
 
-export function NodeTooltip({ info, anchor }: { info: PartInfo; anchor: { x: number; y: number } }) {
+// Half the tooltip width plus a small margin.
+const TIP_HALF = 133;
+// Closer to the top than this, the tooltip opens below the part.
+const TIP_FLIP_Y = 200;
+
+interface TooltipProps {
+  info: PartInfo;
+  anchor: { x: number; y: number };
+  bounds?: { w: number; h: number };
+}
+
+export function NodeTooltip({ info, anchor, bounds }: TooltipProps) {
+  const x = bounds && bounds.w > 2 * TIP_HALF ? Math.min(Math.max(anchor.x, TIP_HALF), bounds.w - TIP_HALF) : anchor.x;
+  const below = anchor.y < TIP_FLIP_Y;
   return (
-    <div className="node-tip" role="tooltip" style={{ left: `${anchor.x}px`, top: `${anchor.y}px` }}>
+    <div className={`node-tip${below ? ' node-tip--below' : ''}`} role="tooltip" style={{ left: `${x}px`, top: `${anchor.y}px` }}>
       <b>{info.label}</b>
       <span>{info.firstSentence}</span>
       <div className="state" data-tone={info.now.tone}>

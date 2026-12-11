@@ -13,6 +13,9 @@
   font-size: 13px;
   line-height: 1.45;
 }
+.node-tip--below {
+  transform: translate(-50%, 40px);
+}
 .node-tip b {
   display: block;
   font-size: 14px;
