@@ -1,0 +1,9 @@
+node_modules/
+dist/
+cdk.out/
+.astro/
+docs/superpowers/
+.superpowers/
+test-results/
+playwright-report/
+.DS_Store
