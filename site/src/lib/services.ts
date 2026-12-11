@@ -1,0 +1,44 @@
+import { readFile } from 'node:fs/promises';
+import { parse } from 'yaml';
+import { z } from 'zod';
+import { ICON_NAMES, type IconName } from '../assets/aws-icons';
+
+export type ServiceKey = IconName | 'region' | 'availability-zone';
+export const SERVICE_KEYS: readonly ServiceKey[] = [...ICON_NAMES, 'region', 'availability-zone'];
+
+const entry = z.object({
+  name: z.string().min(1),
+  kind: z.string().min(1),
+  what: z.string().min(1),
+  url: z.url().optional(),
+  lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
+});
+export type ServiceInfo = z.infer<typeof entry>;
+export type Services = Record<ServiceKey, ServiceInfo>;
+
+const EM_DASH = '—';
+
+export function parseServices(raw: unknown): Services {
+  const shape = Object.fromEntries(SERVICE_KEYS.map((k) => [k, entry]));
+  const result = z.object(shape).safeParse(raw);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `services.${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Invalid services.yaml:\n- ${issues.join('\n- ')}`);
+  }
+  const services = result.data as Services;
+  const issues: string[] = [];
+  for (const k of SERVICE_KEYS) {
+    const s = services[k];
+    // Every AWS part links its AWS page; only "users" is not an AWS service.
+    if (k !== 'users' && !s.url) issues.push(`services.${k}: url is required`);
+    for (const [field, value] of Object.entries(s)) {
+      if (typeof value === 'string' && value.includes(EM_DASH)) issues.push(`em dash in services.${k}.${field}`);
+    }
+  }
+  if (issues.length) throw new Error(`Invalid services.yaml:\n- ${issues.join('\n- ')}`);
+  return services;
+}
+
+export async function loadServices(file: string): Promise<Services> {
+  return parseServices(parse(await readFile(file, 'utf8')));
+}

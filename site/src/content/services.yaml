@@ -1,0 +1,68 @@
+# Short descriptions of each diagram part, shared by every lesson.
+# Paraphrased from the linked AWS page; re-read the page when you change an entry.
+users:
+  name: Users
+  kind: People using the app
+  what: >-
+    People opening the site in a web browser. Every request in the diagram starts with them.
+  lastChecked: "2026-12-12"
+route53:
+  name: Amazon Route 53
+  kind: DNS service
+  what: >-
+    The AWS Domain Name System (DNS) service. When someone enters your site's name, Route 53
+    tells their browser where to connect. It can also register domain names and check whether
+    your servers are healthy.
+  url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html
+  lastChecked: "2026-12-12"
+alb:
+  name: Application Load Balancer
+  kind: Elastic Load Balancing
+  what: >-
+    A single entry point that spreads incoming requests across many targets, such as EC2
+    instances, in one or more Availability Zones. It keeps checking the health of those targets
+    and sends requests only to the healthy ones.
+  url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html
+  lastChecked: "2026-12-12"
+ec2:
+  name: Amazon EC2 instance
+  kind: Virtual server
+  what: >-
+    A virtual server in the AWS Cloud. Its instance type decides how much compute, memory,
+    storage and network it gets, and you can run as many or as few as you need.
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html
+  lastChecked: "2026-12-12"
+rds:
+  name: Amazon RDS
+  kind: Managed relational database
+  what: >-
+    A managed service for relational databases such as MySQL and PostgreSQL. AWS handles
+    routine work like backups, patching, and detecting and recovering from failures. It can keep
+    a synchronous standby copy to fail over to when the primary has problems.
+  url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  lastChecked: "2026-12-12"
+auto-scaling:
+  name: Amazon EC2 Auto Scaling
+  kind: Keeps the right number of servers running
+  what: >-
+    Keeps the right number of EC2 instances running for your app. You put instances in an Auto
+    Scaling group with a minimum, maximum and desired size, and it replaces instances that fail
+    health checks. It can also keep instances balanced across Availability Zones.
+  url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html
+  lastChecked: "2026-12-12"
+region:
+  name: AWS Region
+  kind: Geographic area
+  what: >-
+    A separate geographic area where AWS runs its data centers. Each Region is isolated from the
+    others, and AWS does not copy your resources between Regions for you.
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
+  lastChecked: "2026-12-12"
+availability-zone:
+  name: Availability Zone
+  kind: Isolated location in a Region
+  what: >-
+    One of several isolated locations inside a Region. Running instances in more than one
+    Availability Zone protects your app if a single location fails.
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
+  lastChecked: "2026-12-12"

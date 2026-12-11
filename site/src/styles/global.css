@@ -78,3 +78,22 @@ a {
   font-size: 18px;
   color: var(--accent);
 }
+.btn {
+  font: 500 13px/1 var(--font-ui);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.btn:hover {
+  border-color: var(--ink-soft);
+}
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}

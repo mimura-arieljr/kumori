@@ -1,0 +1,98 @@
+import { describe, expect, test } from 'vitest';
+import { parseLesson, type Step } from '../../src/lib/lesson-schema';
+import { partInfo, rightNow } from '../../src/lib/part-info';
+import type { Services } from '../../src/lib/services';
+import { rawFixture } from '../helpers';
+
+const lesson = parseLesson(rawFixture());
+const base = lesson.steps[0];
+const step = (extra: Partial<Step>): Step => ({ ...base, state: {}, badges: {}, ...extra });
+const app1 = { kind: 'node' as const, id: 'app1' };
+
+const svc = (name: string, kind: string, url?: string) => ({
+  name,
+  kind,
+  what: `${name} does one thing. It also does another.`,
+  url,
+  lastChecked: '2026-12-12',
+});
+const services: Services = {
+  users: svc('Users', 'People using the app'),
+  route53: svc('Amazon Route 53', 'DNS service', 'https://docs.aws.amazon.com/r53'),
+  alb: svc('Application Load Balancer', 'Elastic Load Balancing', 'https://docs.aws.amazon.com/alb'),
+  ec2: svc('Amazon EC2 instance', 'Virtual server', 'https://docs.aws.amazon.com/ec2'),
+  rds: svc('Amazon RDS', 'Managed relational database', 'https://docs.aws.amazon.com/rds'),
+  'auto-scaling': svc('Amazon EC2 Auto Scaling', 'Scaling service', 'https://docs.aws.amazon.com/as'),
+  region: svc('AWS Region', 'Geographic area', 'https://docs.aws.amazon.com/reg'),
+  'availability-zone': svc('Availability Zone', 'Isolated location', 'https://docs.aws.amazon.com/az'),
+};
+
+describe('rightNow', () => {
+  test('down uses the badge text, or "not answering"', () => {
+    expect(rightNow(lesson, step({ state: { app1: 'down' }, badges: { app1: { text: 'failed 2 checks', tone: 'bad' } } }), app1)).toEqual({
+      text: 'Down: failed 2 checks',
+      tone: 'bad',
+    });
+    expect(rightNow(lesson, step({ state: { app1: 'down' } }), app1)).toEqual({ text: 'Down: not answering', tone: 'bad' });
+  });
+
+  test('degraded', () => {
+    const now = rightNow(lesson, step({ state: { app1: 'degraded' }, badges: { app1: { text: 'slow' } } }), app1);
+    expect(now).toEqual({ text: 'Degraded: slow', tone: 'warn' });
+  });
+
+  test('promoting and new', () => {
+    expect(rightNow(lesson, step({ state: { app1: 'promoting' } }), app1)).toEqual({ text: 'Being promoted to primary', tone: 'warn' });
+    expect(rightNow(lesson, step({ state: { app1: 'new' } }), app1)).toEqual({ text: 'Just launched by Auto Scaling', tone: 'good' });
+  });
+
+  test('a badge alone is shown capitalised with its tone', () => {
+    expect(rightNow(lesson, step({ badges: { app1: { text: 'about 2x load', tone: 'warn' } } }), app1)).toEqual({
+      text: 'About 2x load',
+      tone: 'warn',
+    });
+    expect(rightNow(lesson, step({ badges: { app1: { text: 'about 25%' } } }), app1)).toEqual({ text: 'About 25%', tone: 'neutral' });
+  });
+
+  test('otherwise working normally', () => {
+    expect(rightNow(lesson, step({}), app1)).toEqual({ text: 'Working normally', tone: 'good' });
+  });
+
+  test('a down zone frame is unreachable', () => {
+    expect(rightNow(lesson, step({ state: { 'zone-a': 'down' } }), { kind: 'frame', id: 'zone-a' })).toEqual({
+      text: 'Unreachable',
+      tone: 'bad',
+    });
+  });
+});
+
+describe('partInfo', () => {
+  test('an app server is titled by its label, with the service name as its kind', () => {
+    const info = partInfo(lesson, services, base, app1);
+    expect(info.title).toBe('App 1');
+    expect(info.kind).toBe('Amazon EC2 instance');
+    expect(info.label).toBe('App 1 (Amazon EC2 instance)');
+    expect(info.role).toBe('Runs the app in zone A.');
+    expect(info.firstSentence).toBe('Amazon EC2 instance does one thing.');
+    expect(info.url).toBe('https://docs.aws.amazon.com/ec2');
+    expect(info.icon).toBeTruthy();
+  });
+
+  test('a service node is titled by the service name and kind', () => {
+    const info = partInfo(lesson, services, base, { kind: 'node', id: 'lb' });
+    expect(info.title).toBe('Application Load Balancer');
+    expect(info.kind).toBe('Elastic Load Balancing');
+    expect(info.label).toBe('Application Load Balancer');
+  });
+
+  test('a zone frame uses the zone glossary entry', () => {
+    const info = partInfo(lesson, services, base, { kind: 'frame', id: 'zone-a' });
+    expect(info.title).toBe('Zone A');
+    expect(info.kind).toBe('Availability Zone');
+    expect(info.url).toBe('https://docs.aws.amazon.com/az');
+  });
+
+  test('users have no docs link', () => {
+    expect(partInfo(lesson, services, base, { kind: 'node', id: 'users' }).url).toBeUndefined();
+  });
+});

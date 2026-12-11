@@ -4,7 +4,8 @@ import type { DiagramNode, Frame, Lesson, NodeState, Step } from '../../lib/less
 import { TILE, VIEW, edgePath } from './geometry';
 import './diagram.css';
 
-export type PartRef = { kind: 'node' | 'frame'; id: string };
+export type { PartRef } from '../../lib/part-info';
+import type { PartRef } from '../../lib/part-info';
 export interface PartEvent {
   type: 'hover' | 'leave' | 'focus' | 'blur' | 'select';
   part: PartRef;
