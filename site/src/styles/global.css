@@ -43,29 +43,6 @@ a {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.lesson-list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.lesson-list a {
-  display: block;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px 16px;
-  text-decoration: none;
-  color: inherit;
-}
-.lesson-list a:hover {
-  border-color: var(--accent);
-}
-.lesson-list h2 {
-  margin: 0 0 4px;
-  font-size: 18px;
-  color: var(--accent);
-}
 .btn {
   font: 500 13px/1 var(--font-ui);
   color: var(--ink);
