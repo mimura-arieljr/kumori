@@ -1,34 +1,71 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { LessonPlayer } from '../../src/components/player/LessonPlayer';
+import { parseCourse } from '../../src/lib/course';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { progressKey } from '../../src/lib/progress';
+import { SERVICE_KEYS, type Services } from '../../src/lib/services';
 import { rawFixture } from '../helpers';
 
 // Fixture: main steps s1, s2; scenario kill-app with k1.
 const lesson = parseLesson(rawFixture());
-const next = () => fireEvent.click(screen.getByRole('button', { name: /^(Next|Lesson complete)/ }));
-const counter = (text: string) => expect(screen.getByText(text)).toBeInTheDocument();
+const course = parseCourse(
+  {
+    sections: [
+      { title: 'Foundations', lessons: [{ slug: 'first', title: 'First lesson', blurb: 'One.' }] },
+      { title: 'Reliability', lessons: [{ slug: 'valid-lesson', title: 'Sample lesson', blurb: 'Two.' }] },
+      { title: 'Later', lessons: [{ slug: 'third', title: 'Third lesson', blurb: 'Three.' }] },
+    ],
+  },
+  ['valid-lesson'],
+);
+const services = Object.fromEntries(
+  SERVICE_KEYS.map((k) => [k, { name: `${k} service`, kind: 'Kind', what: 'What it is. More.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12' }]),
+) as Services;
+
+const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} />);
+const panel = () => within(screen.getByRole('region', { name: 'Step' }));
+const counter = (text: string) => expect(panel().getByText(text)).toBeInTheDocument();
+const next = () => fireEvent.click(panel().getByRole('button', { name: /^(Next|Lesson complete)/ }));
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
-describe('LessonPlayer', () => {
+describe('LessonPlayer layout', () => {
+  test('header shows pillar, lesson position, title, intro and a theme switch', () => {
+    renderPlayer();
+    expect(screen.getByText('Reliability / Lesson 2 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sample lesson' })).toBeInTheDocument();
+    expect(screen.getByText('A tiny lesson used by tests.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Switch to (dark|light) mode/ })).toBeInTheDocument();
+  });
+
+  test('the nav lists the course; only ready lessons are links', () => {
+    renderPlayer();
+    const nav = within(screen.getByRole('navigation', { name: 'Lessons' }));
+    expect(nav.getByRole('link', { name: /Sample lesson/ })).toHaveAttribute('aria-current', 'page');
+    expect(nav.queryByRole('link', { name: /First lesson/ })).toBeNull();
+    expect(nav.getAllByText('Coming soon')).toHaveLength(2);
+    expect(nav.getByRole('link', { name: /kumori/ })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('LessonPlayer behaviour', () => {
   test('starts at step 1 with no saved progress', () => {
-    render(<LessonPlayer lesson={lesson} />);
+    renderPlayer();
     counter('Step 1 of 2');
   });
 
-  test('Next and Back buttons move through steps', () => {
-    render(<LessonPlayer lesson={lesson} />);
+  test('Next and Back move through steps', () => {
+    renderPlayer();
     next();
     counter('Step 2 of 2');
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Back' }));
     counter('Step 1 of 2');
   });
 
-  test('ArrowRight moves next; Meta+ArrowLeft and Alt+ArrowLeft do nothing', () => {
-    render(<LessonPlayer lesson={lesson} />);
+  test('arrow keys step; modifier keys are ignored', () => {
+    renderPlayer();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     counter('Step 2 of 2');
     fireEvent.keyDown(window, { key: 'ArrowLeft', metaKey: true });
@@ -38,38 +75,110 @@ describe('LessonPlayer', () => {
     counter('Step 1 of 2');
   });
 
-  test('clicking Next many times past the end shows the last step and the closing prompt', () => {
-    render(<LessonPlayer lesson={lesson} />);
-    for (let i = 0; i < 6; i++) next();
+  test('the last step shows the closing prompt', () => {
+    renderPlayer();
+    for (let i = 0; i < 4; i++) next();
     counter('Step 2 of 2');
     expect(screen.getByRole('heading', { name: 'What would you change?' })).toBeInTheDocument();
   });
 
-  test('entering a scenario then Back to the main story returns to the same main step', () => {
-    render(<LessonPlayer lesson={lesson} />);
+  test('R replays: the request dots remount', () => {
+    const { container } = renderPlayer();
+    const before = container.querySelector('.packet');
+    expect(before).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(container.querySelector('.packet')).not.toBe(before);
+  });
+
+  test('Space toggles pause, and the button label follows', () => {
+    renderPlayer();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  test('Space on a focused button does not pause', () => {
+    renderPlayer();
+    const nextBtn = panel().getByRole('button', { name: /^Next/ });
+    nextBtn.focus();
+    fireEvent.keyDown(nextBtn, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  test('clicking a node opens its dialog; keys are ignored while open; Esc closes and refocuses the node', () => {
+    const { container } = renderPlayer();
+    const node = container.querySelector<SVGGElement>('[data-node="app1"]')!;
+    node.focus();
+    fireEvent.click(node);
+    const dialog = screen.getByRole('dialog', { name: 'App 1' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: ' ' });
+    counter('Step 1 of 2');
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(node).toHaveFocus();
+  });
+
+  test('hovering or focusing a part shows its tooltip; leaving hides it', () => {
+    const { container } = renderPlayer();
+    const node = container.querySelector('[data-node="lb"]')!;
+    fireEvent.pointerEnter(node, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('alb service');
+    fireEvent.pointerLeave(node, { pointerType: 'mouse' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.focus(node);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.blur(node);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  test('break-it buttons enter a scenario and hide while it runs; exiting returns to the same step', () => {
+    renderPlayer();
     next();
     fireEvent.click(screen.getByRole('button', { name: 'Kill App 1' }));
     expect(screen.getByText('Break it: Kill App 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kill App 1' })).toBeNull();
     counter('Step 1 of 1');
     fireEvent.click(screen.getByRole('button', { name: 'Back to the main story' }));
     counter('Step 2 of 2');
   });
 
-  test('restores saved progress after mount', () => {
-    window.localStorage.setItem(progressKey(lesson.slug), JSON.stringify({ v: 1, track: 'main', stepId: 's2' }));
-    render(<LessonPlayer lesson={lesson} />);
+  test('the timeline jumps to a step, also from inside a scenario', () => {
+    renderPlayer();
+    const timeline = () => within(screen.getByRole('navigation', { name: 'Lesson steps' }));
+    fireEvent.click(timeline().getByRole('button', { name: /Zone A fails/ }));
     counter('Step 2 of 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Kill App 1' }));
+    fireEvent.click(timeline().getByRole('button', { name: /Normal traffic/ }));
+    counter('Step 1 of 2');
+    expect(screen.queryByText('Break it: Kill App 1')).toBeNull();
   });
 
-  test('saves progress as the user moves', () => {
-    render(<LessonPlayer lesson={lesson} />);
-    next();
-    expect(JSON.parse(window.localStorage.getItem(progressKey(lesson.slug))!).stepId).toBe('s2');
+  test('restores saved progress after mount and saves as the user moves', () => {
+    window.localStorage.setItem(progressKey(lesson.slug), JSON.stringify({ v: 1, track: 'main', stepId: 's2' }));
+    renderPlayer();
+    counter('Step 2 of 2');
+    fireEvent.click(panel().getByRole('button', { name: 'Back' }));
+    expect(JSON.parse(window.localStorage.getItem(progressKey(lesson.slug))!).stepId).toBe('s1');
   });
 
-  test('uses a static diagram when reduced motion is requested', () => {
+  test('works when storage throws', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    renderPlayer();
+    act(() => next());
+    counter('Step 2 of 2');
+    vi.restoreAllMocks();
+  });
+
+  test('reduced motion: a static diagram with no request dots', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
-    const { container } = render(<LessonPlayer lesson={lesson} />);
+    const { container } = renderPlayer();
     expect(container.querySelector('.diagram')).toHaveClass('diagram--static');
+    expect(container.querySelectorAll('.packet')).toHaveLength(0);
   });
 });

@@ -2,8 +2,10 @@
 import { resolve } from 'node:path';
 import { LessonPlayer } from '../../components/player/LessonPlayer';
 import Base from '../../layouts/Base.astro';
+import { loadCourse } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
 import { loadLessons } from '../../lib/load-lessons';
+import { loadServices } from '../../lib/services';
 
 export async function getStaticPaths() {
   const lessons = await loadLessons(resolve('src/content/lessons'));
@@ -11,24 +13,29 @@ export async function getStaticPaths() {
 }
 
 const { lesson } = Astro.props as { lesson: Lesson };
+const lessons = await loadLessons(resolve('src/content/lessons'));
+const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
+const services = await loadServices(resolve('src/content/services.yaml'));
+
+// "2026-12-11" -> "11 Dec 2026", fixed to UTC so the build machine's zone does not matter.
+const checked = new Date(`${lesson.lastChecked}T00:00:00Z`).toLocaleDateString('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 ---
 <Base title={`${lesson.title} | kumori`} description={lesson.intro}>
-  <main class="page">
-  <header class="lesson-header">
-    <h1>{lesson.title}</h1>
-    <p class="lesson-meta">Pillar: {lesson.pillar} · Last checked {lesson.lastChecked}</p>
-    <p>{lesson.intro}</p>
-  </header>
-
-  <LessonPlayer lesson={lesson} client:load />
-
-  <section class="lesson-sources">
-    <h2>Sources</h2>
-    <ul>
-      {lesson.sources.map((s) => (
-        <li><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>
-      ))}
-    </ul>
-  </section>
+  <main>
+    <LessonPlayer lesson={lesson} services={services} course={course} client:load />
+    <section class="lesson-sources">
+      <h2>Sources</h2>
+      <ul>
+        {lesson.sources.map((s) => (
+          <li><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>
+        ))}
+      </ul>
+      <p class="checked">Sources last checked {checked}</p>
+    </section>
   </main>
 </Base>

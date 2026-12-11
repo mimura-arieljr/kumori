@@ -43,18 +43,6 @@ a {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.lesson-header h1 {
-  margin: 0 0 4px;
-}
-.lesson-meta {
-  color: var(--ink-soft);
-  font-size: 13px;
-  margin: 0 0 16px;
-}
-.lesson-sources {
-  margin-top: 28px;
-  font-size: 14px;
-}
 .lesson-list {
   list-style: none;
   padding: 0;
