@@ -7,7 +7,7 @@ import { rawFixture } from '../helpers';
 
 // Fixture: main steps s1, s2; scenario kill-app with k1.
 const lesson = parseLesson(rawFixture());
-const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+const next = () => fireEvent.click(screen.getByRole('button', { name: /^(Next|Lesson complete)/ }));
 const counter = (text: string) => expect(screen.getByText(text)).toBeInTheDocument();
 
 beforeEach(() => window.localStorage.clear());

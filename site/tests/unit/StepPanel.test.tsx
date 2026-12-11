@@ -1,55 +1,127 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { describe, expect, test, vi } from 'vitest';
 import { StepPanel } from '../../src/components/player/StepPanel';
-import { parseLesson } from '../../src/lib/lesson-schema';
+import { parseLesson, type Step } from '../../src/lib/lesson-schema';
 import { rawFixture } from '../helpers';
 
 const lesson = parseLesson(rawFixture());
 const [s1, s2] = lesson.steps;
 
-function panel(over: Partial<Parameters<typeof StepPanel>[0]> = {}) {
-  return render(
-    <StepPanel step={s2} position={2} total={2} trackLabel={null} sources={lesson.sources} closing={null} pillar="Reliability" {...over} />,
-  ).container;
+function panel(over: Partial<ComponentProps<typeof StepPanel>> = {}) {
+  const props: ComponentProps<typeof StepPanel> = {
+    step: s2,
+    position: 4,
+    total: 7,
+    scenarioLabel: null,
+    sources: lesson.sources,
+    nextTitle: 'Zone B carries everything',
+    closing: null,
+    pillar: 'Reliability',
+    canBack: true,
+    canNext: true,
+    onBack: vi.fn(),
+    onNext: vi.fn(),
+    onExitScenario: vi.fn(),
+    ...over,
+  };
+  render(<StepPanel {...props} />);
+  return props;
 }
 
 describe('StepPanel', () => {
-  test('shows the counter text', () => {
+  test('shows the counter, tag pill, title, body and key idea', () => {
     panel();
-    expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Step 4 of 7')).toBeInTheDocument();
+    expect(screen.getByText('Failure')).toHaveAttribute('data-tone', 'bad');
+    expect(screen.getByRole('heading', { level: 2, name: 'Zone A fails' })).toBeInTheDocument();
+    expect(screen.getByText('Only App 2 gets traffic.')).toBeInTheDocument();
+    expect(screen.getByText('Key idea')).toBeInTheDocument();
+    expect(screen.getByText('One zone can carry the load.')).toBeInTheDocument();
   });
 
-  test('renders each number with its tag', () => {
-    panel({ step: s1, position: 1 });
-    expect(screen.getByText('Latency')).toBeInTheDocument();
-    expect(screen.getByText('10 ms')).toBeInTheDocument();
-    expect(screen.getByText('illustrative')).toBeInTheDocument();
+  test('lists what changed with tones', () => {
+    panel();
+    expect(screen.getByRole('heading', { name: 'What changed' })).toBeInTheDocument();
+    expect(screen.getByText('Zone A is gone').closest('li')).toHaveAttribute('data-tone', 'bad');
+    expect(screen.getByText('App 2 takes all traffic').closest('li')).not.toHaveAttribute('data-tone');
   });
 
-  test('a docs number links to its source url with target _blank and rel noopener', () => {
-    panel();
-    const link = screen.getByRole('link', { name: 'AWS docs' });
+  test('labels each number by kind; docs numbers link their source safely', () => {
+    const step: Step = {
+      ...s2,
+      numbers: [
+        { label: 'Failover', value: '60 s', kind: 'docs', source: 'src-a' },
+        { label: 'Latency', value: '10 ms', kind: 'illustrative' },
+        { label: 'Lab', value: '3 s', kind: 'measured' },
+      ],
+    };
+    panel({ step });
+    const link = screen.getByRole('link', { name: 'From AWS docs' });
     expect(link).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Illustrative')).toBeInTheDocument();
+    expect(screen.getByText('Measured')).toBeInTheDocument();
+    expect(screen.getByText('60 s')).toBeInTheDocument();
   });
 
-  test('lists sourceRefs as links under the body', () => {
+  test("lists the step's sources", () => {
     panel();
+    expect(screen.getByRole('heading', { name: 'Sources' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Source A/ })).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
   });
 
-  test('shows the scenario banner when trackLabel is set', () => {
-    panel({ trackLabel: 'Kill App 1' });
+  test('Next names the next step and calls onNext; Back calls onBack', async () => {
+    const p = panel();
+    await userEvent.click(screen.getByRole('button', { name: 'Next: Zone B carries everything' }));
+    expect(p.onNext).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(p.onBack).toHaveBeenCalled();
+  });
+
+  test('on the last step Next is disabled and reads Lesson complete', () => {
+    panel({ nextTitle: null, canNext: false });
+    expect(screen.getByRole('button', { name: 'Lesson complete' })).toBeDisabled();
+  });
+
+  test('Back is disabled on the first step', () => {
+    panel({ canBack: false });
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  });
+
+  test('in a scenario: banner, exit button, and Next moves within the scenario', async () => {
+    const p = panel({ scenarioLabel: 'Kill App 1', position: 1, total: 2, nextTitle: 'Auto Scaling replaces it' });
     expect(screen.getByText('Break it: Kill App 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the main story' }));
+    expect(p.onExitScenario).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Next: Auto Scaling replaces it' }));
+    expect(p.onNext).toHaveBeenCalled();
+  });
+
+  test('at the end of a scenario Next reads End of scenario', () => {
+    panel({ scenarioLabel: 'Kill App 1', nextTitle: null, canNext: false });
+    expect(screen.getByRole('button', { name: 'End of scenario' })).toBeDisabled();
   });
 
   test('shows the closing prompt and pillar only when closing is set', () => {
-    const c = panel();
-    expect(c.textContent).not.toContain('What would you change?');
-    panel({ closing: 'Double the traffic?' });
-    expect(screen.getByText('What would you change?')).toBeInTheDocument();
-    expect(screen.getByText('Double the traffic?')).toBeInTheDocument();
+    panel({ closing: 'What now?' });
+    expect(screen.getByRole('heading', { name: 'What would you change?' })).toBeInTheDocument();
+    expect(screen.getByText('What now?')).toBeInTheDocument();
     expect(screen.getByText('Pillar: Reliability')).toBeInTheDocument();
+  });
+
+  test('shows key hints', () => {
+    panel();
+    expect(screen.getByText(/step,/)).toHaveTextContent('R replay');
+  });
+
+  test('leaves out sections without data', () => {
+    panel({ step: s1 });
+    expect(screen.queryByText('Key idea')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'What changed' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Sources' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'What would you change?' })).toBeNull();
   });
 });

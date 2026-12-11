@@ -2,7 +2,6 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Lesson } from '../../lib/lesson-schema';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
 import { restoreProgress, saveProgress } from '../../lib/progress';
-import { ControlBar } from './ControlBar';
 import { Diagram } from './Diagram';
 import { StepPanel } from './StepPanel';
 import './player.css';
@@ -48,7 +47,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   }, []);
 
   const step = currentStep(lesson, state);
-  const total = stepsFor(lesson, state.track).length;
+  const steps = stepsFor(lesson, state.track);
+  const total = steps.length;
   const scenario = state.track.kind === 'scenario' ? state.track.id : null;
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenario)?.label ?? null;
 
@@ -60,23 +60,27 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           step={step}
           position={state.stepIndex + 1}
           total={total}
-          trackLabel={scenarioLabel}
+          scenarioLabel={scenarioLabel}
           sources={lesson.sources}
+          nextTitle={steps[state.stepIndex + 1]?.title ?? null}
           closing={isLastMainStep(lesson, state) ? lesson.closing : null}
           pillar={lesson.pillar}
+          canBack={state.stepIndex > 0}
+          canNext={state.stepIndex < total - 1}
+          onBack={() => dispatch({ type: 'back' })}
+          onNext={() => dispatch({ type: 'next' })}
+          onExitScenario={() => dispatch({ type: 'exitScenario' })}
         />
       </div>
-      <ControlBar
-        position={state.stepIndex + 1}
-        total={total}
-        onBack={() => dispatch({ type: 'back' })}
-        onNext={() => dispatch({ type: 'next' })}
-        onReplay={() => dispatch({ type: 'replay' })}
-        scenarios={lesson.scenarios.map((s) => ({ id: s.id, label: s.label }))}
-        activeScenarioId={scenario}
-        onEnterScenario={(id) => dispatch({ type: 'enterScenario', id })}
-        onExitScenario={() => dispatch({ type: 'exitScenario' })}
-      />
+      {!scenario && (
+        <div className="break-it">
+          {lesson.scenarios.map((s) => (
+            <button key={s.id} type="button" className="break" onClick={() => dispatch({ type: 'enterScenario', id: s.id })}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
