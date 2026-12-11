@@ -51,8 +51,11 @@ export function Diagram({ diagram, step, animate, replayNonce }: Props) {
       aria-label={step.title}
     >
       <defs>
-        <marker id="kumori-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <marker id="kumori-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
           <path d="M0,0 L8,4 L0,8 z" className="arrowhead" />
+        </marker>
+        <marker id="kumori-arrow-active" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L10,5 L0,10 z" className="arrowhead arrowhead--active" />
         </marker>
       </defs>
 
@@ -83,7 +86,7 @@ export function Diagram({ diagram, step, animate, replayNonce }: Props) {
               data-edge={e.id}
               className={`edge${active.has(e.id) ? ' edge--active' : ''}${hidden ? ' edge--hidden' : ''}`}
               d={edgePath(from, to)}
-              markerEnd="url(#kumori-arrow)"
+              markerEnd={active.has(e.id) ? 'url(#kumori-arrow-active)' : 'url(#kumori-arrow)'}
             />
           );
         })}

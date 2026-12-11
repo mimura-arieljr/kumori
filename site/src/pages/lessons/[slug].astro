@@ -1,0 +1,32 @@
+---
+import { resolve } from 'node:path';
+import { LessonPlayer } from '../../components/player/LessonPlayer';
+import Base from '../../layouts/Base.astro';
+import type { Lesson } from '../../lib/lesson-schema';
+import { loadLessons } from '../../lib/load-lessons';
+
+export async function getStaticPaths() {
+  const lessons = await loadLessons(resolve('src/content/lessons'));
+  return lessons.map((lesson) => ({ params: { slug: lesson.slug }, props: { lesson } }));
+}
+
+const { lesson } = Astro.props as { lesson: Lesson };
+---
+<Base title={`${lesson.title} | kumori`} description={lesson.intro}>
+  <header class="lesson-header">
+    <h1>{lesson.title}</h1>
+    <p class="lesson-meta">Pillar: {lesson.pillar} · Last checked {lesson.lastChecked}</p>
+    <p>{lesson.intro}</p>
+  </header>
+
+  <LessonPlayer lesson={lesson} client:load />
+
+  <section class="lesson-sources">
+    <h2>Sources</h2>
+    <ul>
+      {lesson.sources.map((s) => (
+        <li><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>
+      ))}
+    </ul>
+  </section>
+</Base>

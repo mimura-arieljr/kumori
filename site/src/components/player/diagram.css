@@ -30,13 +30,18 @@
 .diagram .edge {
   fill: none;
   stroke: #b8c0cc;
-  stroke-width: 1.5;
-  transition: stroke 300ms ease;
+  stroke-width: 1;
+  opacity: 0.35;
+  transition: stroke 300ms ease, opacity 300ms ease;
 }
 .diagram .arrowhead {
   fill: #b8c0cc;
 }
+.diagram .arrowhead--active {
+  fill: #ff9900;
+}
 .diagram .edge--active {
+  opacity: 1;
   stroke: #ff9900;
   stroke-width: 3;
   stroke-dasharray: 8 6;
