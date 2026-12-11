@@ -1,0 +1,21 @@
+---
+import { resolve } from 'node:path';
+import Base from '../layouts/Base.astro';
+import { loadLessons } from '../lib/load-lessons';
+
+const lessons = await loadLessons(resolve('src/content/lessons'));
+---
+<Base title="kumori: AWS architecture lessons">
+  <h1>Lessons</h1>
+  <p>Step through real AWS architectures, then break them to see what fails and what recovers. Every AWS fact links to its AWS source.</p>
+  <ul class="lesson-list">
+    {lessons.map((l) => (
+      <li>
+        <a href={`/lessons/${l.slug}/`}>
+          <h2>{l.title}</h2>
+          <p>{l.intro}</p>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Base>

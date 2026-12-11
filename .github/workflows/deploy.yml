@@ -1,0 +1,46 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+# One deploy at a time; a newer push waits for the running one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  # Full CI (unit, type check, e2e, infra) must pass before anything deploys.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    # Waits for a required reviewer; the AWS role only trusts this environment.
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Build site
+        working-directory: site
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Install infra
+        working-directory: infra
+        run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: arn:aws:iam::445839263812:role/kumori-github-deploy
+          aws-region: ap-southeast-2
+      - name: Deploy site stack
+        working-directory: infra
+        run: npx cdk deploy SiteStack --require-approval never

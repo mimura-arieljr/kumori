@@ -1,0 +1,239 @@
+slug: az-failure
+title: Surviving an Availability Zone failure
+intro: >-
+  What happens when a whole Availability Zone fails, and what keeps the app running?
+  Step through a zone outage, then break things yourself.
+pillar: Reliability
+lastChecked: "2026-12-11"
+
+sources:
+  - id: route53-elb
+    title: "Route 53 Developer Guide: Routing traffic to an ELB load balancer"
+    url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html
+  - id: rds-multiaz
+    title: "RDS User Guide: Multi-AZ DB instance deployments"
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html
+  - id: rds-failover
+    title: "RDS User Guide: Failing over a Multi-AZ DB instance"
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html
+  - id: rds-faq
+    title: "Amazon RDS FAQs: Multi-AZ failover"
+    url: https://aws.amazon.com/rds/faqs/
+  - id: alb-health
+    title: "ELB User Guide: Health checks for Application Load Balancer target groups"
+    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+  - id: alb-crosszone
+    title: "ELB User Guide: Cross-zone load balancing for target groups"
+    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html
+  - id: asg-elb-health
+    title: "EC2 Auto Scaling User Guide: Health checks for your Auto Scaling group"
+    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html
+  - id: asg-az
+    title: "EC2 Auto Scaling User Guide: Add an Availability Zone"
+    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-az-console.html
+  - id: static-stability
+    title: "Amazon Builders' Library: Static stability using Availability Zones"
+    url: https://aws.amazon.com/builders-library/static-stability-using-availability-zones/
+  - id: wa-static-stability
+    title: "Well-Architected Reliability Pillar: REL11-BP05 Use static stability"
+    url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html
+
+diagram:
+  zones:
+    - { id: az-a, label: Availability Zone A, area: { col: 3, row: 0, cols: 3, rows: 2 } }
+    - { id: az-b, label: Availability Zone B, area: { col: 3, row: 3, cols: 3, rows: 2 } }
+  nodes:
+    - { id: users, label: Users, icon: users, position: { col: 0, row: 2 } }
+    - { id: route53, label: Route 53, icon: route53, position: { col: 1, row: 0 } }
+    - { id: alb, label: Load balancer, icon: alb, position: { col: 2, row: 2 } }
+    - { id: asg, label: Auto Scaling group, icon: auto-scaling, position: { col: 3, row: 2 } }
+    - { id: app1, label: App 1, icon: ec2, zone: az-a, position: { col: 3, row: 0 } }
+    - { id: app2, label: App 2, icon: ec2, zone: az-a, position: { col: 3, row: 1 } }
+    - { id: app3, label: App 3, icon: ec2, zone: az-b, position: { col: 3, row: 3 } }
+    - { id: app4, label: App 4, icon: ec2, zone: az-b, position: { col: 3, row: 4 } }
+    - { id: app5, label: New server, icon: ec2, zone: az-b, position: { col: 4, row: 3 }, defaultState: hidden }
+    - { id: db-primary, label: DB primary, icon: rds, zone: az-a, position: { col: 5, row: 1 } }
+    - { id: db-standby, label: DB standby, icon: rds, zone: az-b, position: { col: 5, row: 3 } }
+  edges:
+    - { id: users-route53, from: users, to: route53 }
+    - { id: users-alb, from: users, to: alb }
+    - { id: alb-app1, from: alb, to: app1 }
+    - { id: alb-app2, from: alb, to: app2 }
+    - { id: alb-app3, from: alb, to: app3 }
+    - { id: alb-app4, from: alb, to: app4 }
+    - { id: alb-app5, from: alb, to: app5 }
+    - { id: app1-dbp, from: app1, to: db-primary }
+    - { id: app2-dbp, from: app2, to: db-primary }
+    - { id: app3-dbp, from: app3, to: db-primary }
+    - { id: app4-dbp, from: app4, to: db-primary }
+    - { id: app1-dbs, from: app1, to: db-standby }
+    - { id: app2-dbs, from: app2, to: db-standby }
+    - { id: app3-dbs, from: app3, to: db-standby }
+    - { id: app4-dbs, from: app4, to: db-standby }
+    - { id: app5-dbs, from: app5, to: db-standby }
+    - { id: dbp-dbs, from: db-primary, to: db-standby }
+
+steps:
+  - id: setup
+    title: The setup
+    body: >-
+      This app runs in two Availability Zones, which are physically separate locations in one
+      AWS Region. Route 53 answers the DNS lookup for the site and points users at the load
+      balancer. An Auto Scaling group keeps two app servers in each zone. The database is
+      Amazon RDS with Multi-AZ: RDS keeps a standby copy in the other zone and copies every
+      write to it synchronously.
+    highlight: [dbp-dbs]
+    sourceRefs: [route53-elb, rds-multiaz]
+
+  - id: normal-traffic
+    title: Normal traffic
+    body: >-
+      Users look up the site in Route 53, then send requests to the load balancer. Cross-zone
+      load balancing is on by default for an Application Load Balancer, so it spreads requests
+      across the healthy servers in both zones. Every server reads and writes through the
+      primary database.
+    highlight: [users-route53, users-alb, alb-app1, alb-app2, alb-app3, alb-app4, app1-dbp, app2-dbp, app3-dbp, app4-dbp, dbp-dbs]
+    numbers:
+      - { label: Share of requests per server, value: about 25%, kind: illustrative }
+    sourceRefs: [alb-crosszone]
+
+  - id: health-checks
+    title: Health checks
+    body: >-
+      The load balancer checks every server on a schedule by requesting a health check page.
+      A server that fails enough checks in a row is taken out of service. It only goes back
+      into service after it passes enough checks in a row.
+    highlight: [alb-app1, alb-app2, alb-app3, alb-app4]
+    numbers:
+      - { label: Time between checks (default), value: 30 s, kind: docs, source: alb-health }
+      - { label: Wait for a reply (default), value: 5 s, kind: docs, source: alb-health }
+      - { label: Failures before unhealthy (default), value: 2 in a row, kind: docs, source: alb-health }
+      - { label: Passes before healthy again (default), value: 5 in a row, kind: docs, source: alb-health }
+    sourceRefs: [alb-health]
+
+  - id: zone-a-down
+    title: Zone A goes dark
+    body: >-
+      Everything in zone A stops answering: App 1, App 2 and the primary database. The load
+      balancer keeps checking, and until App 1 and App 2 fail 2 checks in a row it can still
+      send them requests. Once they fail, it takes them out of service and sends every request
+      to zone B.
+    state: { az-a: down, app1: down, app2: down, db-primary: down }
+    highlight: [users-alb, alb-app3, alb-app4]
+    numbers:
+      - { label: Time to take a server out (defaults), value: roughly 35 to 65 s, kind: illustrative }
+      - { label: Healthy app servers, value: 2 of 4, kind: illustrative }
+    sourceRefs: [alb-health]
+
+  - id: traffic-shifts
+    title: Zone B carries everything
+    body: >-
+      App 3 and App 4 now handle all the traffic, about double their normal load. That only
+      works if zone B was sized to carry the full load on its own. AWS calls this static
+      stability: run enough capacity in each zone that losing one zone needs no scaling to
+      survive.
+    state: { az-a: down, app1: down, app2: down, db-primary: down }
+    highlight: [users-alb, alb-app3, alb-app4]
+    numbers:
+      - { label: Load on each remaining server, value: about 2x, kind: illustrative }
+      - { label: Extra capacity AWS runs with 3 zones, value: 50%, kind: docs, source: static-stability }
+    sourceRefs: [static-stability, wa-static-stability]
+
+  - id: db-failover
+    title: The database fails over
+    body: >-
+      RDS detects that the primary is gone and promotes the standby in zone B. It does this by
+      pointing the database's DNS name at the standby, so apps must reconnect. To know the
+      switch is done, watch for the "Multi-AZ instance failover completed" event. The console
+      can take several minutes longer to show the new zone.
+    state: { az-a: down, app1: down, app2: down, db-primary: down, db-standby: promoting }
+    highlight: [alb-app3, alb-app4, app3-dbs, app4-dbs]
+    numbers:
+      - { label: Failover time, value: typically 60 to 120 s, kind: docs, source: rds-failover }
+    sourceRefs: [rds-failover]
+
+  - id: capacity-restored
+    title: Capacity comes back
+    body: >-
+      With zone A unavailable, Auto Scaling launches replacement servers in zone B. It only
+      acts on the load balancer's health checks if you turn them on for the group. By default
+      it replaces only instances that fail EC2 health checks. When zone A recovers, Auto
+      Scaling spreads the servers evenly across both zones again.
+    state: { az-a: down, app1: down, app2: down, db-primary: down, app5: new }
+    highlight: [users-alb, alb-app3, alb-app4, alb-app5, app3-dbs, app4-dbs, app5-dbs]
+    sourceRefs: [asg-az, asg-elb-health]
+
+scenarios:
+  - id: kill-server
+    label: Kill one server
+    steps:
+      - id: server-down
+        title: App 1 stops responding
+        body: >-
+          App 1 crashes. After it fails 2 health checks in a row, the load balancer stops
+          sending it requests and the other three servers take its share.
+        state: { app1: down }
+        highlight: [users-alb, alb-app2, alb-app3, alb-app4, app2-dbp, app3-dbp, app4-dbp]
+        numbers:
+          - { label: Time to take it out (defaults), value: roughly 35 to 65 s, kind: illustrative }
+        sourceRefs: [alb-health]
+      - id: server-replaced
+        title: Auto Scaling replaces it
+        body: >-
+          If the group uses load balancer health checks, Auto Scaling marks App 1 unhealthy on
+          its next check and replaces it. Without them, Auto Scaling only replaces instances
+          that fail EC2 health checks, so it would keep a server the load balancer has already
+          given up on.
+        state: { app1: new }
+        highlight: [users-alb, alb-app1, alb-app2, alb-app3, alb-app4]
+        sourceRefs: [asg-elb-health]
+
+  - id: fail-db
+    label: Fail the database
+    steps:
+      - id: primary-fails
+        title: The primary database fails
+        body: >-
+          Only the database fails. Every app server is still up, but its database calls fail
+          until RDS finishes promoting the standby.
+        state: { db-primary: down, db-standby: promoting }
+        highlight: [users-alb, alb-app1, alb-app2, alb-app3, alb-app4]
+        numbers:
+          - { label: Failover time, value: typically 60 to 120 s, kind: docs, source: rds-failover }
+        sourceRefs: [rds-failover]
+      - id: standby-takes-over
+        title: The standby takes over
+        body: >-
+          RDS points the database's DNS name at the new primary in zone B, and app servers in
+          both zones reconnect to it. AWS recommends building database connection retry into
+          your app so this happens without manual work.
+        state: { db-primary: down }
+        highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
+        sourceRefs: [rds-faq, rds-failover]
+
+  - id: stale-connections
+    label: App keeps a stale connection
+    steps:
+      - id: stale-dns
+        title: Failover done, errors continue
+        body: >-
+          RDS has finished failing over, but the app still fails. It cached the old DNS answer,
+          so it keeps trying the old primary's address. Some Java setups cache DNS answers
+          until the JVM restarts.
+        state: { db-primary: down }
+        highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbp, app2-dbp, app3-dbp, app4-dbp]
+        sourceRefs: [rds-failover]
+      - id: stale-fix
+        title: "The fix: look up again and reconnect"
+        body: >-
+          Keep DNS answers only briefly and reconnect after database errors. For Java, the RDS
+          guide recommends caching DNS answers for no more than 60 seconds.
+        state: { db-primary: down }
+        highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
+        numbers:
+          - { label: Longest DNS cache for Java (recommended), value: 60 s, kind: docs, source: rds-failover }
+        sourceRefs: [rds-failover]
+
+closing: >-
+  Your app must survive losing a zone at peak traffic. How much capacity would you run in each
+  zone, would you use two zones or three, and why?

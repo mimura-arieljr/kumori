@@ -1,0 +1,47 @@
+slug: valid-lesson
+title: Sample lesson
+intro: A tiny lesson used by tests.
+pillar: Reliability
+lastChecked: "2026-12-11"
+sources:
+  - id: src-a
+    title: Source A
+    url: https://docs.aws.amazon.com/example
+diagram:
+  zones:
+    - { id: zone-a, label: Zone A, area: { col: 2, row: 0, cols: 1, rows: 1 } }
+    - { id: zone-b, label: Zone B, area: { col: 2, row: 1, cols: 1, rows: 1 } }
+  nodes:
+    - { id: users, label: Users, icon: users, position: { col: 0, row: 0 } }
+    - { id: lb, label: Load balancer, icon: alb, position: { col: 1, row: 0 } }
+    - { id: app1, label: App 1, icon: ec2, zone: zone-a, position: { col: 2, row: 0 } }
+    - { id: app2, label: App 2, icon: ec2, zone: zone-b, position: { col: 2, row: 1 } }
+  edges:
+    - { id: users-lb, from: users, to: lb }
+    - { id: lb-app1, from: lb, to: app1 }
+    - { id: lb-app2, from: lb, to: app2 }
+steps:
+  - id: s1
+    title: Normal traffic
+    body: Requests flow to both apps.
+    highlight: [users-lb, lb-app1, lb-app2]
+    numbers:
+      - { label: Latency, value: 10 ms, kind: illustrative }
+  - id: s2
+    title: Zone A fails
+    body: Only App 2 gets traffic.
+    highlight: [lb-app2]
+    state: { zone-a: down, app1: down }
+    numbers:
+      - { label: Failover, value: 60 s, kind: docs, source: src-a }
+    sourceRefs: [src-a]
+scenarios:
+  - id: kill-app
+    label: Kill App 1
+    steps:
+      - id: k1
+        title: App 1 dies
+        body: The load balancer stops using it.
+        highlight: [lb-app2]
+        state: { app1: down }
+closing: What would you change?

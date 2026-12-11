@@ -1,0 +1,186 @@
+.player {
+  border: 1px solid #d8dde4;
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px;
+  color: #1d2433;
+}
+
+.player-main {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Narrow screens: panel moves under the diagram. */
+@media (max-width: 767px) {
+  .player-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.step-panel {
+  border-left: 1px solid #e3e7ec;
+  padding-left: 16px;
+}
+@media (max-width: 767px) {
+  .step-panel {
+    border-left: none;
+    border-top: 1px solid #e3e7ec;
+    padding: 12px 0 0;
+  }
+}
+
+.scenario-banner {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff0ef;
+  color: #b3261e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.step-counter {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #5a6472;
+}
+.step-title {
+  margin: 2px 0 8px;
+  font-size: 18px;
+}
+.step-body {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.step-numbers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.step-numbers th,
+.step-numbers td {
+  padding: 5px 0;
+  border-bottom: 1px solid #eef1f4;
+  text-align: left;
+}
+.step-numbers td {
+  text-align: right;
+}
+.number-value {
+  font-weight: 600;
+}
+
+.tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.tag--docs {
+  background: #e3f1ff;
+  color: #0058b0;
+  text-decoration: none;
+}
+.tag--illustrative {
+  background: #f1f1f3;
+  color: #5a6472;
+}
+.tag--measured {
+  background: #e6f6ea;
+  color: #1f7a35;
+}
+
+.step-sources {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.step-sources a {
+  color: #0058b0;
+}
+
+.closing {
+  background: #f6f8fa;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.closing h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.closing p {
+  margin: 0 0 4px;
+}
+.pillar {
+  font-size: 12px;
+  color: #5a6472;
+}
+
+.control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e7ec;
+}
+.control-bar button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #c9d0d8;
+  background: #f6f8fa;
+  cursor: pointer;
+}
+.control-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.control-bar button.primary {
+  background: #0b66d6;
+  border-color: #0b66d6;
+  color: #fff;
+}
+.control-bar button.break {
+  background: #fff0ef;
+  border-color: #e8a7a2;
+  color: #b3261e;
+}
+.nav-buttons,
+.break-it {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dots {
+  display: flex;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #dde2e8;
+}
+.dot--done {
+  background: #0b66d6;
+}
+.dot[aria-current='step'] {
+  outline: 2px solid #0b66d6;
+  outline-offset: 2px;
+}

@@ -1,0 +1,115 @@
+.diagram {
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.diagram .zone rect {
+  fill: #f6f8fa;
+  stroke: #8c96a3;
+  stroke-dasharray: 6 4;
+  transition: fill 400ms ease, stroke 400ms ease;
+}
+.diagram .zone-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #5a6472;
+}
+.diagram .zone--down rect {
+  fill: #fff0ef;
+  stroke: #d93025;
+}
+.diagram .zone--down .zone-label {
+  fill: #b3261e;
+}
+.diagram .zone--degraded rect {
+  fill: #fff8e6;
+  stroke: #e8a317;
+}
+
+.diagram .edge {
+  fill: none;
+  stroke: #b8c0cc;
+  stroke-width: 1;
+  opacity: 0.35;
+  transition: stroke 300ms ease, opacity 300ms ease;
+}
+.diagram .arrowhead {
+  fill: #b8c0cc;
+}
+.diagram .arrowhead--active {
+  fill: #ff9900;
+}
+.diagram .edge--active {
+  opacity: 1;
+  stroke: #ff9900;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  animation: kumori-flow 900ms linear infinite;
+}
+
+@keyframes kumori-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+.diagram .node image {
+  transition: opacity 400ms ease;
+}
+.diagram .node-label {
+  font-size: 11px;
+  fill: #1d2433;
+}
+.diagram .node-cross {
+  stroke: #d93025;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.diagram .node--down image,
+.diagram .node--down .node-label {
+  opacity: 0.35;
+}
+.diagram .node--down .node-cross {
+  opacity: 1;
+}
+.diagram .node--degraded image {
+  opacity: 0.7;
+}
+.diagram .node--promoting image {
+  animation: kumori-pulse 1.2s ease-in-out infinite;
+}
+.diagram .node--new image {
+  animation: kumori-appear 600ms ease-out;
+}
+
+@keyframes kumori-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes kumori-appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Nodes that appear later in the story. */
+.diagram .node--hidden,
+.diagram .edge--hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Reduced motion: show states, skip movement. */
+.diagram--static *,
+.diagram--static .edge--active {
+  animation: none !important;
+  transition: none !important;
+}
+.diagram--static .edge--active {
+  stroke-dasharray: none;
+}
