@@ -36,7 +36,7 @@ describe('services glossary', () => {
 
   test('an em dash fails', () => {
     const raw = allEntries();
-    raw.ec2 = entry({ what: 'A server — virtual.' });
+    raw.ec2 = entry({ what: `A server ${String.fromCharCode(0x2014)} virtual.` });
     expect(() => parseServices(raw)).toThrow('em dash in services.ec2.what');
   });
 });

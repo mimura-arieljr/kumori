@@ -16,7 +16,7 @@ const entry = z.object({
 export type ServiceInfo = z.infer<typeof entry>;
 export type Services = Record<ServiceKey, ServiceInfo>;
 
-const EM_DASH = '—';
+const EM_DASH = String.fromCharCode(0x2014);
 
 export function parseServices(raw: unknown): Services {
   const shape = Object.fromEntries(SERVICE_KEYS.map((k) => [k, entry]));
