@@ -25,6 +25,8 @@ interface Props {
 
 const ICON = 44;
 const BADGE_OFFSET = TILE / 2 + 4;
+// Nodes right of this x get their badge on the left, so it stays inside the stage.
+const BADGE_FLIP_X = VIEW.w * 0.78;
 
 const frameCentre = (f: Frame) => ({ x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 });
 
@@ -200,9 +202,16 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
           {Object.entries(step.badges).map(([id, b]) => {
             const n = nodesById.get(id);
             if (!n || hidden(id)) return null;
-            const p = toLocal(n.at.x + BADGE_OFFSET, n.at.y);
+            const left = n.at.x > BADGE_FLIP_X;
+            const p = toLocal(n.at.x + (left ? -BADGE_OFFSET : BADGE_OFFSET), n.at.y);
             return (
-              <div key={id} className="badge" data-badge={id} data-tone={b.tone} style={{ left: p.x, top: p.y }}>
+              <div
+                key={id}
+                className={`badge${left ? ' badge--left' : ''}`}
+                data-badge={id}
+                data-tone={b.tone}
+                style={{ left: p.x, top: p.y }}
+              >
                 {b.text}
               </div>
             );

@@ -205,6 +205,16 @@
 :root[data-theme='dark'] .badge {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
+.badge--left {
+  transform: translate(-100%, -50%);
+  animation-name: kumori-pop-left;
+}
+@keyframes kumori-pop-left {
+  from {
+    opacity: 0;
+    transform: translate(calc(-100% + 6px), -50%) scale(0.9);
+  }
+}
 @keyframes kumori-pop {
   from {
     opacity: 0;

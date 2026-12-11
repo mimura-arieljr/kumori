@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+import { LESSON, expectStep, hydrated, next, open } from './helpers';
+
+test('home shows the course sections and links the ready lesson', async ({ page }) => {
+  await open(page, '/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Design AWS systems the Well-Architected way.' })).toBeVisible();
+  for (const name of ['Foundations', 'Reliability', 'Performance and cost']) {
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  }
+  await expect(page.getByRole('link', { name: 'Start: Surviving an Availability Zone failure' })).toBeVisible();
+  await page.locator('a.stop').click();
+  await expect(page).toHaveURL(LESSON);
+});
+
+test('after some progress the home button continues the lesson', async ({ page }) => {
+  await open(page, LESSON);
+  for (let i = 0; i < 3; i++) await next(page);
+  await expectStep(page, 'Step 4 of 7');
+  await open(page, '/');
+  const cta = page.getByRole('link', { name: 'Continue: Surviving an Availability Zone failure, step 4 of 7' });
+  await expect(cta).toBeVisible();
+  await expect(page.getByText('You are on step 4 of 7')).toBeVisible();
+  await cta.click();
+  await hydrated(page);
+  await expectStep(page, 'Step 4 of 7');
+});
+
+test('an unknown path still returns 404', async ({ page }) => {
+  const res = await page.goto('/nope');
+  expect(res?.status()).toBe(404);
+});

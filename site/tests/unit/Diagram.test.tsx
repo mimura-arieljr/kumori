@@ -95,6 +95,16 @@ describe('Diagram', () => {
     expect(badge).toHaveAttribute('data-tone', 'bad');
   });
 
+  test('a badge on a node near the right edge sits on its left, so it is not cut off', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[2].at.x = 860;
+    const l = parseLesson(raw);
+    const { container: c } = draw({ l, step: l.steps[1] });
+    expect(c.querySelector('[data-badge="app1"]')).toHaveClass('badge--left');
+    const { container: c2 } = draw({ step: s2 });
+    expect(c2.querySelector('[data-badge="app1"]')).not.toHaveClass('badge--left');
+  });
+
   test('draws node icons from the icon registry and marks the icon name', () => {
     const { container: c } = draw();
     const users = c.querySelector('[data-node="users"]')!;

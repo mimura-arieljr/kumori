@@ -1,0 +1,56 @@
+import { expect, test, type Page } from '@playwright/test';
+import { LESSON, open } from './helpers';
+
+// Elements whose text must fit inside their box.
+const BOXES = '.metric, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn';
+
+async function overflowing(page: Page) {
+  return page.evaluate((sel) => {
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      if (el.offsetParent === null) continue;
+      if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className || el.tagName}: ${el.textContent?.slice(0, 40)}`);
+    }
+    // The page itself must not scroll sideways (the diagram scrolls inside its own box).
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push('page scrolls sideways');
+    return bad;
+  }, BOXES);
+}
+
+for (const width of [390, 768, 1280, 2560]) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`no overflow at ${width}px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: theme });
+      await open(page, '/');
+      expect(await overflowing(page)).toEqual([]);
+      await open(page, LESSON);
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      expect(await overflowing(page)).toEqual([]);
+    });
+  }
+}
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('Back and Next sit in a bar at the bottom of the screen', async ({ page }) => {
+    await open(page, LESSON);
+    const next = page.getByRole('region', { name: 'Step' }).getByRole('button', { name: /^Next/ });
+    await expect(next).toBeInViewport();
+    const box = await next.boundingBox();
+    expect(box!.y + box!.height).toBeGreaterThan(844 - 70);
+  });
+
+  test('tapping a node opens its info as a sheet at the bottom', async ({ page }) => {
+    await open(page, LESSON);
+    await page.locator('[data-node="alb"]').tap();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(Math.round(box!.y + box!.height)).toBeGreaterThanOrEqual(843);
+    expect(Math.round(box!.width)).toBe(390);
+  });
+});

@@ -1,69 +1,82 @@
 import { expect, test } from '@playwright/test';
-
-const LESSON = '/lessons/az-failure/';
-type Page = import('@playwright/test').Page;
-const next = (page: Page) => page.getByRole('button', { name: 'Next' }).click();
-
-// - The page is server-rendered, so text is visible before React attaches handlers.
-// - Astro removes the island's `ssr` attribute once it has hydrated.
-async function openLesson(page: Page, reload = false) {
-  if (reload) await page.reload();
-  else await page.goto(LESSON);
-  await page.locator('astro-island:not([ssr])').waitFor();
-}
-
-test('lesson list links to the lesson', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: /Surviving an Availability Zone failure/ }).click();
-  await expect(page).toHaveURL(LESSON);
-  await page.locator('astro-island:not([ssr])').waitFor();
-  await expect(page.getByText('Step 1 of 7')).toBeVisible();
-});
+import { LESSON, expectStep, hydrated, next, open, panel } from './helpers';
 
 test('steps through the main story and shows the closing prompt', async ({ page }) => {
-  await openLesson(page);
+  await open(page, LESSON);
   for (let i = 0; i < 6; i++) await next(page);
-  await expect(page.getByText('Step 7 of 7')).toBeVisible();
+  await expectStep(page, 'Step 7 of 7');
   await expect(page.getByRole('heading', { name: 'What would you change?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await expect(panel(page).getByRole('button', { name: 'Lesson complete' })).toBeDisabled();
 });
 
 test('break it: kill a server, then return to the same main step', async ({ page }) => {
-  await openLesson(page);
+  await open(page, LESSON);
   await next(page);
   await next(page);
-  await expect(page.getByText('Step 3 of 7')).toBeVisible();
+  await expectStep(page, 'Step 3 of 7');
   await page.getByRole('button', { name: 'Kill one server' }).click();
   await expect(page.getByText('Break it: Kill one server')).toBeVisible();
   await expect(page.locator('[data-node="app1"]')).toHaveClass(/node--down/);
   await page.getByRole('button', { name: 'Back to the main story' }).click();
-  await expect(page.getByText('Step 3 of 7')).toBeVisible();
+  await expectStep(page, 'Step 3 of 7');
 });
 
 test('reload resumes where the user left off', async ({ page }) => {
-  await openLesson(page);
+  await open(page, LESSON);
   await next(page);
   await next(page);
-  await expect(page.getByText('Step 3 of 7')).toBeVisible();
-  await openLesson(page, true);
-  await expect(page.getByText('Step 3 of 7')).toBeVisible();
+  await expectStep(page, 'Step 3 of 7');
+  await page.reload();
+  await hydrated(page);
+  await expectStep(page, 'Step 3 of 7');
 });
 
 test('arrow keys move through steps', async ({ page }) => {
-  await openLesson(page);
-  await expect(page.getByText('Step 1 of 7')).toBeVisible();
+  await open(page, LESSON);
+  await expectStep(page, 'Step 1 of 7');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('Step 2 of 7')).toBeVisible();
+  await expectStep(page, 'Step 2 of 7');
 });
 
-test.describe('mobile', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+test('clicking a diagram part opens its info; Esc closes it', async ({ page }) => {
+  await open(page, LESSON);
+  await page.locator('[data-node="app1"]').click();
+  const dialog = page.getByRole('dialog', { name: 'App 1' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('link', { name: /Read about it in the AWS docs/ })).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-node="app1"]')).toBeFocused();
+});
 
-  test('the step panel sits below the diagram', async ({ page }) => {
-    await openLesson(page);
-    const diagram = await page.locator('svg.diagram').boundingBox();
-    const panel = await page.locator('.step-panel').boundingBox();
-    expect(diagram && panel).toBeTruthy();
-    expect(panel!.y).toBeGreaterThanOrEqual(diagram!.y + diagram!.height);
+test('request dots move along highlighted paths', async ({ page }) => {
+  await open(page, LESSON);
+  await next(page);
+  await expect(page.locator('.packet').first()).toBeAttached();
+});
+
+test('reduced motion: no request dots', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, LESSON);
+  await next(page);
+  await expectStep(page, 'Step 2 of 7');
+  await expect(page.locator('.packet')).toHaveCount(0);
+});
+
+test.describe('theme', () => {
+  test('the switch sets dark mode and it survives a reload', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await open(page, LESSON);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('a first visit follows the system setting', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(LESSON);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 });

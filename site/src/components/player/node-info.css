@@ -49,6 +49,7 @@
 }
 
 .node-dialog {
+  box-sizing: border-box;
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 0;
