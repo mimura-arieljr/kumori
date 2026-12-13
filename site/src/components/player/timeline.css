@@ -1,9 +1,8 @@
 .timeline {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 12px 18px 14px;
+  border-top: 1px solid var(--line);
+  padding: 12px 4px 0;
   min-width: 0;
+  flex: none;
 }
 .tl-row {
   display: flex;

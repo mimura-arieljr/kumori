@@ -73,7 +73,7 @@ for (const width of [768, 1280, 1600, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, LESSON);
-    const stage = (await page.locator('.stage').boundingBox())!;
+    const stage = (await page.locator('.stage-box').boundingBox())!;
     for (const node of await page.locator('.node:not(.node--hidden)').all()) {
       await node.hover();
       const tip = (await page.getByRole('tooltip').boundingBox())!;

@@ -205,3 +205,16 @@ describe('LessonPlayer focus and announcements', () => {
   });
 });
 
+describe('LessonPlayer cards', () => {
+  test('the header, diagram box, toolbar and timeline sit inside one main card', () => {
+    const { container } = renderPlayer();
+    const main = container.querySelector('.lesson-main')!;
+    expect(main).toHaveClass('card');
+    const parts = [main.querySelector('h1'), main.querySelector('.stage-box'), main.querySelector('.toolbar'), main.querySelector('nav[aria-label="Lesson steps"]')];
+    parts.forEach((p) => expect(p).not.toBeNull());
+    for (let i = 1; i < parts.length; i++) {
+      expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+});
+

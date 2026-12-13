@@ -125,3 +125,19 @@ describe('StepPanel', () => {
     expect(screen.queryByRole('heading', { name: 'What would you change?' })).toBeNull();
   });
 });
+
+describe('StepPanel parts', () => {
+  test('head, scroll body and buttons are separate parts', () => {
+    const { container } = render(<div />);
+    panel({ position: 2, total: 4 });
+    const root = document.querySelector('.step-panel')!;
+    expect(root.querySelector('.panel-head')).toHaveTextContent('Step 2 of 4');
+    const scroll = root.querySelector('.panel-scroll')!;
+    expect(scroll.querySelector('h2')).not.toBeNull();
+    const btns = root.querySelector('.nav-btns')!;
+    expect(btns.parentElement).toBe(root);
+    expect(scroll.contains(btns)).toBe(false);
+    expect(container).toBeTruthy();
+  });
+});
+

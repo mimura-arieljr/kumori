@@ -123,9 +123,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         progress={{ step: mainIndex + 1, total: lesson.steps.length }}
       />
 
+      <div className="lesson-main card">
       <header className="lesson-head">
         <div>
-          <p className="crumbs">
+          <p className="crumbs eyebrow">
             <a href="/" className="crumb-home">
               All lessons
             </a>
@@ -139,7 +140,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         <ThemeToggle />
       </header>
 
-      <section className="stage" aria-label="Architecture diagram">
+      <section className="stage-box" aria-label="Architecture diagram">
         <div className="stage-top">
           <MetricStrip
             key={state.replayNonce}
@@ -148,19 +149,6 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             previous={steps[state.stepIndex - 1]?.metrics ?? null}
             animate={animate}
           />
-          <div className="stage-ctl">
-            <button type="button" className="btn" title="Replay this step (R)" onClick={() => dispatch({ type: 'replay' })}>
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-              Replay
-            </button>
-            {animate && (
-              <button type="button" className="btn" title="Pause or play the animation (Space)" onClick={() => setPaused((p) => !p)}>
-                {paused ? 'Play' : 'Pause'}
-              </button>
-            )}
-          </div>
         </div>
         <div className="canvas">
           <div className="canvas-inner">
@@ -176,7 +164,29 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
           </div>
         </div>
-        <div className="stage-foot">
+        <div className="stage-note">
+          <span className="note-left">{lesson.metrics.length > 0 && 'Illustrative values for this scenario'}</span>
+          <span className="note-right">
+            <span className="only-wide">Click any part to learn what it does</span>
+            <span className="only-phone">Pinch to zoom</span>
+          </span>
+        </div>
+      </section>
+
+      <div className="toolbar">
+          <div className="stage-ctl">
+            <button type="button" className="btn" title="Replay this step (R)" onClick={() => dispatch({ type: 'replay' })}>
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              Replay
+            </button>
+            {animate && (
+              <button type="button" className="btn" title="Pause or play the animation (Space)" onClick={() => setPaused((p) => !p)}>
+                {paused ? 'Play' : 'Pause'}
+              </button>
+            )}
+          </div>
           <div className="legend" aria-hidden="true">
             <span>
               <i />
@@ -201,10 +211,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
               ))}
             </div>
           )}
-        </div>
-      </section>
+      </div>
 
       <Timeline steps={lesson.steps} current={mainIndex} inScenario={scenarioId !== null} onGoTo={goToMain} />
+      </div>
 
       <StepPanel
         step={step}

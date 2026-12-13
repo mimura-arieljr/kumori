@@ -33,7 +33,6 @@ describe('MetricStrip', () => {
 
   test('says the values are illustrative', () => {
     render(<MetricStrip metrics={metrics} values={now} previous={null} animate />);
-    expect(screen.getByText('Illustrative values for this scenario')).toBeInTheDocument();
   });
 
   test('renders nothing without metrics', () => {

@@ -1,52 +1,34 @@
-/* Lesson page layout: nav | header + stage + timeline | panel. */
+/* Lesson page layout: nav | main card | panel, all one fixed height on desktop. */
 .lesson-app {
+  --page-pad: 14px;
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr) 372px;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'nav head panel'
-    'nav stage panel'
-    'nav timeline panel';
   gap: 14px;
-  padding: 14px;
-  min-height: 100vh;
-  box-sizing: border-box;
+  padding: var(--page-pad);
+  height: max(640px, calc(100dvh - 2 * var(--page-pad)));
+  box-sizing: content-box;
 }
-.lesson-nav {
-  grid-area: nav;
-}
-.lesson-head {
-  grid-area: head;
-}
-.stage {
-  grid-area: stage;
-}
-.lesson-app > .timeline {
-  grid-area: timeline;
-}
-.lesson-app > .step-panel {
-  grid-area: panel;
-  align-self: start;
-  position: sticky;
-  top: 14px;
-  max-height: calc(100vh - 28px);
-  box-sizing: border-box;
+.lesson-app > .card {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* Nav */
 .lesson-nav {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   padding: 18px 16px;
-  display: flex;
-  flex-direction: column;
   gap: 22px;
-  align-self: start;
-  position: sticky;
-  top: 14px;
-  min-height: calc(100vh - 28px);
-  box-sizing: border-box;
+}
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 22px;
 }
 .lesson-nav h2 {
   font-size: 13px;
@@ -100,7 +82,7 @@
   opacity: 0.6;
 }
 .lesson-nav .progress {
-  margin-top: auto;
+  flex: none;
   font-size: 13px;
   color: var(--ink-soft);
 }
@@ -119,18 +101,20 @@
   transition: width 0.4s ease;
 }
 
-/* Header */
+/* Main card */
+.lesson-main {
+  padding: 20px 20px 14px;
+  gap: 14px;
+}
 .lesson-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  padding: 4px 4px 0;
+  flex: none;
 }
 .crumbs {
-  margin: 0 0 4px;
-  font-size: 13px;
-  color: var(--ink-soft);
+  margin: 0;
 }
 .crumb-home {
   display: none;
@@ -138,63 +122,75 @@
   color: var(--accent);
 }
 .lesson-head h1 {
-  margin: 0;
-  font-size: 28px;
+  margin: 6px 0 0;
+  font-size: var(--fs-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
 .lesson-head .intro {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: var(--fs-secondary);
   max-width: 62ch;
 }
 
-/* Stage */
-.stage {
+/* The diagram's own box: status line, diagram, footnote. */
+.stage-box {
   position: relative;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   background: var(--stage-bg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 520px;
-  min-width: 0;
+  flex: 1;
+  min-height: 0;
 }
 .stage-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 14px 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 3;
 }
-.stage-ctl {
-  display: flex;
-  gap: 6px;
-  flex: none;
+.stage-top:empty {
+  display: none;
 }
 .canvas {
   position: relative;
   flex: 1;
-  min-height: 380px;
+  min-height: 160px;
   margin: 4px 8px;
 }
 .canvas-inner {
   position: absolute;
   inset: 0;
 }
-.stage-foot {
+.stage-note {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
   gap: 12px;
-  padding: 0 12px 12px;
+  padding: 4px 14px 8px;
+  font-size: 11px;
+  color: var(--ink-soft);
   position: relative;
   z-index: 3;
+}
+.only-phone {
+  display: none;
+}
+
+/* Toolbar under the diagram box. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: none;
+}
+.stage-ctl {
+  display: flex;
+  gap: 6px;
+  flex: none;
 }
 .legend {
   display: flex;
@@ -256,42 +252,53 @@
   font-size: 13px;
 }
 
-/* Tablet: no nav, panel below the stage. */
+/* Tablet: no nav; cards stack at their natural height. */
 @media (max-width: 1179px) {
   .lesson-app {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas: 'head' 'stage' 'timeline' 'panel';
+    height: auto;
+  }
+  .lesson-app > .card {
+    height: auto;
+    overflow: visible;
   }
   .lesson-nav {
-    display: none;
+    display: none !important;
   }
   .crumb-home {
     display: inline;
   }
-  .lesson-app > .step-panel {
-    position: static;
-    max-height: none;
+  .stage-box {
+    flex: none;
+  }
+  .canvas {
+    flex: none;
+    aspect-ratio: 960 / 540;
+    min-height: 0;
   }
 }
 
 /* Phones: the diagram keeps a readable width and scrolls sideways; Back and Next stick to the bottom. */
 @media (max-width: 767px) {
   .lesson-app {
-    padding: 10px 10px 84px;
+    --page-pad: 10px;
+    padding-bottom: 84px;
     gap: 10px;
   }
+  .lesson-main {
+    padding: 14px 12px 12px;
+  }
   .lesson-head h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
-  .stage {
-    min-height: 0;
+  .only-wide {
+    display: none;
   }
-  .stage-top {
-    flex-direction: column;
+  .only-phone {
+    display: inline;
   }
   .canvas {
-    flex: none;
+    aspect-ratio: auto;
     height: 380px;
     margin: 4px 0;
     overflow-x: auto;

@@ -14,7 +14,7 @@ export function Timeline({ steps, current, inScenario, onGoTo }: Props) {
   return (
     <nav className="timeline" aria-label="Lesson steps" style={{ '--n': steps.length, '--fill': fill } as CSSProperties}>
       <div className="tl-row">
-        <span>Step {current + 1} of {steps.length}</span>
+        <span className="eyebrow">Step {current + 1} of {steps.length}</span>
         <span className="tl-current">{steps[current]?.title}</span>
       </div>
       <ol className="tl">

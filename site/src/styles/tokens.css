@@ -4,6 +4,12 @@
   --radius-sm: 8px;
   --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
   --font-num: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Type scale: titles, body, labels. */
+  --fs-title: 30px;
+  --fs-step-title: 22px;
+  --fs-body: 15px;
+  --fs-secondary: 14px;
+  --fs-label: 11px;
 }
 :root,
 :root[data-theme='light'] {

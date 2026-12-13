@@ -10,7 +10,7 @@ interface Props {
 
 export function LessonNav({ course, slug, summary, progress }: Props) {
   return (
-    <nav className="lesson-nav" aria-label="Lessons">
+    <nav className="lesson-nav card" aria-label="Lessons">
       <a className="brand" href="/">
         <BrandMark />
         <span>
@@ -18,6 +18,7 @@ export function LessonNav({ course, slug, summary, progress }: Props) {
           <small>AWS architecture, step by step</small>
         </span>
       </a>
+      <div className="nav-scroll">
       {course.sections.map((section) => (
         <div key={section.title}>
           <h2>{section.title}</h2>
@@ -47,6 +48,7 @@ export function LessonNav({ course, slug, summary, progress }: Props) {
           </ol>
         </div>
       ))}
+      </div>
       <div className="progress">
         Your progress in this lesson
         <div

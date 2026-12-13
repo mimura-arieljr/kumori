@@ -27,7 +27,17 @@ export function StepPanel(p: Props) {
   const nextLabel = p.nextTitle ? `Next: ${p.nextTitle}` : p.scenarioLabel ? 'End of scenario' : 'Lesson complete';
 
   return (
-    <section className="step-panel" aria-label="Step">
+    <section className="step-panel card" aria-label="Step">
+      <div className="panel-head meta">
+        <span className="eyebrow">Step {p.position} of {p.total}</span>
+        {step.tag && (
+          <span className="tag" data-tone={step.tag.tone}>
+            {step.tag.label}
+          </span>
+        )}
+      </div>
+
+      <div className="panel-scroll">
       {p.scenarioLabel && (
         <div className="scenario-banner">
           <span>Break it: {p.scenarioLabel}</span>
@@ -36,15 +46,6 @@ export function StepPanel(p: Props) {
           </button>
         </div>
       )}
-      <div className="meta">
-        <span>Step {p.position} of {p.total}</span>
-        {step.tag && (
-          <span className="tag" data-tone={step.tag.tone}>
-            {step.tag.label}
-          </span>
-        )}
-      </div>
-
       {/* Stable live region; the keyed child replays the fade on each step. */}
       <div aria-live="polite">
       <div className="swap" key={step.id}>
@@ -53,8 +54,8 @@ export function StepPanel(p: Props) {
 
         {step.keyIdea && (
           <div className="key">
-            <b>Key idea</b>
-            {step.keyIdea}
+            <b className="eyebrow">Key idea</b>
+            <p>{step.keyIdea}</p>
           </div>
         )}
 
@@ -122,6 +123,7 @@ export function StepPanel(p: Props) {
             <p className="pillar">Pillar: {p.pillar}</p>
           </div>
         )}
+      </div>
       </div>
       </div>
 

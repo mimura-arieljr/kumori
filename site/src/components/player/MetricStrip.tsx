@@ -24,7 +24,6 @@ export function MetricStrip({ metrics, values, previous, animate }: Props) {
           );
         })}
       </div>
-      <p className="metrics-note">Illustrative values for this scenario</p>
     </div>
   );
 }
