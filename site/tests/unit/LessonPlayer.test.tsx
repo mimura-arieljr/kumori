@@ -51,7 +51,7 @@ describe('LessonPlayer layout', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Lessons' }));
     expect(nav.getByRole('link', { name: /Sample lesson/ })).toHaveAttribute('aria-current', 'page');
     expect(nav.queryByRole('link', { name: /First lesson/ })).toBeNull();
-    expect(nav.getAllByText('Coming soon')).toHaveLength(2);
+    expect(nav.getAllByText('soon')).toHaveLength(2);
     expect(nav.getByRole('link', { name: /kumori/ })).toHaveAttribute('href', '/');
   });
 });

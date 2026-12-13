@@ -124,7 +124,6 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       <LessonNav
         course={course}
         slug={lesson.slug}
-        summary={`${lesson.steps.length} steps, ${lesson.scenarios.length} break-it scenarios`}
         progress={{ step: mainIndex + 1, total: lesson.steps.length }}
       />
 
