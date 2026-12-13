@@ -18,7 +18,7 @@ interface Props {
 }
 
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
-const KIND_LABEL = { illustrative: 'Illustrative', measured: 'Measured' } as const;
+const KIND_LABEL = { docs: 'AWS docs', illustrative: 'illustrative', measured: 'measured' } as const;
 
 export function StepPanel(p: Props) {
   const { step } = p;
@@ -75,29 +75,26 @@ export function StepPanel(p: Props) {
         {step.numbers.length > 0 && (
           <div>
             <h3>Numbers</h3>
-            <table className="nums">
-              <tbody>
-                {step.numbers.map((n) => {
-                  const src = n.source ? sourceById.get(n.source) : undefined;
-                  return (
-                    <tr key={n.label}>
-                      <td>
-                        {n.label}
-                        <br />
-                        <span className="src">
-                          {n.kind === 'docs' ? (
-                            src ? <a href={src.url} {...external}>From AWS docs</a> : 'From AWS docs'
-                          ) : (
-                            KIND_LABEL[n.kind]
-                          )}
-                        </span>
-                      </td>
-                      <td className="v">{n.value}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <ul className="nums">
+              {step.numbers.map((n) => {
+                const src = n.kind === 'docs' && n.source ? sourceById.get(n.source) : undefined;
+                return (
+                  <li key={n.label}>
+                    <span className="nums-label">
+                      {src ? (
+                        <a href={src.url} {...external}>
+                          {n.label} <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : (
+                        n.label
+                      )}{' '}
+                      <small className="nums-kind">{KIND_LABEL[n.kind]}</small>
+                    </span>
+                    <span className="v">{n.value}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
 
