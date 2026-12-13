@@ -73,3 +73,16 @@
     animation: none;
   }
 }
+/* Short desktop windows: tighter items so the line stays on one row. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  .status-item {
+    gap: 5px;
+    padding: 1px 8px;
+  }
+  .status-item dd {
+    padding: 0 1px;
+  }
+  .status-line {
+    margin-left: -9px;
+  }
+}

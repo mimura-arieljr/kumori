@@ -117,3 +117,12 @@
     transition: none;
   }
 }
+/* Short desktop windows: step titles give way to the diagram, like on phones. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  .tl .t {
+    display: none;
+  }
+  .tl-current {
+    display: block;
+  }
+}

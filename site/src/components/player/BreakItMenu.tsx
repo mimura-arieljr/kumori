@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { PHONE, useMediaQuery } from '../../lib/use-media';
 import './break-it.css';
 import './sheet.css';
@@ -22,11 +22,19 @@ export function BreakItMenu({ scenarios, onPick, onOpenChange }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  const setOpen = (next: boolean, refocus = false) => {
+  const refocus = useRef(false);
+  const setOpen = (next: boolean, focusButton = false) => {
+    refocus.current = !next && focusButton;
     setOpenState(next);
     onOpenChange(next);
-    if (!next && refocus) button.current?.focus();
   };
+  // - Focus the button only after the menu or sheet is gone.
+  // - While the modal sheet is open, the button is inert and can't take focus.
+  useLayoutEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    button.current?.focus();
+  }, [open]);
   const pick = (id: string) => {
     // No refocus: the player moves focus to the new step's heading.
     setOpen(false);

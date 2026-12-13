@@ -78,10 +78,10 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [390, 768, 1280, 1600, 2560]) {
+for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720], [1600, 900], [2560, 900]] as const) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`no overflow or crowding at ${width}px, ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+    test(`no overflow or crowding at ${width}x${height}, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       // Motion on: the metric flash class is only added when animating.
       await page.emulateMedia({ colorScheme: theme });
       await open(page, '/');
@@ -125,6 +125,21 @@ test.describe('phone', () => {
     await expect(next).toBeInViewport();
     const box = await next.boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(844 - 70);
+  });
+
+  test('closing the Break it sheet returns focus to the button', async ({ page }) => {
+    await open(page, LESSON);
+    const button = page.getByRole('button', { name: /^Break it/ });
+    await button.tap();
+    const sheet = page.getByRole('dialog', { name: 'Break it' });
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(button).toBeFocused();
+    await button.tap();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(button).toBeFocused();
   });
 
   test('Break it opens a floating sheet and picking starts the scenario', async ({ page }) => {
