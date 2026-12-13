@@ -295,17 +295,7 @@
     display: inline;
   }
   .canvas {
-    aspect-ratio: auto;
-    height: 380px;
     margin: 4px 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .canvas-inner {
-    position: relative;
-    inset: auto;
-    width: max(100%, 640px);
-    height: 100%;
   }
   .step-panel .nav-btns {
     position: fixed;

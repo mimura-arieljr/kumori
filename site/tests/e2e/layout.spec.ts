@@ -39,7 +39,8 @@ async function crowded(page: Page) {
       badges.slice(i + 1).forEach((o) => {
         if (hit(r, rect(o))) bad.push(`badges overlap: ${b.textContent} / ${o.textContent}`);
       });
-      for (const t of tiles) if (hit(r, t.r)) bad.push(`badge "${b.textContent}" covers ${t.id}`);
+      // A dot is meant to sit on its tile's corner, like a notification dot.
+      if (!b.classList.contains('badge--dot')) for (const t of tiles) if (hit(r, t.r)) bad.push(`badge "${b.textContent}" covers ${t.id}`);
       for (const l of document.querySelectorAll('.node:not(.node--hidden) .node-label')) {
         if (hit(r, rect(l))) bad.push(`badge "${b.textContent}" covers label ${l.textContent}`);
       }
@@ -125,5 +126,60 @@ test.describe('phone', () => {
     expect(gapL).toBeLessThanOrEqual(12);
     expect(Math.abs(gapL - gapR)).toBeLessThanOrEqual(1);
     expect(844 - (box.y + box.height)).toBeLessThanOrEqual(12);
+  });
+
+  test('the diagram fits the box, with no sideways scroll', async ({ page }) => {
+    await open(page, LESSON);
+    const canvas = (await page.locator('.canvas').boundingBox())!;
+    const stage = (await page.locator('.stage-box').boundingBox())!;
+    expect(canvas.width).toBeLessThanOrEqual(stage.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('badges are dots at fit and full text after zooming in', async ({ page }) => {
+    await open(page, LESSON);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(450);
+    expect(await page.locator('.badge--dot').count()).toBeGreaterThan(0);
+    expect(await page.locator('.badge:not(.badge--dot)').count()).toBe(0);
+    expect(await crowded(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.waitForTimeout(450);
+    expect(await page.locator('.badge--dot').count()).toBe(0);
+    await expect(page.locator('[data-badge="app1"]')).toHaveText('failed 2 checks');
+    expect(await crowded(page)).toEqual([]);
+    expect(await overflowing(page)).toEqual([]);
+  });
+
+  test('tapping a part opens its sheet at fit and when zoomed in', async ({ page }) => {
+    await open(page, LESSON);
+    await page.locator('[data-node="app1"]').tap();
+    await expect(page.getByRole('dialog', { name: /App 1/ })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    // App 1 is outside the centre view at 2.25x; App 3 is inside it.
+    await page.locator('[data-node="app3"]').tap();
+    await expect(page.getByRole('dialog', { name: /App 3/ })).toBeVisible();
+  });
+
+  test('rotating while zoomed keeps badges inside the box', async ({ page }) => {
+    await open(page, LESSON);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(450);
+    const stage = (await page.locator('.stage-box').boundingBox())!;
+    const canvas = (await page.locator('.canvas').boundingBox())!;
+    // Badges past the zoomed window are clipped by the canvas; every visible one sits inside the box.
+    const boxes = await page.locator('.badge').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    const visible = boxes.filter((b) => b.right > canvas.x && b.left < canvas.x + canvas.width && b.bottom > canvas.y && b.top < canvas.y + canvas.height);
+    expect(visible.length).toBeGreaterThan(0);
+    for (const b of visible) {
+      expect(b.top).toBeGreaterThanOrEqual(stage.y - 1);
+      expect(b.bottom).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    }
   });
 });

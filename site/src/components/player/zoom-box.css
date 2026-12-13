@@ -1,0 +1,31 @@
+.zoom-box {
+  position: absolute;
+  inset: 0;
+}
+.zoom-box--on {
+  overflow: hidden;
+  /* One finger scrolls the page; two fingers zoom the diagram, not the page. */
+  touch-action: pan-x pan-y;
+}
+.zoom-ctl {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.zoom-ctl .icon-btn {
+  width: 32px;
+  height: 32px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(4px);
+}
+/* Tooltips open below, so they stay inside the box. */
+.zoom-ctl .icon-tip {
+  bottom: auto;
+  top: calc(100% + 6px);
+  left: auto;
+  right: 0;
+  transform: none;
+}

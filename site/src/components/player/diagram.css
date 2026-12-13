@@ -225,6 +225,34 @@
     transform: translate(calc(-100% + 6px), -50%) scale(0.9);
   }
 }
+.badge--dot {
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1.5px solid var(--surface);
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+  animation-name: kumori-pop-dot;
+}
+.badge--dot[data-tone='bad'] {
+  background: var(--bad);
+  border-color: var(--surface);
+}
+.badge--dot[data-tone='warn'] {
+  background: var(--warn);
+  border-color: var(--surface);
+}
+.badge--dot[data-tone='good'] {
+  background: var(--good);
+  border-color: var(--surface);
+}
+@keyframes kumori-pop-dot {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+}
 @keyframes kumori-pop {
   from {
     opacity: 0;

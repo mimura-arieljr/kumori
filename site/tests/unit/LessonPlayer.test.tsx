@@ -259,3 +259,42 @@ describe('LessonPlayer with the Break it menu open', () => {
   });
 });
 
+describe('LessonPlayer on a phone', () => {
+  const phoneMedia = () =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767'), media: q, addEventListener() {}, removeEventListener() {} }));
+  const zoomIn = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  const viewBox = (c: HTMLElement) => c.querySelector('.diagram svg')!.getAttribute('viewBox');
+
+  test('badges are dots until zoomed in', () => {
+    phoneMedia();
+    const { container } = renderPlayer();
+    next();
+    expect(container.querySelector('[data-badge="app1"]')).toHaveClass('badge--dot');
+    zoomIn();
+    zoomIn();
+    expect(container.querySelector('[data-badge="app1"]')).not.toHaveClass('badge--dot');
+    expect(container.querySelector('[data-badge="app1"]')).toHaveTextContent('unreachable');
+  });
+
+  test('zoom resets on Replay and on entering a scenario, but not on Next', () => {
+    phoneMedia();
+    const { container } = renderPlayer();
+    zoomIn();
+    const zoomed = viewBox(container);
+    expect(zoomed).not.toBe('0 0 960 540');
+    next();
+    expect(viewBox(container)).toBe(zoomed);
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    expect(viewBox(container)).toBe('0 0 960 540');
+    zoomIn();
+    fireEvent.click(screen.getByRole('button', { name: /^Break it/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Break it' })).getByRole('button', { name: /Kill App 1/ }));
+    expect(viewBox(container)).toBe('0 0 960 540');
+  });
+
+  test('no zoom buttons on desktop', () => {
+    renderPlayer();
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
+  });
+});
+

@@ -11,6 +11,9 @@ import { Diagram, type PartEvent } from './Diagram';
 import { LessonNav } from './LessonNav';
 import { BreakItMenu } from './BreakItMenu';
 import { IconButton } from './IconButton';
+import { ZoomBox } from './ZoomBox';
+import { DOT_UNTIL, FULL, zoomOf, type View } from './zoom';
+import { PHONE, useMediaQuery } from '../../lib/use-media';
 import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { StepPanel } from './StepPanel';
@@ -96,6 +99,11 @@ export function LessonPlayer({ lesson, services, course }: Props) {
     }
   }, [trackKey]);
 
+  // Phone zoom starts at fit, and goes back to fit on Replay, a track change or leaving phone size.
+  const phone = useMediaQuery(PHONE);
+  const [view, setView] = useState<View>(FULL);
+  useEffect(() => setView(FULL), [state.replayNonce, trackKey, phone]);
+
   const step = currentStep(lesson, state);
   const steps = stepsFor(lesson, state.track);
   const total = steps.length;
@@ -156,16 +164,20 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         </div>
         <div className="canvas">
           <div className="canvas-inner">
-            <Diagram
-              lesson={lesson}
-              step={step}
-              mode="interactive"
-              animate={animate}
-              paused={paused}
-              replayNonce={state.replayNonce}
-              onPart={onPart}
-            />
-            {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
+            <ZoomBox view={view} onView={setView} enabled={phone}>
+              <Diagram
+                lesson={lesson}
+                step={step}
+                mode="interactive"
+                animate={animate}
+                paused={paused}
+                replayNonce={state.replayNonce}
+                onPart={onPart}
+                view={view}
+                badgeMode={phone && zoomOf(view) < DOT_UNTIL ? 'dot' : 'text'}
+              />
+              {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
+            </ZoomBox>
           </div>
         </div>
         <div className="stage-note">

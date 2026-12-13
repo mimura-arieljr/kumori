@@ -2,13 +2,14 @@ import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { Diagram, type PartEvent } from '../../src/components/player/Diagram';
+import type { View } from '../../src/components/player/zoom';
 import { parseLesson, type Lesson, type Step } from '../../src/lib/lesson-schema';
 import { rawFixture } from '../helpers';
 
 const lesson = parseLesson(rawFixture());
 const [s1, s2] = lesson.steps;
 
-function draw(opts: Partial<{ l: Lesson; step: Step; mode: 'interactive' | 'static'; animate: boolean; onPart: (e: PartEvent) => void; replayNonce: number }> = {}) {
+function draw(opts: Partial<{ l: Lesson; step: Step; mode: 'interactive' | 'static'; animate: boolean; onPart: (e: PartEvent) => void; replayNonce: number; view: View; badgeMode: 'text' | 'dot' }> = {}) {
   const l = opts.l ?? lesson;
   return render(
     <Diagram
@@ -19,11 +20,33 @@ function draw(opts: Partial<{ l: Lesson; step: Step; mode: 'interactive' | 'stat
       paused={false}
       replayNonce={opts.replayNonce ?? 0}
       onPart={opts.onPart}
+      view={opts.view}
+      badgeMode={opts.badgeMode}
     />,
   );
 }
 
 describe('Diagram', () => {
+  test('view sets the viewBox', () => {
+    const { container: c } = draw({ view: { x: 240, y: 135, w: 480, h: 270 } });
+    expect(c.querySelector('svg')).toHaveAttribute('viewBox', '240 135 480 270');
+  });
+
+  test('dot mode draws dots named by the badge text', () => {
+    const { getByRole } = draw({ step: s2, badgeMode: 'dot' });
+    const dot = getByRole('img', { name: 'unreachable', hidden: true });
+    expect(dot).toHaveClass('badge', 'badge--dot');
+    expect(dot).toHaveAttribute('data-tone', 'bad');
+    expect(dot.textContent).toBe('');
+  });
+
+  test('text mode is the default', () => {
+    const { container: c } = draw({ step: s2 });
+    const b = c.querySelector('[data-badge="app1"]')!;
+    expect(b).not.toHaveClass('badge--dot');
+    expect(b).toHaveTextContent('unreachable');
+  });
+
   test('draws one group per frame, node and edge', () => {
     const { container: c } = draw();
     expect(c.querySelectorAll('[data-frame]')).toHaveLength(3);
