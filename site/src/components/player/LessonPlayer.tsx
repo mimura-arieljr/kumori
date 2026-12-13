@@ -9,6 +9,7 @@ import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
 import { LessonNav } from './LessonNav';
+import { IconButton } from './IconButton';
 import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { StepPanel } from './StepPanel';
@@ -174,33 +175,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       </section>
 
       <div className="toolbar">
-          <div className="stage-ctl">
-            <button type="button" className="btn" title="Replay this step (R)" onClick={() => dispatch({ type: 'replay' })}>
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-              Replay
-            </button>
-            {animate && (
-              <button type="button" className="btn" title="Pause or play the animation (Space)" onClick={() => setPaused((p) => !p)}>
-                {paused ? 'Play' : 'Pause'}
-              </button>
-            )}
-          </div>
-          <div className="legend" aria-hidden="true">
-            <span>
-              <i />
-              Requests
-            </span>
-            <span>
-              <i className="sync" />
-              Database copy
-            </span>
-            <span>
-              <i className="idle" />
-              Idle path
-            </span>
-          </div>
+        <div className="toolbar-start">
           {!scenarioId && lesson.scenarios.length > 0 && (
             <div className="break-it">
               <span>Break it:</span>
@@ -211,6 +186,42 @@ export function LessonPlayer({ lesson, services, course }: Props) {
               ))}
             </div>
           )}
+        </div>
+        <div className="legend" aria-hidden="true">
+          <span>
+            <i />
+            Requests
+          </span>
+          <span>
+            <i className="sync" />
+            Database copy
+          </span>
+          <span>
+            <i className="idle" />
+            Idle path
+          </span>
+        </div>
+        <div className="toolbar-end">
+          <IconButton label="Replay" shortcut="R" onClick={() => dispatch({ type: 'replay' })}>
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </IconButton>
+          {animate && (
+            <IconButton label={paused ? 'Play' : 'Pause'} shortcut="Space" onClick={() => setPaused((p) => !p)}>
+              {paused ? (
+                <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+                  <path d="M3 1.5v10l8.5-5z" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+                  <rect x="2" y="0" width="3" height="13" rx="1" fill="currentColor" />
+                  <rect x="8" y="0" width="3" height="13" rx="1" fill="currentColor" />
+                </svg>
+              )}
+            </IconButton>
+          )}
+        </div>
       </div>
 
       <Timeline steps={lesson.steps} current={mainIndex} inScenario={scenarioId !== null} onGoTo={goToMain} />

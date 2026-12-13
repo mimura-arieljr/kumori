@@ -187,10 +187,66 @@
   gap: 12px;
   flex: none;
 }
-.stage-ctl {
+.toolbar-start {
+  flex: none;
+}
+.toolbar-end {
   display: flex;
   gap: 6px;
   flex: none;
+}
+.toolbar .legend {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.legend span {
+  white-space: nowrap;
+}
+.icon-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+}
+.icon-btn:hover {
+  background: var(--surface-2);
+}
+.icon-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 12px/1 var(--font-ui);
+  padding: 5px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 10;
+}
+.toolbar-end .icon-btn:last-child .icon-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.icon-btn:hover .icon-tip,
+.icon-btn:focus-visible .icon-tip {
+  opacity: 1;
+}
+@media (hover: none) {
+  .icon-btn:hover .icon-tip {
+    opacity: 0;
+  }
 }
 .legend {
   display: flex;
@@ -293,6 +349,21 @@
   }
   .only-wide {
     display: none;
+  }
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'legend legend' 'start end';
+    row-gap: 10px;
+  }
+  .toolbar .legend {
+    grid-area: legend;
+  }
+  .toolbar-start {
+    grid-area: start;
+  }
+  .toolbar-end {
+    grid-area: end;
   }
   .only-phone {
     display: inline;

@@ -175,6 +175,24 @@ describe('LessonPlayer behaviour', () => {
     vi.restoreAllMocks();
   });
 
+  test('Replay and Pause are icon buttons in the toolbar, after the line key', () => {
+    const { container } = renderPlayer();
+    const end = container.querySelector('.toolbar .toolbar-end')!;
+    expect(end.querySelectorAll('.icon-btn')).toHaveLength(2);
+    expect(within(end as HTMLElement).getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+    expect(within(end as HTMLElement).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    const legend = container.querySelector('.toolbar .legend')!;
+    expect(legend.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('reduced motion: no Pause or Play button', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+    renderPlayer();
+    expect(screen.getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+  });
+
   test('reduced motion: a static diagram with no request dots', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
     const { container } = renderPlayer();
