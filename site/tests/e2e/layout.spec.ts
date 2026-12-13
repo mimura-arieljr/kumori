@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { LESSON, open } from './helpers';
 
 // Elements whose text must fit inside their box.
-const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li';
+// Icon buttons have no text; their tooltips are checked against the viewport instead.
 
 async function overflowing(page: Page) {
   return page.evaluate((sel) => {
@@ -50,6 +51,32 @@ async function crowded(page: Page) {
 }
 
 const STEPS = 7;
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`at 1280 x 720 the menu and tooltips stay on screen, ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, LESSON);
+    const inView = async (sel: string) => {
+      const b = (await page.locator(sel).first().boundingBox())!;
+      expect(b.x, sel).toBeGreaterThanOrEqual(0);
+      expect(b.y, sel).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, sel).toBeLessThanOrEqual(1280);
+      expect(b.y + b.height, sel).toBeLessThanOrEqual(720);
+    };
+    for (const label of ['Replay', 'Pause']) {
+      await page.getByRole('button', { name: label }).hover();
+      const tip = page.getByRole('button', { name: label }).locator('.icon-tip');
+      await expect(tip).toHaveCSS('opacity', '1');
+      const b = (await tip.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(1280);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+    }
+    await page.getByRole('button', { name: /^Break it/ }).click();
+    await inView('[role="menu"]');
+    expect(await overflowing(page)).toEqual([]);
+  });
+}
 
 for (const width of [390, 768, 1280, 1600, 2560]) {
   for (const theme of ['light', 'dark'] as const) {
@@ -143,6 +170,12 @@ test.describe('phone', () => {
     expect(await page.locator('.badge--dot').count()).toBeGreaterThan(0);
     expect(await page.locator('.badge:not(.badge--dot)').count()).toBe(0);
     expect(await crowded(page)).toEqual([]);
+    // The zoom buttons must not hide a badge.
+    const ctl = (await page.locator('.zoom-ctl').boundingBox())!;
+    for (const b of await page.locator('.badge').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+      const overlap = Math.min(b.right, ctl.x + ctl.width) > Math.max(b.left, ctl.x) && Math.min(b.bottom, ctl.y + ctl.height) > Math.max(b.top, ctl.y);
+      expect(overlap).toBe(false);
+    }
     await page.getByRole('button', { name: 'Zoom in' }).tap();
     await page.getByRole('button', { name: 'Zoom in' }).tap();
     await page.waitForTimeout(450);

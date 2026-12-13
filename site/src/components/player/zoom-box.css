@@ -7,10 +7,11 @@
   /* One finger scrolls the page; two fingers zoom the diagram, not the page. */
   touch-action: pan-x pan-y;
 }
+/* Bottom-left: the emptiest corner of a left-to-right diagram, away from the zone badges. */
 .zoom-ctl {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  bottom: 6px;
+  left: 6px;
   display: flex;
   gap: 4px;
   z-index: 3;
@@ -21,11 +22,8 @@
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   backdrop-filter: blur(4px);
 }
-/* Tooltips open below, so they stay inside the box. */
+/* Tooltips open above and to the right, so they stay inside the box. */
 .zoom-ctl .icon-tip {
-  bottom: auto;
-  top: calc(100% + 6px);
-  left: auto;
-  right: 0;
+  left: 0;
   transform: none;
 }
