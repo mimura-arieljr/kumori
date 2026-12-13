@@ -82,7 +82,7 @@ const lessonSchema = z.object({
   pillar: z.string().min(1),
   lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
   sources: z.array(sourceSchema),
-  metrics: z.array(z.object({ id, label: z.string().min(1) })).default([]),
+  metrics: z.array(z.object({ id, label: z.string().min(1), short: z.string().min(1).optional() })).default([]),
   cover: id.optional(),
   diagram: z.object({
     frames: z.array(frameSchema).default([]),

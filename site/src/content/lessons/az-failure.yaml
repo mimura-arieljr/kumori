@@ -39,10 +39,10 @@ sources:
     url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html
 
 metrics:
-  - { id: up, label: Zones up }
-  - { id: healthy, label: Healthy servers }
-  - { id: db, label: Database }
-  - { id: load, label: Load per server }
+  - { id: up, label: Zones up, short: Zones }
+  - { id: healthy, label: Healthy servers, short: Servers }
+  - { id: db, label: Database, short: Database }
+  - { id: load, label: Load per server, short: Load }
 cover: zone-a-down
 diagram:
   frames:

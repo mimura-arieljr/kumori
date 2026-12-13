@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import type { PartInfo } from '../../lib/part-info';
 import './node-info.css';
+import './sheet.css';
 
 // Half the tooltip width plus a small margin.
 const TIP_HALF = 133;
@@ -59,7 +60,7 @@ function OpenDialog({ info, stepLabel, onClose }: DialogProps & { info: PartInfo
   return (
     <dialog
       ref={ref}
-      className="node-dialog"
+      className="node-dialog sheet"
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

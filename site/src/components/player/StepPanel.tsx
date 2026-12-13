@@ -18,7 +18,7 @@ interface Props {
 }
 
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
-const KIND_LABEL = { illustrative: 'Illustrative', measured: 'Measured' } as const;
+const KIND_LABEL = { docs: 'AWS docs', illustrative: 'illustrative', measured: 'measured' } as const;
 
 export function StepPanel(p: Props) {
   const { step } = p;
@@ -27,7 +27,17 @@ export function StepPanel(p: Props) {
   const nextLabel = p.nextTitle ? `Next: ${p.nextTitle}` : p.scenarioLabel ? 'End of scenario' : 'Lesson complete';
 
   return (
-    <section className="step-panel" aria-label="Step">
+    <section className="step-panel card" aria-label="Step">
+      <div className="panel-head meta">
+        <span className="eyebrow">Step {p.position} of {p.total}</span>
+        {step.tag && (
+          <span className="tag" data-tone={step.tag.tone}>
+            {step.tag.label}
+          </span>
+        )}
+      </div>
+
+      <div className="panel-scroll">
       {p.scenarioLabel && (
         <div className="scenario-banner">
           <span>Break it: {p.scenarioLabel}</span>
@@ -36,15 +46,6 @@ export function StepPanel(p: Props) {
           </button>
         </div>
       )}
-      <div className="meta">
-        <span>Step {p.position} of {p.total}</span>
-        {step.tag && (
-          <span className="tag" data-tone={step.tag.tone}>
-            {step.tag.label}
-          </span>
-        )}
-      </div>
-
       {/* Stable live region; the keyed child replays the fade on each step. */}
       <div aria-live="polite">
       <div className="swap" key={step.id}>
@@ -53,8 +54,8 @@ export function StepPanel(p: Props) {
 
         {step.keyIdea && (
           <div className="key">
-            <b>Key idea</b>
-            {step.keyIdea}
+            <b className="eyebrow">Key idea</b>
+            <p>{step.keyIdea}</p>
           </div>
         )}
 
@@ -74,29 +75,26 @@ export function StepPanel(p: Props) {
         {step.numbers.length > 0 && (
           <div>
             <h3>Numbers</h3>
-            <table className="nums">
-              <tbody>
-                {step.numbers.map((n) => {
-                  const src = n.source ? sourceById.get(n.source) : undefined;
-                  return (
-                    <tr key={n.label}>
-                      <td>
-                        {n.label}
-                        <br />
-                        <span className="src">
-                          {n.kind === 'docs' ? (
-                            src ? <a href={src.url} {...external}>From AWS docs</a> : 'From AWS docs'
-                          ) : (
-                            KIND_LABEL[n.kind]
-                          )}
-                        </span>
-                      </td>
-                      <td className="v">{n.value}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <ul className="nums">
+              {step.numbers.map((n) => {
+                const src = n.kind === 'docs' && n.source ? sourceById.get(n.source) : undefined;
+                return (
+                  <li key={n.label}>
+                    <span className="nums-label">
+                      {src ? (
+                        <a href={src.url} {...external}>
+                          {n.label} <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : (
+                        n.label
+                      )}{' '}
+                      <small className="nums-kind">{KIND_LABEL[n.kind]}</small>
+                    </span>
+                    <span className="v">{n.value}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
 
@@ -122,6 +120,7 @@ export function StepPanel(p: Props) {
             <p className="pillar">Pillar: {p.pillar}</p>
           </div>
         )}
+      </div>
       </div>
       </div>
 

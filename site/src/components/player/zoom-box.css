@@ -1,0 +1,29 @@
+.zoom-box {
+  position: absolute;
+  inset: 0;
+}
+.zoom-box--on {
+  overflow: hidden;
+  /* One finger scrolls the page; two fingers zoom the diagram, not the page. */
+  touch-action: pan-x pan-y;
+}
+/* Bottom-left: the emptiest corner of a left-to-right diagram, away from the zone badges. */
+.zoom-ctl {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.zoom-ctl .icon-btn {
+  width: 32px;
+  height: 32px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(4px);
+}
+/* Tooltips open above and to the right, so they stay inside the box. */
+.zoom-ctl .icon-tip {
+  left: 0;
+  transform: none;
+}

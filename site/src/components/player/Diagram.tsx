@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { iconSrc } from '../../assets/aws-icons';
 import type { DiagramNode, Frame, Lesson, NodeState, Step } from '../../lib/lesson-schema';
 import { TILE, VIEW, edgePath } from './geometry';
+import { FULL, type View } from './zoom';
 import './diagram.css';
 
 export type { PartRef } from '../../lib/part-info';
@@ -23,6 +24,10 @@ interface Props {
   paused: boolean;
   replayNonce: number;
   onPart?(e: PartEvent): void;
+  // Visible window in SVG units (phone zoom).
+  view?: View;
+  // Phones at low zoom show badges as small dots.
+  badgeMode?: 'text' | 'dot';
 }
 
 const ICON = 44;
@@ -31,10 +36,12 @@ const BADGE_OFFSET = TILE / 2 + 4;
 const BADGE_FLIP_X = VIEW.w * 0.78;
 // Top edge of a badge placed under the node label.
 const BADGE_BELOW = TILE / 2 + 26;
+// A dot badge sits on the tile's top-right corner.
+const DOT_INSET = TILE / 2 - 4;
 
 const frameCentre = (f: Frame) => ({ x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 });
 
-export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPart }: Props) {
+export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPart, view = FULL, badgeMode = 'text' }: Props) {
   const uid = useId().replace(/:/g, '');
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -57,8 +64,8 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
     }
     const w = box?.width ?? 0;
     const h = box?.height ?? 0;
-    return { x: (x / VIEW.w) * w, y: (y / VIEW.h) * h };
-  }, []);
+    return { x: ((x - view.x) / view.w) * w, y: ((y - view.y) / view.h) * h };
+  }, [view.x, view.y, view.w, view.h]);
 
   // Badges sit in an HTML overlay, so re-place them when the stage resizes.
   useLayoutEffect(() => {
@@ -67,6 +74,11 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
     ro.observe(wrap.current);
     return () => ro.disconnect();
   }, [interactive]);
+
+  // A new viewBox moves every part, so re-place the overlay once the SVG has it.
+  useLayoutEffect(() => {
+    if (interactive) setLayoutTick((t) => t + 1);
+  }, [interactive, view.x, view.y, view.w, view.h]);
 
   useEffect(() => {
     const el = svg.current;
@@ -109,7 +121,7 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
     <div ref={wrap} className={`diagram${animate ? '' : ' diagram--static'} diagram--${mode}`}>
       <svg
         ref={svg}
-        viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={step.title}
@@ -209,6 +221,20 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
           {Object.entries(step.badges).map(([id, b]) => {
             const n = nodesById.get(id);
             if (!n || hidden(id)) return null;
+            if (badgeMode === 'dot') {
+              const d = toLocal(n.at.x + DOT_INSET, n.at.y - DOT_INSET);
+              return (
+                <span
+                  key={id}
+                  className="badge badge--dot"
+                  data-badge={id}
+                  data-tone={b.tone}
+                  role="img"
+                  aria-label={b.text}
+                  style={{ left: d.x, top: d.y }}
+                />
+              );
+            }
             const side = n.badgeSide ?? (n.at.x > BADGE_FLIP_X ? 'left' : 'right');
             const p =
               side === 'below'

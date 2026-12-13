@@ -6,7 +6,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 - `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`).
 - `sources`: every AWS page the lesson relies on, as `{ id, title, url }`.
-- `metrics` (optional): the boxes above the diagram, as `{ id, label }`. When set, every step in every track must give each one a value.
+- `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
 - `diagram` (coordinates are in a fixed 960 x 540 canvas):
   - `frames`: boxes drawn behind the nodes, `{ id, kind, label, rect: { x, y, w, h } }`. `kind` is `region`, `zone` (Availability Zone) or `group` (such as an Auto Scaling group). A group can have an `icon`, a `labelAt: { x, y }` and a `role`.

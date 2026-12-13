@@ -23,6 +23,12 @@ const services = Object.fromEntries(
   SERVICE_KEYS.map((k) => [k, { name: `${k} service`, kind: 'Kind', what: 'What it is. More.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12' }]),
 ) as Services;
 
+// Opens the Break it menu and picks a scenario.
+function breakIt(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Break it/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(label) }));
+}
+
 const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} />);
 const panel = () => within(screen.getByRole('region', { name: 'Step' }));
 const counter = (text: string) => expect(panel().getByText(text)).toBeInTheDocument();
@@ -45,7 +51,7 @@ describe('LessonPlayer layout', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Lessons' }));
     expect(nav.getByRole('link', { name: /Sample lesson/ })).toHaveAttribute('aria-current', 'page');
     expect(nav.queryByRole('link', { name: /First lesson/ })).toBeNull();
-    expect(nav.getAllByText('Coming soon')).toHaveLength(2);
+    expect(nav.getAllByText('soon')).toHaveLength(2);
     expect(nav.getByRole('link', { name: /kumori/ })).toHaveAttribute('href', '/');
   });
 });
@@ -135,12 +141,12 @@ describe('LessonPlayer behaviour', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
-  test('break-it buttons enter a scenario and hide while it runs; exiting returns to the same step', () => {
+  test('the Break it menu enters a scenario and stays during it; exiting returns to the same step', () => {
     renderPlayer();
     next();
-    fireEvent.click(screen.getByRole('button', { name: 'Kill App 1' }));
+    breakIt('Kill App 1');
     expect(screen.getByText('Break it: Kill App 1')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Kill App 1' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Break it/ })).toBeInTheDocument();
     counter('Step 1 of 1');
     fireEvent.click(screen.getByRole('button', { name: 'Back to the main story' }));
     counter('Step 2 of 2');
@@ -151,7 +157,7 @@ describe('LessonPlayer behaviour', () => {
     const timeline = () => within(screen.getByRole('navigation', { name: 'Lesson steps' }));
     fireEvent.click(timeline().getByRole('button', { name: /Zone A fails/ }));
     counter('Step 2 of 2');
-    fireEvent.click(screen.getByRole('button', { name: 'Kill App 1' }));
+    breakIt('Kill App 1');
     fireEvent.click(timeline().getByRole('button', { name: /Normal traffic/ }));
     counter('Step 1 of 2');
     expect(screen.queryByText('Break it: Kill App 1')).toBeNull();
@@ -175,6 +181,24 @@ describe('LessonPlayer behaviour', () => {
     vi.restoreAllMocks();
   });
 
+  test('Replay and Pause are icon buttons in the toolbar, after the line key', () => {
+    const { container } = renderPlayer();
+    const end = container.querySelector('.toolbar .toolbar-end')!;
+    expect(end.querySelectorAll('.icon-btn')).toHaveLength(2);
+    expect(within(end as HTMLElement).getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+    expect(within(end as HTMLElement).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    const legend = container.querySelector('.toolbar .legend')!;
+    expect(legend.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('reduced motion: no Pause or Play button', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+    renderPlayer();
+    expect(screen.getByRole('button', { name: 'Replay' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+  });
+
   test('reduced motion: a static diagram with no request dots', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
     const { container } = renderPlayer();
@@ -186,7 +210,8 @@ describe('LessonPlayer behaviour', () => {
 describe('LessonPlayer focus and announcements', () => {
   test('entering or leaving a scenario moves focus to the step heading', () => {
     renderPlayer();
-    const kill = screen.getByRole('button', { name: 'Kill App 1' });
+    fireEvent.click(screen.getByRole('button', { name: /^Break it/ }));
+    const kill = screen.getByRole('menuitem', { name: /Kill App 1/ });
     kill.focus();
     fireEvent.click(kill);
     expect(screen.getByRole('heading', { level: 2, name: 'App 1 dies' })).toHaveFocus();
@@ -202,6 +227,74 @@ describe('LessonPlayer focus and announcements', () => {
     next();
     expect(container.querySelector('[aria-live]')).toBe(live);
     expect(live).toHaveTextContent('Zone A fails');
+  });
+});
+
+describe('LessonPlayer cards', () => {
+  test('the header, diagram box, toolbar and timeline sit inside one main card', () => {
+    const { container } = renderPlayer();
+    const main = container.querySelector('.lesson-main')!;
+    expect(main).toHaveClass('card');
+    const parts = [main.querySelector('h1'), main.querySelector('.stage-box'), main.querySelector('.toolbar'), main.querySelector('nav[aria-label="Lesson steps"]')];
+    parts.forEach((p) => expect(p).not.toBeNull());
+    for (let i = 1; i < parts.length; i++) {
+      expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+});
+
+describe('LessonPlayer with the Break it menu open', () => {
+  test('keys do nothing while the Break it menu is open', () => {
+    const { container } = renderPlayer();
+    const status = container.querySelector('.status-line');
+    fireEvent.click(screen.getByRole('button', { name: /^Break it/ }));
+    const item = screen.getAllByRole('menuitem')[0];
+    fireEvent.keyDown(item, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'r' });
+    fireEvent.keyDown(window, { key: ' ' });
+    counter('Step 1 of 2');
+    expect(container.querySelector('.status-line')).toBe(status);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+});
+
+describe('LessonPlayer on a phone', () => {
+  const phoneMedia = () =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767'), media: q, addEventListener() {}, removeEventListener() {} }));
+  const zoomIn = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  const viewBox = (c: HTMLElement) => c.querySelector('.diagram svg')!.getAttribute('viewBox');
+
+  test('badges are dots until zoomed in', () => {
+    phoneMedia();
+    const { container } = renderPlayer();
+    next();
+    expect(container.querySelector('[data-badge="app1"]')).toHaveClass('badge--dot');
+    zoomIn();
+    zoomIn();
+    expect(container.querySelector('[data-badge="app1"]')).not.toHaveClass('badge--dot');
+    expect(container.querySelector('[data-badge="app1"]')).toHaveTextContent('unreachable');
+  });
+
+  test('zoom resets on Replay and on entering a scenario, but not on Next', () => {
+    phoneMedia();
+    const { container } = renderPlayer();
+    zoomIn();
+    const zoomed = viewBox(container);
+    expect(zoomed).not.toBe('0 0 960 540');
+    next();
+    expect(viewBox(container)).toBe(zoomed);
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    expect(viewBox(container)).toBe('0 0 960 540');
+    zoomIn();
+    fireEvent.click(screen.getByRole('button', { name: /^Break it/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Break it' })).getByRole('button', { name: /Kill App 1/ }));
+    expect(viewBox(container)).toBe('0 0 960 540');
+  });
+
+  test('no zoom buttons on desktop', () => {
+    renderPlayer();
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
   });
 });
 

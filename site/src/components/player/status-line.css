@@ -1,0 +1,88 @@
+/* Items share one line; dividers sit left of each item and are clipped at the start of every row. */
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin: 0 0 0 -15px;
+  overflow: hidden;
+}
+.status-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 14px;
+  margin-left: -1px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.status-item dt {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.status-item dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.status-item[data-tone='bad'] dd {
+  color: var(--bad);
+}
+.status-item[data-tone='warn'] dd {
+  color: var(--warn);
+}
+.status-item[data-tone='good'] dd {
+  color: var(--good);
+}
+.status-value--changed {
+  animation: kumori-status-flash 0.6s ease;
+}
+@keyframes kumori-status-flash {
+  from {
+    background: color-mix(in srgb, currentColor 22%, transparent);
+  }
+}
+/* Phones: always 2 x 2, no dividers. */
+@media (max-width: 767px) {
+  .status-line {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0;
+  }
+  .status-item {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    margin: 0;
+    border-left: 0;
+  }
+  .status-item dd {
+    padding: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-value--changed {
+    animation: none;
+  }
+}
+/* Short desktop windows: tighter items so the line stays on one row. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  .status-item {
+    gap: 5px;
+    padding: 1px 8px;
+  }
+  .status-item dd {
+    padding: 0 1px;
+  }
+  .status-line {
+    margin-left: -9px;
+  }
+}

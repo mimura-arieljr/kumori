@@ -58,13 +58,30 @@ describe('StepPanel', () => {
       ],
     };
     panel({ step });
-    const link = screen.getByRole('link', { name: 'From AWS docs' });
+    const rows = document.querySelectorAll('.nums li');
+    expect(rows).toHaveLength(3);
+    // A docs number's label links to its source.
+    const link = screen.getByRole('link', { name: /^Failover/ });
     expect(link).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByText('Illustrative')).toBeInTheDocument();
-    expect(screen.getByText('Measured')).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent('AWS docs');
+    // Illustrative and measured numbers have no link and say their kind.
+    expect(rows[1].querySelector('a')).toBeNull();
+    expect(rows[1].querySelector('.nums-kind')).toHaveTextContent('illustrative');
+    expect(rows[2].querySelector('.nums-kind')).toHaveTextContent('measured');
+    // Every number shows its kind.
+    expect(document.querySelectorAll('.nums-kind')).toHaveLength(rows.length);
     expect(screen.getByText('60 s')).toBeInTheDocument();
+  });
+
+  test('a docs number whose source id is missing shows the label without a link but still says AWS docs', () => {
+    const step: Step = { ...s2, numbers: [{ label: 'Failover', value: '60 s', kind: 'docs', source: 'nope' }] };
+    panel({ step });
+    const row = document.querySelector('.nums li')!;
+    expect(row.querySelector('a')).toBeNull();
+    expect(row).toHaveTextContent('Failover');
+    expect(row.querySelector('.nums-kind')).toHaveTextContent('AWS docs');
   });
 
   test("lists the step's sources", () => {
@@ -125,3 +142,19 @@ describe('StepPanel', () => {
     expect(screen.queryByRole('heading', { name: 'What would you change?' })).toBeNull();
   });
 });
+
+describe('StepPanel parts', () => {
+  test('head, scroll body and buttons are separate parts', () => {
+    const { container } = render(<div />);
+    panel({ position: 2, total: 4 });
+    const root = document.querySelector('.step-panel')!;
+    expect(root.querySelector('.panel-head')).toHaveTextContent('Step 2 of 4');
+    const scroll = root.querySelector('.panel-scroll')!;
+    expect(scroll.querySelector('h2')).not.toBeNull();
+    const btns = root.querySelector('.nav-btns')!;
+    expect(btns.parentElement).toBe(root);
+    expect(scroll.contains(btns)).toBe(false);
+    expect(container).toBeTruthy();
+  });
+});
+

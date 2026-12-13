@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { LESSON, open } from './helpers';
 
 // Elements whose text must fit inside their box.
-const BOXES = '.metric, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li';
+// Icon buttons have no text; their tooltips are checked against the viewport instead.
 
 async function overflowing(page: Page) {
   return page.evaluate((sel) => {
@@ -21,8 +22,10 @@ async function overflowing(page: Page) {
 async function crowded(page: Page) {
   return page.evaluate(() => {
     const bad: string[] = [];
-    for (const m of document.querySelectorAll<HTMLElement>('.metric')) {
-      if (parseFloat(getComputedStyle(m).paddingLeft) < 8) bad.push(`metric padding: ${m.textContent}`);
+    // Status items: text must not touch the divider on its left (phones have no dividers).
+    for (const m of document.querySelectorAll<HTMLElement>('.status-item')) {
+      const cs = getComputedStyle(m);
+      if (parseFloat(cs.borderLeftWidth) > 0 && parseFloat(cs.paddingLeft) < 8) bad.push(`status padding: ${m.textContent}`);
     }
     const rect = (el: Element) => el.getBoundingClientRect();
     const hit = (a: DOMRect, b: DOMRect) =>
@@ -37,7 +40,8 @@ async function crowded(page: Page) {
       badges.slice(i + 1).forEach((o) => {
         if (hit(r, rect(o))) bad.push(`badges overlap: ${b.textContent} / ${o.textContent}`);
       });
-      for (const t of tiles) if (hit(r, t.r)) bad.push(`badge "${b.textContent}" covers ${t.id}`);
+      // A dot is meant to sit on its tile's corner, like a notification dot.
+      if (!b.classList.contains('badge--dot')) for (const t of tiles) if (hit(r, t.r)) bad.push(`badge "${b.textContent}" covers ${t.id}`);
       for (const l of document.querySelectorAll('.node:not(.node--hidden) .node-label')) {
         if (hit(r, rect(l))) bad.push(`badge "${b.textContent}" covers label ${l.textContent}`);
       }
@@ -48,10 +52,36 @@ async function crowded(page: Page) {
 
 const STEPS = 7;
 
-for (const width of [390, 768, 1280, 1600, 2560]) {
+for (const theme of ['light', 'dark'] as const) {
+  test(`at 1280 x 720 the menu and tooltips stay on screen, ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, LESSON);
+    const inView = async (sel: string) => {
+      const b = (await page.locator(sel).first().boundingBox())!;
+      expect(b.x, sel).toBeGreaterThanOrEqual(0);
+      expect(b.y, sel).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, sel).toBeLessThanOrEqual(1280);
+      expect(b.y + b.height, sel).toBeLessThanOrEqual(720);
+    };
+    for (const label of ['Replay', 'Pause']) {
+      await page.getByRole('button', { name: label }).hover();
+      const tip = page.getByRole('button', { name: label }).locator('.icon-tip');
+      await expect(tip).toHaveCSS('opacity', '1');
+      const b = (await tip.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(1280);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+    }
+    await page.getByRole('button', { name: /^Break it/ }).click();
+    await inView('[role="menu"]');
+    expect(await overflowing(page)).toEqual([]);
+  });
+}
+
+for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720], [1600, 900], [2560, 900]] as const) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`no overflow or crowding at ${width}px, ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+    test(`no overflow or crowding at ${width}x${height}, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       // Motion on: the metric flash class is only added when animating.
       await page.emulateMedia({ colorScheme: theme });
       await open(page, '/');
@@ -73,7 +103,7 @@ for (const width of [768, 1280, 1600, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, LESSON);
-    const stage = (await page.locator('.stage').boundingBox())!;
+    const stage = (await page.locator('.stage-box').boundingBox())!;
     for (const node of await page.locator('.node:not(.node--hidden)').all()) {
       await node.hover();
       const tip = (await page.getByRole('tooltip').boundingBox())!;
@@ -97,13 +127,107 @@ test.describe('phone', () => {
     expect(box!.y + box!.height).toBeGreaterThan(844 - 70);
   });
 
-  test('tapping a node opens its info as a sheet at the bottom', async ({ page }) => {
+  test('closing the Break it sheet returns focus to the button', async ({ page }) => {
+    await open(page, LESSON);
+    const button = page.getByRole('button', { name: /^Break it/ });
+    await button.tap();
+    const sheet = page.getByRole('dialog', { name: 'Break it' });
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(button).toBeFocused();
+    await button.tap();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(button).toBeFocused();
+  });
+
+  test('Break it opens a floating sheet and picking starts the scenario', async ({ page }) => {
+    await open(page, LESSON);
+    await page.getByRole('button', { name: /^Break it/ }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Break it' });
+    await expect(sheet).toBeVisible();
+    const box = (await sheet.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(8);
+    expect(Math.abs(box.x - (390 - (box.x + box.width)))).toBeLessThanOrEqual(1);
+    await sheet.getByRole('button', { name: /Fail the database/ }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText('Break it: Fail the database')).toBeVisible();
+  });
+
+  test('tapping a node opens its info as a floating sheet at the bottom', async ({ page }) => {
     await open(page, LESSON);
     await page.locator('[data-node="alb"]').tap();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    const box = await dialog.boundingBox();
-    expect(Math.round(box!.y + box!.height)).toBeGreaterThanOrEqual(843);
-    expect(Math.round(box!.width)).toBe(390);
+    const box = (await dialog.boundingBox())!;
+    // Floats with equal side margins, near the bottom of the screen.
+    const gapL = box.x;
+    const gapR = 390 - (box.x + box.width);
+    expect(gapL).toBeGreaterThanOrEqual(8);
+    expect(gapL).toBeLessThanOrEqual(12);
+    expect(Math.abs(gapL - gapR)).toBeLessThanOrEqual(1);
+    expect(844 - (box.y + box.height)).toBeLessThanOrEqual(12);
+  });
+
+  test('the diagram fits the box, with no sideways scroll', async ({ page }) => {
+    await open(page, LESSON);
+    const canvas = (await page.locator('.canvas').boundingBox())!;
+    const stage = (await page.locator('.stage-box').boundingBox())!;
+    expect(canvas.width).toBeLessThanOrEqual(stage.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('badges are dots at fit and full text after zooming in', async ({ page }) => {
+    await open(page, LESSON);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(450);
+    expect(await page.locator('.badge--dot').count()).toBeGreaterThan(0);
+    expect(await page.locator('.badge:not(.badge--dot)').count()).toBe(0);
+    expect(await crowded(page)).toEqual([]);
+    // The zoom buttons must not hide a badge.
+    const ctl = (await page.locator('.zoom-ctl').boundingBox())!;
+    for (const b of await page.locator('.badge').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+      const overlap = Math.min(b.right, ctl.x + ctl.width) > Math.max(b.left, ctl.x) && Math.min(b.bottom, ctl.y + ctl.height) > Math.max(b.top, ctl.y);
+      expect(overlap).toBe(false);
+    }
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.waitForTimeout(450);
+    expect(await page.locator('.badge--dot').count()).toBe(0);
+    await expect(page.locator('[data-badge="app1"]')).toHaveText('failed 2 checks');
+    expect(await crowded(page)).toEqual([]);
+    expect(await overflowing(page)).toEqual([]);
+  });
+
+  test('tapping a part opens its sheet at fit and when zoomed in', async ({ page }) => {
+    await open(page, LESSON);
+    await page.locator('[data-node="app1"]').tap();
+    await expect(page.getByRole('dialog', { name: /App 1/ })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    // App 1 is outside the centre view at 2.25x; App 3 is inside it.
+    await page.locator('[data-node="app3"]').tap();
+    await expect(page.getByRole('dialog', { name: /App 3/ })).toBeVisible();
+  });
+
+  test('rotating while zoomed keeps badges inside the box', async ({ page }) => {
+    await open(page, LESSON);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.getByRole('button', { name: 'Zoom in' }).tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(450);
+    const stage = (await page.locator('.stage-box').boundingBox())!;
+    const canvas = (await page.locator('.canvas').boundingBox())!;
+    // Badges past the zoomed window are clipped by the canvas; every visible one sits inside the box.
+    const boxes = await page.locator('.badge').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    const visible = boxes.filter((b) => b.right > canvas.x && b.left < canvas.x + canvas.width && b.bottom > canvas.y && b.top < canvas.y + canvas.height);
+    expect(visible.length).toBeGreaterThan(0);
+    for (const b of visible) {
+      expect(b.top).toBeGreaterThanOrEqual(stage.y - 1);
+      expect(b.bottom).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    }
   });
 });

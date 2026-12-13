@@ -9,7 +9,12 @@ import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
 import { LessonNav } from './LessonNav';
-import { MetricStrip } from './MetricStrip';
+import { BreakItMenu } from './BreakItMenu';
+import { IconButton } from './IconButton';
+import { ZoomBox } from './ZoomBox';
+import { DOT_UNTIL, FULL, zoomOf, type View } from './zoom';
+import { PHONE, useMediaQuery } from '../../lib/use-media';
+import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { StepPanel } from './StepPanel';
 import { Timeline } from './Timeline';
@@ -48,8 +53,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  // While the info dialog or the Break it menu is open, lesson keys do nothing.
   const dialogOpen = useRef(false);
   dialogOpen.current = selected !== null;
+  const menuOpen = useRef(false);
 
   // Restore after mount so server HTML and the first client render match.
   useEffect(() => {
@@ -64,7 +71,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || dialogOpen.current) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || dialogOpen.current || menuOpen.current) return;
       if (e.key === 'ArrowRight') dispatch({ type: 'next' });
       else if (e.key === 'ArrowLeft') dispatch({ type: 'back' });
       else if (e.key === 'r' || e.key === 'R') dispatch({ type: 'replay' });
@@ -86,10 +93,16 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       return;
     }
     const active = document.activeElement;
-    if (!active || active === document.body || !active.isConnected) {
+    const fromBreakIt = active instanceof HTMLElement && active.closest('.toolbar-start') !== null;
+    if (!active || active === document.body || !active.isConnected || fromBreakIt) {
       root.current?.querySelector<HTMLElement>('.step-panel h2')?.focus();
     }
   }, [trackKey]);
+
+  // Phone zoom starts at fit, and goes back to fit on Replay, a track change or leaving phone size.
+  const phone = useMediaQuery(PHONE);
+  const [view, setView] = useState<View>(FULL);
+  useEffect(() => setView(FULL), [state.replayNonce, trackKey, phone]);
 
   const step = currentStep(lesson, state);
   const steps = stepsFor(lesson, state.track);
@@ -119,13 +132,13 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       <LessonNav
         course={course}
         slug={lesson.slug}
-        summary={`${lesson.steps.length} steps, ${lesson.scenarios.length} break-it scenarios`}
         progress={{ step: mainIndex + 1, total: lesson.steps.length }}
       />
 
+      <div className="lesson-main card">
       <header className="lesson-head">
         <div>
-          <p className="crumbs">
+          <p className="crumbs eyebrow">
             <a href="/" className="crumb-home">
               All lessons
             </a>
@@ -139,72 +152,92 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         <ThemeToggle />
       </header>
 
-      <section className="stage" aria-label="Architecture diagram">
+      <section className="stage-box" aria-label="Architecture diagram">
         <div className="stage-top">
-          <MetricStrip
+          <StatusLine
             key={state.replayNonce}
             metrics={lesson.metrics}
             values={step.metrics}
             previous={steps[state.stepIndex - 1]?.metrics ?? null}
             animate={animate}
           />
-          <div className="stage-ctl">
-            <button type="button" className="btn" title="Replay this step (R)" onClick={() => dispatch({ type: 'replay' })}>
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-              Replay
-            </button>
-            {animate && (
-              <button type="button" className="btn" title="Pause or play the animation (Space)" onClick={() => setPaused((p) => !p)}>
-                {paused ? 'Play' : 'Pause'}
-              </button>
-            )}
-          </div>
         </div>
         <div className="canvas">
           <div className="canvas-inner">
-            <Diagram
-              lesson={lesson}
-              step={step}
-              mode="interactive"
-              animate={animate}
-              paused={paused}
-              replayNonce={state.replayNonce}
-              onPart={onPart}
-            />
-            {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
+            <ZoomBox view={view} onView={setView} enabled={phone}>
+              <Diagram
+                lesson={lesson}
+                step={step}
+                mode="interactive"
+                animate={animate}
+                paused={paused}
+                replayNonce={state.replayNonce}
+                onPart={onPart}
+                view={view}
+                badgeMode={phone && zoomOf(view) < DOT_UNTIL ? 'dot' : 'text'}
+              />
+              {tip && <NodeTooltip info={partInfo(lesson, services, step, tip.part)} anchor={tip.anchor} bounds={tip.bounds} />}
+            </ZoomBox>
           </div>
         </div>
-        <div className="stage-foot">
-          <div className="legend" aria-hidden="true">
-            <span>
-              <i />
-              Requests
-            </span>
-            <span>
-              <i className="sync" />
-              Database copy
-            </span>
-            <span>
-              <i className="idle" />
-              Idle path
-            </span>
-          </div>
-          {!scenarioId && lesson.scenarios.length > 0 && (
-            <div className="break-it">
-              <span>Break it:</span>
-              {lesson.scenarios.map((s) => (
-                <button key={s.id} type="button" onClick={() => dispatch({ type: 'enterScenario', id: s.id })}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="stage-note">
+          <span className="note-left">{lesson.metrics.length > 0 && 'Illustrative values for this scenario'}</span>
+          <span className="note-right">
+            <span className="only-wide">Click any part to learn what it does</span>
+            <span className="only-phone">Pinch to zoom</span>
+          </span>
         </div>
       </section>
 
+      <div className="toolbar">
+        <div className="toolbar-start">
+          <BreakItMenu
+            scenarios={lesson.scenarios.map((sc) => ({ id: sc.id, label: sc.label, startsWith: sc.steps[0].title }))}
+            onPick={(id) => dispatch({ type: 'enterScenario', id })}
+            onOpenChange={(o) => {
+              menuOpen.current = o;
+            }}
+          />
+        </div>
+        <div className="legend" aria-hidden="true">
+          <span>
+            <i />
+            Requests
+          </span>
+          <span>
+            <i className="sync" />
+            Database copy
+          </span>
+          <span>
+            <i className="idle" />
+            Idle path
+          </span>
+        </div>
+        <div className="toolbar-end">
+          <IconButton label="Replay" shortcut="R" onClick={() => dispatch({ type: 'replay' })}>
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </IconButton>
+          {animate && (
+            <IconButton label={paused ? 'Play' : 'Pause'} shortcut="Space" onClick={() => setPaused((p) => !p)}>
+              {paused ? (
+                <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+                  <path d="M3 1.5v10l8.5-5z" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+                  <rect x="2" y="0" width="3" height="13" rx="1" fill="currentColor" />
+                  <rect x="8" y="0" width="3" height="13" rx="1" fill="currentColor" />
+                </svg>
+              )}
+            </IconButton>
+          )}
+        </div>
+      </div>
+
       <Timeline steps={lesson.steps} current={mainIndex} inScenario={scenarioId !== null} onGoTo={goToMain} />
+      </div>
 
       <StepPanel
         step={step}
