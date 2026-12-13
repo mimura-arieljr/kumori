@@ -9,7 +9,7 @@ import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
 import { LessonNav } from './LessonNav';
-import { MetricStrip } from './MetricStrip';
+import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { StepPanel } from './StepPanel';
 import { Timeline } from './Timeline';
@@ -142,7 +142,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
 
       <section className="stage-box" aria-label="Architecture diagram">
         <div className="stage-top">
-          <MetricStrip
+          <StatusLine
             key={state.replayNonce}
             metrics={lesson.metrics}
             values={step.metrics}

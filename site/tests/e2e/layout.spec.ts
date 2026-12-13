@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LESSON, open } from './helpers';
 
 // Elements whose text must fit inside their box.
-const BOXES = '.metric, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn';
 
 async function overflowing(page: Page) {
   return page.evaluate((sel) => {
@@ -21,8 +21,10 @@ async function overflowing(page: Page) {
 async function crowded(page: Page) {
   return page.evaluate(() => {
     const bad: string[] = [];
-    for (const m of document.querySelectorAll<HTMLElement>('.metric')) {
-      if (parseFloat(getComputedStyle(m).paddingLeft) < 8) bad.push(`metric padding: ${m.textContent}`);
+    // Status items: text must not touch the divider on its left (phones have no dividers).
+    for (const m of document.querySelectorAll<HTMLElement>('.status-item')) {
+      const cs = getComputedStyle(m);
+      if (parseFloat(cs.borderLeftWidth) > 0 && parseFloat(cs.paddingLeft) < 8) bad.push(`status padding: ${m.textContent}`);
     }
     const rect = (el: Element) => el.getBoundingClientRect();
     const hit = (a: DOMRect, b: DOMRect) =>

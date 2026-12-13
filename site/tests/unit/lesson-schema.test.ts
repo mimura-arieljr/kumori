@@ -182,5 +182,13 @@ describe('schema v2', () => {
     raw.diagram.nodes[0].badgeSide = 'above';
     expect(issuesFor(raw).join('\n')).toContain('diagram.nodes.0.badgeSide');
   });
+
+  test('a metric may have a short label', () => {
+    const raw = rawFixture();
+    raw.metrics[0].short = 'Up';
+    expect(parseLesson(raw).metrics[0].short).toBe('Up');
+    raw.metrics[0].short = '';
+    expect(issuesFor(raw).join('\n')).toContain('metrics.0.short');
+  });
 });
 
