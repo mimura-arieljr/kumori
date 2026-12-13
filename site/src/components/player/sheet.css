@@ -1,0 +1,26 @@
+/* Phones: a dialog with class "sheet" floats at the bottom with a small margin on every side. */
+@media (max-width: 767px) {
+  .sheet {
+    --sheet-gap: 10px;
+    box-sizing: border-box;
+    margin: auto var(--sheet-gap) var(--sheet-gap);
+    width: calc(100% - 2 * var(--sheet-gap));
+    max-width: calc(100% - 2 * var(--sheet-gap));
+    max-height: calc(100% - 2 * var(--sheet-gap));
+    border-radius: var(--radius-lg);
+  }
+  .sheet[open] {
+    animation: kumori-sheet 0.25s ease both;
+  }
+}
+@keyframes kumori-sheet {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+}

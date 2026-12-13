@@ -99,13 +99,18 @@ test.describe('phone', () => {
     expect(box!.y + box!.height).toBeGreaterThan(844 - 70);
   });
 
-  test('tapping a node opens its info as a sheet at the bottom', async ({ page }) => {
+  test('tapping a node opens its info as a floating sheet at the bottom', async ({ page }) => {
     await open(page, LESSON);
     await page.locator('[data-node="alb"]').tap();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    const box = await dialog.boundingBox();
-    expect(Math.round(box!.y + box!.height)).toBeGreaterThanOrEqual(843);
-    expect(Math.round(box!.width)).toBe(390);
+    const box = (await dialog.boundingBox())!;
+    // Floats with equal side margins, near the bottom of the screen.
+    const gapL = box.x;
+    const gapR = 390 - (box.x + box.width);
+    expect(gapL).toBeGreaterThanOrEqual(8);
+    expect(gapL).toBeLessThanOrEqual(12);
+    expect(Math.abs(gapL - gapR)).toBeLessThanOrEqual(1);
+    expect(844 - (box.y + box.height)).toBeLessThanOrEqual(12);
   });
 });
