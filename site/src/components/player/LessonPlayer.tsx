@@ -9,6 +9,7 @@ import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
 import { LessonNav } from './LessonNav';
+import { BreakItMenu } from './BreakItMenu';
 import { IconButton } from './IconButton';
 import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
@@ -49,8 +50,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  // While the info dialog or the Break it menu is open, lesson keys do nothing.
   const dialogOpen = useRef(false);
   dialogOpen.current = selected !== null;
+  const menuOpen = useRef(false);
 
   // Restore after mount so server HTML and the first client render match.
   useEffect(() => {
@@ -65,7 +68,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || dialogOpen.current) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || dialogOpen.current || menuOpen.current) return;
       if (e.key === 'ArrowRight') dispatch({ type: 'next' });
       else if (e.key === 'ArrowLeft') dispatch({ type: 'back' });
       else if (e.key === 'r' || e.key === 'R') dispatch({ type: 'replay' });
@@ -87,7 +90,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       return;
     }
     const active = document.activeElement;
-    if (!active || active === document.body || !active.isConnected) {
+    const fromBreakIt = active instanceof HTMLElement && active.closest('.toolbar-start') !== null;
+    if (!active || active === document.body || !active.isConnected || fromBreakIt) {
       root.current?.querySelector<HTMLElement>('.step-panel h2')?.focus();
     }
   }, [trackKey]);
@@ -176,16 +180,13 @@ export function LessonPlayer({ lesson, services, course }: Props) {
 
       <div className="toolbar">
         <div className="toolbar-start">
-          {!scenarioId && lesson.scenarios.length > 0 && (
-            <div className="break-it">
-              <span>Break it:</span>
-              {lesson.scenarios.map((s) => (
-                <button key={s.id} type="button" onClick={() => dispatch({ type: 'enterScenario', id: s.id })}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          )}
+          <BreakItMenu
+            scenarios={lesson.scenarios.map((sc) => ({ id: sc.id, label: sc.label, startsWith: sc.steps[0].title }))}
+            onPick={(id) => dispatch({ type: 'enterScenario', id })}
+            onOpenChange={(o) => {
+              menuOpen.current = o;
+            }}
+          />
         </div>
         <div className="legend" aria-hidden="true">
           <span>

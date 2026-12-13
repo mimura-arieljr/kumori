@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { LESSON, expectStep, hydrated, next, open, panel } from './helpers';
+import { LESSON, expectStep, hydrated, next, open, panel, breakIt } from './helpers';
 
 test('steps through the main story and shows the closing prompt', async ({ page }) => {
   await open(page, LESSON);
@@ -14,7 +14,7 @@ test('break it: kill a server, then return to the same main step', async ({ page
   await next(page);
   await next(page);
   await expectStep(page, 'Step 3 of 7');
-  await page.getByRole('button', { name: 'Kill one server' }).click();
+  await breakIt(page, 'Kill one server');
   await expect(page.getByText('Break it: Kill one server')).toBeVisible();
   await expect(page.locator('[data-node="app1"]')).toHaveClass(/node--down/);
   await page.getByRole('button', { name: 'Back to the main story' }).click();
@@ -79,4 +79,21 @@ test.describe('theme', () => {
     await page.goto(LESSON);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
+});
+
+test('the Break it menu opens upward, works with keys and fits on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, LESSON);
+  const button = page.getByRole('button', { name: /^Break it/ });
+  await button.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  await page.keyboard.press('ArrowRight');
+  await expectStep(page, 'Step 1 of 7');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
 });

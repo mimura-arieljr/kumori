@@ -99,6 +99,19 @@ test.describe('phone', () => {
     expect(box!.y + box!.height).toBeGreaterThan(844 - 70);
   });
 
+  test('Break it opens a floating sheet and picking starts the scenario', async ({ page }) => {
+    await open(page, LESSON);
+    await page.getByRole('button', { name: /^Break it/ }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Break it' });
+    await expect(sheet).toBeVisible();
+    const box = (await sheet.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(8);
+    expect(Math.abs(box.x - (390 - (box.x + box.width)))).toBeLessThanOrEqual(1);
+    await sheet.getByRole('button', { name: /Fail the database/ }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText('Break it: Fail the database')).toBeVisible();
+  });
+
   test('tapping a node opens its info as a floating sheet at the bottom', async ({ page }) => {
     await open(page, LESSON);
     await page.locator('[data-node="alb"]').tap();

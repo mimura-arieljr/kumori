@@ -270,29 +270,6 @@
   border-top: 1.5px solid var(--ink-soft);
   opacity: 0.5;
 }
-.break-it {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.break-it span {
-  font-size: 12.5px;
-  color: var(--ink-soft);
-  margin-right: 2px;
-}
-.break-it button {
-  font: 600 12.5px/1 var(--font-ui);
-  color: var(--bad);
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent);
-  border-radius: 999px;
-  padding: 8px 12px;
-  cursor: pointer;
-}
-.break-it button:hover {
-  background: color-mix(in srgb, var(--bad) 10%, var(--surface));
-}
 
 /* Below the player: all sources. */
 .lesson-sources {
