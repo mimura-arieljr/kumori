@@ -16,6 +16,7 @@ function panel(over: Partial<ComponentProps<typeof StepPanel>> = {}) {
     total: 7,
     scenarioLabel: null,
     sources: lesson.sources,
+    sourcesAnchor: 'sources-main-s2',
     nextTitle: 'Zone B carries everything',
     closing: null,
     pillar: 'Reliability',
@@ -84,10 +85,15 @@ describe('StepPanel', () => {
     expect(row.querySelector('.nums-kind')).toHaveTextContent('AWS docs');
   });
 
-  test("lists the step's sources", () => {
+  test("links to the step's block in the Sources rail instead of listing sources", () => {
     panel();
-    expect(screen.getByRole('heading', { name: 'Sources' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Source A/ })).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
+    expect(screen.queryByRole('heading', { name: 'Sources' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-main-s2');
+  });
+
+  test('no jump link when the step cites no sources', () => {
+    panel({ step: s1 });
+    expect(screen.queryByRole('link', { name: /Sources for this step/ })).toBeNull();
   });
 
   test('Next names the next step and calls onNext; Back calls onBack', async () => {

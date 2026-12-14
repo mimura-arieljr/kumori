@@ -114,3 +114,26 @@ test('Sources by step: every source listed, current step follows the player', as
   await page.keyboard.press('ArrowRight');
   await expect(current).toContainText('Normal traffic');
 });
+
+test('the panel jump link scrolls to the current step in the Sources rail', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, LESSON);
+  await page.keyboard.press('ArrowRight');
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  await expect(page).toHaveURL(/#sources-main-normal-traffic$/);
+  await expect(page.locator('#sources-main-normal-traffic')).toBeInViewport();
+});
+
+for (const path of ['/', LESSON]) {
+  test(`footer on ${path}: owner and the AWS docs month, above the phone bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, path);
+    const foot = page.locator('footer.site-foot');
+    await expect(foot).toContainText(`© ${new Date().getUTCFullYear()} Chock Mimura`);
+    await expect(foot).toContainText(/Built from AWS documentation as of \w+ \d{4}\./);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const last = (await foot.locator('p').last().boundingBox())!;
+    const bars = page.locator('.step-panel .nav-btns');
+    if (await bars.count()) expect(last.y + last.height).toBeLessThanOrEqual((await bars.boundingBox())!.y);
+  });
+}

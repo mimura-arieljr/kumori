@@ -13,10 +13,7 @@ export function LessonNav({ course, slug, progress }: Props) {
     <nav className="lesson-nav card" aria-label="Lessons">
       <a className="brand" href="/">
         <BrandMark />
-        <span>
-          <strong>kumori</strong>
-          <small>AWS architecture, step by step</small>
-        </span>
+        <strong>kumori</strong>
       </a>
       <div className="nav-scroll">
         <span className="eyebrow">Course</span>
