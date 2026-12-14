@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LESSON, open } from './helpers';
 
 // Elements whose text must fit inside their box.
-const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head, .fix-row, .fix-chip';
 // Icon buttons have no text; their tooltips are checked against the viewport instead.
 
 async function overflowing(page: Page) {

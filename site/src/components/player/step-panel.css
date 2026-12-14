@@ -125,6 +125,38 @@
 .step-panel .changed li[data-tone='good']::before {
   background: var(--good);
 }
+/* Fix it rows: phase, one sentence, the best practice link. */
+.step-panel .fix-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.step-panel .fix-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--good);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.step-panel .fix-row .eyebrow {
+  color: var(--good);
+}
+.step-panel .fix-row p {
+  margin: 0;
+  font-size: var(--fs-secondary);
+  line-height: 1.5;
+}
+.step-panel .fix-chip {
+  justify-self: start;
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent);
+}
 .step-panel .sources-jump {
   margin: 0;
   font-size: var(--fs-secondary);

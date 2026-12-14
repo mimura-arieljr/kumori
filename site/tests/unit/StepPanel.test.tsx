@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { rawFixture } from '../helpers';
 
 const lesson = parseLesson(rawFixture());
 const [s1, s2] = lesson.steps;
+const k1 = lesson.scenarios[0].steps[0];
 
 function panel(over: Partial<ComponentProps<typeof StepPanel>> = {}) {
   const props: ComponentProps<typeof StepPanel> = {
@@ -146,6 +147,38 @@ describe('StepPanel', () => {
     expect(screen.queryByRole('heading', { name: 'What changed' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Sources' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'What would you change?' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fix it the Well-Architected way' })).toBeNull();
+  });
+
+  test('a fix step shows Detect, Recover and Prevent rows in order, each linking its practice', () => {
+    panel({ step: k1, scenarioLabel: 'Kill App 1' });
+    const section = screen.getByRole('heading', { name: 'Fix it the Well-Architected way' }).parentElement!;
+    const rows = within(section).getAllByRole('listitem');
+    expect(rows.map((r) => r.querySelector('.eyebrow')?.textContent)).toEqual(['Detect', 'Recover', 'Prevent']);
+    expect(rows[0]).toHaveTextContent('Alarm on unhealthy targets.');
+    for (const r of rows) {
+      const link = within(r).getByRole('link');
+      expect(link).toHaveAccessibleName(/Source A.*\(opens AWS docs in a new tab\)/);
+      expect(link).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
+
+  test('the fix section sits after the key idea and before the jump link', () => {
+    panel({ step: { ...k1, keyIdea: 'Catch it early.' }, scenarioLabel: 'Kill App 1' });
+    const fix = screen.getByRole('heading', { name: 'Fix it the Well-Architected way' });
+    const key = screen.getByText('Catch it early.');
+    const jump = screen.getByRole('link', { name: /Sources for this step/ });
+    expect(key.compareDocumentPosition(fix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fix.compareDocumentPosition(jump) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('a fix row whose source id is missing shows its text without a link', () => {
+    panel({ step: k1, scenarioLabel: 'Kill App 1', sources: [] });
+    const section = screen.getByRole('heading', { name: 'Fix it the Well-Architected way' }).parentElement!;
+    expect(within(section).queryAllByRole('link')).toHaveLength(0);
+    expect(section).toHaveTextContent('Replace the server automatically.');
   });
 });
 
