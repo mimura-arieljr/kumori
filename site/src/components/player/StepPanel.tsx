@@ -9,6 +9,7 @@ interface Props {
   sources: Source[];
   // Element id of this step in the Sources rail below the player.
   sourcesAnchor: string;
+  onSourcesJump?(): void;
   nextTitle: string | null;
   closing: string | null;
   pillar: string;
@@ -101,7 +102,7 @@ export function StepPanel(p: Props) {
 
         {step.sourceRefs.length > 0 && (
           <p className="sources-jump">
-            <a href={`#${p.sourcesAnchor}`}>
+            <a href={`#${p.sourcesAnchor}`} onClick={p.onSourcesJump}>
               Sources for this step <span aria-hidden="true">↓</span>
             </a>
           </p>

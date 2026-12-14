@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Course } from '../../lib/course';
 import { positionOf } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
@@ -110,10 +111,16 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   useEffect(() => setView(FULL), [state.replayNonce, trackKey, phone]);
 
   const step = currentStep(lesson, state);
+  // Sources accordion: opens the scenario being played; otherwise the user's choice.
+  // The effect covers restored progress; picking a scenario sets it directly.
+  const [openScenario, setOpenScenario] = useState<string | null>(lesson.scenarios[0]?.id ?? null);
   const rail = useMemo(() => sourceRail(lesson, state.track, state.stepIndex), [lesson, state.track, state.stepIndex]);
   const steps = stepsFor(lesson, state.track);
   const total = steps.length;
   const scenarioId = state.track.kind === 'scenario' ? state.track.id : null;
+  useEffect(() => {
+    if (scenarioId) setOpenScenario(scenarioId);
+  }, [scenarioId]);
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
   const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
   const { n, total: lessonCount } = positionOf(course, lesson.slug);
@@ -200,7 +207,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         <div className="toolbar-start">
           <BreakItMenu
             scenarios={lesson.scenarios.map((sc) => ({ id: sc.id, label: sc.label, startsWith: sc.steps[0].title }))}
-            onPick={(id) => dispatch({ type: 'enterScenario', id })}
+            onPick={(id) => {
+              setOpenScenario(id);
+              dispatch({ type: 'enterScenario', id });
+            }}
             onOpenChange={(o) => {
               menuOpen.current = o;
             }}
@@ -253,6 +263,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         scenarioLabel={scenarioLabel}
         sources={lesson.sources}
         sourcesAnchor={railAnchor(trackKey, step.id)}
+        // Open the scenario before the browser follows the link, so its target exists.
+        onSourcesJump={() => scenarioId && flushSync(() => setOpenScenario(scenarioId))}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
         pillar={lesson.pillar}
@@ -269,7 +281,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         onClose={() => setSelected(null)}
       />
     </div>
-    <SourcesByStep groups={rail} />
+    <SourcesByStep groups={rail} open={openScenario} onOpenChange={setOpenScenario} />
     </>
   );
 }
