@@ -1,6 +1,6 @@
 # Writing a lesson
 
-Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships.
+Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships. This includes the sourcing rules: every source is an AWS page, sources are listed in order of first use, Fix it steps have the Fix tag, a title starting "Fix it: " and Well-Architected best practice links, and `lastChecked` is not in the future.
 
 ## Shape
 

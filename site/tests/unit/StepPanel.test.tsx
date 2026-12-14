@@ -158,8 +158,8 @@ describe('StepPanel', () => {
     expect(rows[0]).toHaveTextContent('Alarm on unhealthy targets.');
     for (const r of rows) {
       const link = within(r).getByRole('link');
-      expect(link).toHaveAccessibleName(/Source A.*\(opens AWS docs in a new tab\)/);
-      expect(link).toHaveAttribute('href', 'https://docs.aws.amazon.com/example');
+      expect(link).toHaveAccessibleName(/REL11-BP01 Monitor all components.*\(opens AWS docs in a new tab\)/);
+      expect(link).toHaveAttribute('href', 'https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp01.html');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }

@@ -154,6 +154,45 @@ function duplicateIssues(kind: string, ids: string[]): string[] {
   return issues;
 }
 
+export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/rel\d{2}-bp\d{2}\.html$/;
+const AWS_URL = /^https:\/\/(docs\.)?aws\.amazon\.com\//;
+const DAY_MS = 86_400_000;
+
+// Rules every lesson follows; today is the build date (UTC, YYYY-MM-DD).
+export function contentRuleIssues(lesson: Lesson, today: string): string[] {
+  const issues: string[] = [];
+  const urls = new Map(lesson.sources.map((s) => [s.id, s.url]));
+  for (const s of lesson.sources) {
+    if (!AWS_URL.test(s.url)) issues.push(`source "${s.id}": url must be on aws.amazon.com or docs.aws.amazon.com`);
+  }
+
+  // Sources are numbered by position, so list them in order of first use.
+  const steps = [...lesson.steps, ...lesson.scenarios.flatMap((sc) => sc.steps)];
+  const firstUse = [...new Set(steps.flatMap((st) => st.sourceRefs))].filter((id) => urls.has(id));
+  const listed = lesson.sources.map((s) => s.id).filter((id) => firstUse.includes(id));
+  if (listed.join() !== firstUse.join()) {
+    issues.push(`sources must be listed in order of first use: expected ${firstUse.join(', ')}`);
+  }
+
+  for (const sc of lesson.scenarios) {
+    for (const st of sc.steps) {
+      if (!st.fix) continue;
+      const where = `scenario "${sc.id}" step "${st.id}"`;
+      if (st.tag?.label !== 'Fix' || st.tag.tone !== 'good') issues.push(`${where}: a fix step needs tag { label: Fix, tone: good }`);
+      if (!st.title.startsWith('Fix it: ')) issues.push(`${where}: a fix step title starts with "Fix it: "`);
+      for (const phase of FIX_PHASES) {
+        const url = urls.get(st.fix[phase].source);
+        if (url && !WA_PRACTICE_URL.test(url)) issues.push(`${where}: fix ${phase} must cite a Well-Architected best practice page`);
+      }
+    }
+  }
+
+  // One day of slack: a date written in Sydney can be ahead of UTC.
+  const latest = new Date(Date.parse(today) + DAY_MS).toISOString().slice(0, 10);
+  if (lesson.lastChecked > latest) issues.push(`lastChecked is in the future (${lesson.lastChecked})`);
+  return issues;
+}
+
 function crossReferenceIssues(lesson: Lesson): string[] {
   const { frames: frameList, nodes: nodeList, edges: edgeList } = lesson.diagram;
   const issues: string[] = [
@@ -235,6 +274,7 @@ function crossReferenceIssues(lesson: Lesson): string[] {
   for (const s of lesson.sources) {
     if (!used.has(s.id)) issues.push(`source "${s.id}" is not in any step's sourceRefs`);
   }
+  issues.push(...contentRuleIssues(lesson, new Date().toISOString().slice(0, 10)));
   return issues;
 }
 
