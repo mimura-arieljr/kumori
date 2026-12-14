@@ -264,6 +264,12 @@ describe('fix steps', () => {
     expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix belongs only on a scenario\'s last step');
   });
 
+  test('rejects a scenario whose last step has no fix', () => {
+    const raw = rawFixture();
+    delete raw.scenarios[0].steps[0].fix;
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app": last step "k1" needs a fix');
+  });
+
   test('rejects a fix row with an unknown source', () => {
     const raw = rawFixture();
     raw.scenarios[0].steps[0].fix.detect.source = 'nope';

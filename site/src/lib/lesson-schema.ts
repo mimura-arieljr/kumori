@@ -184,6 +184,7 @@ function crossReferenceIssues(lesson: Lesson): string[] {
   const checkTrack = (track: string, steps: Step[], isScenario: boolean) => {
     const seen = new Set<string>();
     const last = steps[steps.length - 1];
+    if (isScenario && last && !last.fix) issues.push(`${track}: last step "${last.id}" needs a fix`);
     for (const step of steps) {
       const where = `${track} step "${step.id}"`;
       if (step.fix) {

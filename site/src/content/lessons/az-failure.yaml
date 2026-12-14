@@ -4,7 +4,7 @@ intro: >-
   What happens when a whole Availability Zone fails, and what keeps the app running?
   Step through a zone outage, then break things yourself.
 pillar: Reliability
-lastChecked: "2026-12-11"
+lastChecked: "2026-12-14"
 
 sources:
   - id: route53-elb
@@ -50,11 +50,45 @@ sources:
     title: "Health checks for your Auto Scaling group"
     url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html
     service: auto-scaling
+  - id: elb-metrics
+    guide: ELB User Guide
+    title: CloudWatch metrics for your Application Load Balancer
+    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html
+    service: alb
+  - id: wa-monitor
+    guide: Well-Architected Reliability Pillar
+    title: REL11-BP01 Monitor all components of the workload to detect failures
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp01.html
+  - id: wa-auto-heal
+    guide: Well-Architected Reliability Pillar
+    title: REL11-BP03 Automate healing on all layers
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp03.html
+  - id: wa-chaos
+    guide: Well-Architected Reliability Pillar
+    title: REL12-BP04 Test resilience using chaos engineering
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel12-bp04.html
+  - id: fis-actions
+    guide: AWS FIS User Guide
+    title: AWS FIS Actions reference
+    url: https://docs.aws.amazon.com/fis/latest/userguide/fis-actions-reference.html
   - id: rds-faq
     guide: "Amazon RDS FAQs"
     title: "Multi-AZ failover"
     url: https://aws.amazon.com/rds/faqs/
     service: rds
+  - id: rds-events
+    guide: RDS User Guide
+    title: Overview of Amazon RDS event notification
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Events.overview.html
+    service: rds
+  - id: wa-failover
+    guide: Well-Architected Reliability Pillar
+    title: REL11-BP02 Fail over to healthy resources
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp02.html
+  - id: wa-retries
+    guide: Well-Architected Reliability Pillar
+    title: REL05-BP03 Control and limit retry calls
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp03.html
 
 metrics:
   - { id: up, label: Zones up, short: Zones }
@@ -319,6 +353,31 @@ scenarios:
         state: { app1: new }
         highlight: [users-alb, alb-app1, alb-app2, alb-app3, alb-app4]
         sourceRefs: [asg-elb-health]
+      - id: server-fix
+        title: "Fix it: alarm, replace, rehearse"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Hear about it, let automation replace it, and break it on purpose before it breaks for real."
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4", tone: good }
+          db: { value: Primary in A }
+          load: { value: "about 25%", tone: good }
+        body: >-
+          Users barely noticed App 1 failing. These three habits keep it that way, each from the
+          Well-Architected Reliability Pillar.
+        fix:
+          detect:
+            text: Alarm when the load balancer's count of unhealthy targets stays above zero, so you learn a server failed even when users did not.
+            source: wa-monitor
+          recover:
+            text: Replace failed servers instead of repairing them. Keep load balancer health checks on in the Auto Scaling group so this needs no one.
+            source: wa-auto-heal
+          prevent:
+            text: Stop or terminate servers on purpose in a test, for example with AWS FIS, to prove the group heals before a real failure does.
+            source: wa-chaos
+        state: { app1: new }
+        highlight: [users-alb, alb-app1, alb-app2, alb-app3, alb-app4]
+        sourceRefs: [elb-metrics, wa-monitor, wa-auto-heal, asg-elb-health, wa-chaos, fis-actions]
 
   - id: fail-db
     label: Fail the database
@@ -364,6 +423,31 @@ scenarios:
         state: { db-primary: down }
         highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
         sourceRefs: [rds-faq, rds-failover]
+      - id: db-fix
+        title: "Fix it: alert, fail over, retry"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Know when a failover happens, let RDS run it, and make the app ride it out."
+        metrics:
+          up: { value: "2 of 2" }
+          healthy: { value: "4 of 4" }
+          db: { value: Primary in B, tone: good }
+          load: { value: "about 25%" }
+        body: >-
+          A failover usually takes a minute or two. These three habits make sure you see it, it runs
+          without you, and the app survives it.
+        fix:
+          detect:
+            text: Subscribe to RDS event notifications, so the team hears when a failover starts and when it completes.
+            source: wa-monitor
+          recover:
+            text: Keep Multi-AZ on, so RDS promotes the standby on its own instead of waiting for someone to follow a runbook.
+            source: wa-failover
+          prevent:
+            text: Retry failed database calls with exponential backoff, jitter and a limit, so the app waits out the switch instead of failing on the first error.
+            source: wa-retries
+        state: { db-primary: down }
+        highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
+        sourceRefs: [rds-events, wa-monitor, rds-multiaz, wa-failover, wa-retries]
 
   - id: stale-connections
     label: App keeps a stale connection
@@ -389,7 +473,7 @@ scenarios:
         highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbp, app2-dbp, app3-dbp, app4-dbp]
         sourceRefs: [rds-failover]
       - id: stale-fix
-        title: "The fix: look up again and reconnect"
+        title: "Fix it: look up again and reconnect"
         tag: { label: Fix, tone: good }
         keyIdea: "Keep DNS answers only briefly and reconnect after database errors."
         changes:
@@ -408,7 +492,17 @@ scenarios:
         highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
         numbers:
           - { label: Longest DNS cache for Java (recommended), value: 60 s, kind: docs, source: rds-failover }
-        sourceRefs: [rds-failover]
+        fix:
+          detect:
+            text: "Alarm on the app's own database errors, not only on AWS health: here RDS reports the failover done while every request still fails."
+            source: wa-monitor
+          recover:
+            text: After a database error, retry with backoff and a limit on a new connection, so the name is looked up again.
+            source: wa-retries
+          prevent:
+            text: Rehearse failover on purpose, for example an AWS FIS reboot with forced failover, so a long DNS cache shows up in a test, not an outage.
+            source: wa-chaos
+        sourceRefs: [rds-failover, wa-monitor, wa-retries, wa-chaos, fis-actions]
 
 closing: >-
   Your app must survive losing a zone at peak traffic. How much capacity would you run in each
