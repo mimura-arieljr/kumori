@@ -6,21 +6,10 @@
 // - ec2.svg: Architecture-Service-Icons/Arch_Compute/48/Arch_Amazon-EC2_48.svg
 // - auto-scaling.svg: Architecture-Service-Icons/Arch_Compute/48/Arch_Amazon-EC2-Auto-Scaling_48.svg
 // - rds.svg: Architecture-Service-Icons/Arch_Databases/48/Arch_Amazon-RDS_48.svg
-import alb from './alb.svg?url';
-import autoScaling from './auto-scaling.svg?url';
-import ec2 from './ec2.svg?url';
-import rds from './rds.svg?url';
-import route53 from './route53.svg?url';
-import users from './users.svg?url';
+// Icons are found by file name: <name>.svg for each name below.
+const files = import.meta.glob<string>('./*.svg', { eager: true, query: '?url', import: 'default' });
 
 export const ICON_NAMES = ['users', 'route53', 'alb', 'ec2', 'auto-scaling', 'rds'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
-export const iconSrc: Record<IconName, string> = {
-  users,
-  route53,
-  alb,
-  ec2,
-  'auto-scaling': autoScaling,
-  rds,
-};
+export const iconSrc = Object.fromEntries(ICON_NAMES.map((n) => [n, files[`./${n}.svg`]])) as Record<IconName, string>;

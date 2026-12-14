@@ -1,14 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { SERVICE_KEYS, loadServices, parseServices } from '../../src/lib/services';
+import { ICON_NAMES } from '../../src/assets/aws-icons';
+import { CATEGORIES, SERVICE_KEYS, loadServices, parseServices } from '../../src/lib/services';
 
 const file = resolve(process.cwd(), 'src/content/services.yaml');
 
 function entry(extra: Record<string, unknown> = {}) {
   return { name: 'X', kind: 'Y', what: 'Z.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12', ...extra };
 }
+// Icon services need a category; users, region and availability-zone do not.
 function allEntries() {
-  return Object.fromEntries(SERVICE_KEYS.map((k) => [k, entry()]));
+  return Object.fromEntries(
+    SERVICE_KEYS.map((k) => [k, entry((ICON_NAMES as readonly string[]).includes(k) && k !== 'users' ? { category: 'compute' } : {})]),
+  );
 }
 
 describe('services glossary', () => {
@@ -38,5 +43,40 @@ describe('services glossary', () => {
     const raw = allEntries();
     raw.ec2 = entry({ what: `A server ${String.fromCharCode(0x2014)} virtual.` });
     expect(() => parseServices(raw)).toThrow('em dash in services.ec2.what');
+  });
+
+  test('an icon service without a category fails', () => {
+    const raw = allEntries();
+    delete (raw.rds as Record<string, unknown>).category;
+    expect(() => parseServices(raw)).toThrow('services.rds: category is required');
+  });
+
+  test('users needs no category', () => {
+    expect(parseServices(allEntries()).users.category).toBeUndefined();
+  });
+
+  test('an unknown category fails', () => {
+    const raw = allEntries();
+    (raw.rds as Record<string, unknown>).category = 'storage-ish';
+    expect(() => parseServices(raw)).toThrow('services.rds.category');
+  });
+
+  test('the real file gives each service its AWS icon category', async () => {
+    const services = await loadServices(file);
+    expect([services.route53.category, services.alb.category, services.ec2.category, services['auto-scaling'].category, services.rds.category]).toEqual([
+      'networking',
+      'networking',
+      'compute',
+      'compute',
+      'database',
+    ]);
+  });
+
+  test('every category has a colour in the Sources rail', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/components/player/sources-by-step.css'), 'utf8');
+    for (const c of CATEGORIES) {
+      expect(css, c).toContain(`--cat-${c}:`);
+      expect(css, c).toContain(`[data-cat='${c}']`);
+    }
   });
 });

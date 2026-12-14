@@ -3,6 +3,10 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { ICON_NAMES, type IconName } from '../assets/aws-icons';
 
+// AWS Architecture Icons categories in use; each needs a colour in sources-by-step.css.
+export const CATEGORIES = ['networking', 'compute', 'database'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export type ServiceKey = IconName | 'region' | 'availability-zone';
 export const SERVICE_KEYS: readonly ServiceKey[] = [...ICON_NAMES, 'region', 'availability-zone'];
 
@@ -11,6 +15,7 @@ const entry = z.object({
   kind: z.string().min(1),
   what: z.string().min(1),
   url: z.url().optional(),
+  category: z.enum(CATEGORIES).optional(),
   lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
 });
 export type ServiceInfo = z.infer<typeof entry>;
@@ -31,6 +36,8 @@ export function parseServices(raw: unknown): Services {
     const s = services[k];
     // Every AWS part links its AWS page; only "users" is not an AWS service.
     if (k !== 'users' && !s.url) issues.push(`services.${k}: url is required`);
+    // Icon services set the dot colour of their sources.
+    if (k !== 'users' && (ICON_NAMES as readonly string[]).includes(k) && !s.category) issues.push(`services.${k}: category is required`);
     for (const [field, value] of Object.entries(s)) {
       if (typeof value === 'string' && value.includes(EM_DASH)) issues.push(`em dash in services.${k}.${field}`);
     }

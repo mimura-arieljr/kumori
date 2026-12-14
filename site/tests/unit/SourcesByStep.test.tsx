@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
+import type { Services } from '../../src/lib/services';
 import { SourcesByStep } from '../../src/components/player/SourcesByStep';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { sourceRail } from '../../src/lib/source-rail';
+import { loadServices } from '../../src/lib/services';
+import { resolve } from 'node:path';
 import { rawFixture } from '../helpers';
 
 // Fixture: s1 has no sources, s2 cites src-a; kill-app (k1) cites src-b, src-a, src-wa; fail-db (d1) cites src-b, src-wa.
@@ -28,9 +31,14 @@ function lesson() {
   return parseLesson(raw);
 }
 
+let services: Services;
+beforeAll(async () => {
+  services = await loadServices(resolve(process.cwd(), 'src/content/services.yaml'));
+});
+
 function Harness({ stepIndex, initial }: { stepIndex: number; initial: string | null }) {
   const [open, setOpen] = useState<string | null>(initial);
-  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} open={open} onOpenChange={setOpen} />;
+  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} services={services} open={open} onOpenChange={setOpen} />;
 }
 
 function renderRail(stepIndex = 1, initial: string | null = 'kill-app') {
