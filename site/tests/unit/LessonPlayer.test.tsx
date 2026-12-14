@@ -29,7 +29,7 @@ function breakIt(label: string) {
   fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(label) }));
 }
 
-const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} checked="11 Dec 2026" />);
+const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} />);
 const panel = () => within(screen.getByRole('region', { name: 'Step' }));
 const counter = (text: string) => expect(panel().getByText(text)).toBeInTheDocument();
 const next = () => fireEvent.click(panel().getByRole('button', { name: /^(Next|Lesson complete)/ }));

@@ -8,12 +8,9 @@
   margin: 0 auto;
   padding: 40px 32px 48px;
 }
-.lesson-sources header .eyebrow {
-  margin: 0;
-  color: var(--accent);
-}
 .lesson-sources h2 {
-  margin: 4px 0 6px;
+  margin: 0 0 6px;
+  color: var(--accent);
   font-size: var(--fs-step-title);
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -44,6 +41,7 @@
 }
 .rail-step {
   position: relative;
+  scroll-margin-top: 16px;
   display: flex;
   gap: 20px;
 }
@@ -184,10 +182,10 @@
 }
 
 @media (max-width: 767px) {
-  /* Room at the bottom for the fixed Back and Next bar. */
   .lesson-sources {
-    padding: 24px 16px calc(84px + env(safe-area-inset-bottom));
+    padding: 24px 16px 32px;
   }
+
   .rail-step {
     gap: 14px;
   }

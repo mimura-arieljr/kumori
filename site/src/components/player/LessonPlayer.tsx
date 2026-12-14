@@ -5,7 +5,7 @@ import type { Lesson } from '../../lib/lesson-schema';
 import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
 import { restoreProgress, saveProgress } from '../../lib/progress';
-import { sourceRail } from '../../lib/source-rail';
+import { railAnchor, sourceRail } from '../../lib/source-rail';
 import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
@@ -44,11 +44,9 @@ interface Props {
   lesson: Lesson;
   services: Services;
   course: Course;
-  // Sources "last checked" date, already formatted ("11 Dec 2026").
-  checked: string;
 }
 
-export function LessonPlayer({ lesson, services, course, checked }: Props) {
+export function LessonPlayer({ lesson, services, course }: Props) {
   const reducer = useMemo(() => playerReducer(lesson), [lesson]);
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [animate, setAnimate] = useState(true);
@@ -254,6 +252,7 @@ export function LessonPlayer({ lesson, services, course, checked }: Props) {
         total={total}
         scenarioLabel={scenarioLabel}
         sources={lesson.sources}
+        sourcesAnchor={railAnchor(trackKey, step.id)}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
         pillar={lesson.pillar}
@@ -270,7 +269,7 @@ export function LessonPlayer({ lesson, services, course, checked }: Props) {
         onClose={() => setSelected(null)}
       />
     </div>
-    <SourcesByStep groups={rail} total={lesson.sources.length} checked={checked} />
+    <SourcesByStep groups={rail} />
     </>
   );
 }

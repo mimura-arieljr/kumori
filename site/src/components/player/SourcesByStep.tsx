@@ -4,8 +4,6 @@ import './sources-by-step.css';
 
 interface Props {
   groups: RailGroup[];
-  total: number;
-  checked: string;
 }
 
 // AWS Architecture Icons category of each icon; null = not a service (general guidance dot).
@@ -27,16 +25,12 @@ function ExternalIcon() {
   );
 }
 
-export function SourcesByStep({ groups, total, checked }: Props) {
+export function SourcesByStep({ groups }: Props) {
   return (
     <section className="lesson-sources" aria-labelledby="sources-h">
       <header>
-        <p className="eyebrow">By step</p>
         <h2 id="sources-h">Sources</h2>
-        <p className="sub">
-          {total} AWS {total === 1 ? 'reference' : 'references'}. Each step lists the pages it relies on. Last checked{' '}
-          {checked}.
-        </p>
+        <p className="sub">AWS references. Each step lists the pages it relies on.</p>
       </header>
 
       {groups.map((g) => (
@@ -52,7 +46,7 @@ export function SourcesByStep({ groups, total, checked }: Props) {
           </h3>
           <ol className="rail">
             {g.steps.map((s) => (
-              <li key={s.key} className="rail-step" aria-current={s.active ? 'step' : undefined}>
+              <li key={s.key} id={s.anchor} className="rail-step" aria-current={s.active ? 'step' : undefined}>
                 <span className="rail-node" aria-hidden="true">
                   {s.n}
                 </span>

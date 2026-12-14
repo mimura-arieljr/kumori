@@ -4,7 +4,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 ## Shape
 
-- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`).
+- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
 - `sources`: every AWS page the lesson relies on, as `{ id, guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. Every source must appear in at least one step's `sourceRefs`.
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
