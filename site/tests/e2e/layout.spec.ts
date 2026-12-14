@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LESSON, open } from './helpers';
+import { LESSON, breakIt, open, panel } from './helpers';
 
 // Elements whose text must fit inside their box.
-const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head, .fix-row, .fix-chip';
 // Icon buttons have no text; their tooltips are checked against the viewport instead.
 
 async function overflowing(page: Page) {
   return page.evaluate((sel) => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      if (el.offsetParent === null) continue;
+      // Screen-reader-only text is clipped to 1px on purpose.
+      if (el.offsetParent === null || el.classList.contains('sr-only')) continue;
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className || el.tagName}: ${el.textContent?.slice(0, 40)}`);
     }
     // The page itself must not scroll sideways (the diagram scrolls inside its own box).
@@ -93,6 +94,17 @@ for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720],
         expect(await overflowing(page), `step ${s}`).toEqual([]);
         expect(await crowded(page), `step ${s}`).toEqual([]);
         await page.keyboard.press('ArrowRight');
+      }
+      // Each scenario's last step is its Fix it step, with the longest text in the panel.
+      for (const label of ['Kill one server', 'Fail the database', 'App keeps a stale connection']) {
+        await breakIt(page, label);
+        const nextBtn = panel(page).locator('.nav-btns .next');
+        while ((await nextBtn.textContent()) !== 'End of scenario') await nextBtn.click();
+        await page.waitForTimeout(450);
+        await expect(panel(page).locator('.fix-row')).toHaveCount(3);
+        expect(await overflowing(page), `${label} fix`).toEqual([]);
+        expect(await crowded(page), `${label} fix`).toEqual([]);
+        await page.getByRole('button', { name: 'Back to the main story' }).click();
       }
     });
   }
@@ -230,4 +242,25 @@ test.describe('phone', () => {
       expect(b.bottom).toBeLessThanOrEqual(stage.y + stage.height + 1);
     }
   });
+});
+
+test('Fix it phase labels meet 4.5:1 contrast in both themes', async ({ page }) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, LESSON);
+    await breakIt(page, 'App keeps a stale connection');
+    await panel(page).locator('.nav-btns .next').click();
+    const ratio = await page.locator('.fix-row .eyebrow').first().evaluate((el) => {
+      const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      let bg: Element | null = el;
+      while (bg && getComputedStyle(bg).backgroundColor.match(/rgba\(.*, 0\)$|transparent/)) bg = bg.parentElement;
+      const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(bg!).backgroundColor))];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    expect(ratio, theme).toBeGreaterThanOrEqual(4.5);
+  }
 });

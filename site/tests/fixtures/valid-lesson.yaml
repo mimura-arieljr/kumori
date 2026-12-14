@@ -60,4 +60,9 @@ scenarios:
         highlight: [lb-app2]
         state: { app1: down }
         metrics: { up: { value: 2 of 2 } }
+        sourceRefs: [src-a]
+        fix:
+          detect: { text: Alarm on unhealthy targets., source: src-a }
+          recover: { text: Replace the server automatically., source: src-a }
+          prevent: { text: Test by killing servers on purpose., source: src-a }
 closing: What would you change?

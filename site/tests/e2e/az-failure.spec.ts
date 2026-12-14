@@ -103,13 +103,13 @@ test('Sources by step: every source listed, current step follows the player', as
   await open(page, LESSON);
   const rail = page.getByRole('region', { name: 'Sources' });
   const links = () => rail.getByRole('link').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getBoundingClientRect().height] as const));
-  // 10 sources, some repeated and some only in scenarios; open each scenario to see all 10 URLs.
+  // 18 sources, some repeated and some only in scenarios; open each scenario to see all 18 URLs.
   const seen = new Map(await links());
   for (const row of await rail.locator('.scn-head').all()) {
     if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
     for (const [href, h] of await links()) seen.set(href, h);
   }
-  expect(seen.size).toBe(10);
+  expect(seen.size).toBe(18);
   for (const h of seen.values()) expect(h).toBeGreaterThanOrEqual(44);
   const current = rail.locator('li[aria-current="step"] .rail-title');
   await expect(current).toHaveCount(1);
@@ -124,10 +124,15 @@ test('Sources on desktop: two lanes, a sticky Break it panel', async ({ page }) 
   const lesson = (await page.locator('.lane-lesson').boundingBox())!;
   const panel = page.locator('.lane-break');
   expect((await panel.boundingBox())!.x).toBeGreaterThan(lesson.x + lesson.width);
-  // Scroll 300px into the lesson lane: the panel stays pinned 24px from the top.
-  await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.lane-lesson')!.getBoundingClientRect().top + 300));
+  // Scroll to the middle of the pinned range (lanes taller than the panel): it stays 24px from the top.
+  await page.evaluate(() => {
+    const lanes = document.querySelector('.lanes')!.getBoundingClientRect();
+    const range = lanes.height - document.querySelector('.lane-break')!.getBoundingClientRect().height - 24;
+    window.scrollTo(0, window.scrollY + lanes.top + range / 2);
+  });
   await expect.poll(async () => Math.round((await panel.boundingBox())!.y)).toBe(24);
-  // The wheel over the panel still scrolls the page.
+  // Once the panel is scrolled to its end, the wheel over it scrolls the page (no trap).
+  await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const before = await page.evaluate(() => window.scrollY);
   const box = (await panel.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 40);
@@ -210,6 +215,21 @@ for (const path of ['/', LESSON]) {
       expect(last.y + last.height).toBeLessThanOrEqual((await bars.boundingBox())!.y);
     } else {
       await expect(bars).toHaveCount(0);
+    }
+  });
+}
+
+for (const label of ['Kill one server', 'Fail the database', 'App keeps a stale connection']) {
+  test(`${label} ends with a Fix it step linking Well-Architected practices`, async ({ page }) => {
+    await open(page, LESSON);
+    await breakIt(page, label);
+    const nextBtn = panel(page).locator('.nav-btns .next');
+    while ((await nextBtn.textContent()) !== 'End of scenario') await next(page);
+    await expect(panel(page).getByRole('heading', { name: 'Fix it the Well-Architected way' })).toBeVisible();
+    const chips = panel(page).locator('.fix-chip');
+    await expect(chips).toHaveCount(3);
+    for (const href of await chips.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+      expect(href).toContain('/wellarchitected/latest/framework/');
     }
   });
 }

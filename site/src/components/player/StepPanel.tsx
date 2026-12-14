@@ -1,4 +1,4 @@
-import type { Source, Step } from '../../lib/lesson-schema';
+import { FIX_PHASES, type Source, type Step } from '../../lib/lesson-schema';
 import './step-panel.css';
 
 interface Props {
@@ -21,6 +21,7 @@ interface Props {
 }
 
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
+const PHASE_LABEL = { detect: 'Detect', recover: 'Recover', prevent: 'Prevent' } as const;
 const KIND_LABEL = { docs: 'AWS docs', illustrative: 'illustrative', measured: 'measured' } as const;
 
 export function StepPanel(p: Props) {
@@ -58,6 +59,30 @@ export function StepPanel(p: Props) {
           <div className="key">
             <b className="eyebrow">Key idea</b>
             <p>{step.keyIdea}</p>
+          </div>
+        )}
+
+        {step.fix && (
+          <div className="fix">
+            <h3>Fix it the Well-Architected way</h3>
+            <ol className="fix-rows">
+              {FIX_PHASES.map((phase) => {
+                const row = step.fix![phase];
+                const src = sourceById.get(row.source);
+                return (
+                  <li key={phase} className="fix-row" data-phase={phase}>
+                    <b className="eyebrow">{PHASE_LABEL[phase]}</b>
+                    <p>{row.text}</p>
+                    {src && (
+                      <a className="fix-chip" href={src.url} {...external}>
+                        {src.title} <span aria-hidden="true">↗</span>
+                        <span className="sr-only"> (opens AWS docs in a new tab)</span>
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         )}
 

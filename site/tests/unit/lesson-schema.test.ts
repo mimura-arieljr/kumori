@@ -65,7 +65,7 @@ describe('parseLesson', () => {
   test("counts a scenario step's sourceRefs as a use", () => {
     const raw = rawFixture();
     raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Scenario only', url: 'https://docs.aws.amazon.com/z' });
-    raw.scenarios[0].steps[0].sourceRefs = ['src-z'];
+    raw.scenarios[0].steps[0].sourceRefs = ['src-z', 'src-a'];
     expect(() => parseLesson(raw)).not.toThrow();
   });
 
@@ -239,3 +239,54 @@ describe('schema v2', () => {
   });
 });
 
+
+describe('fix steps', () => {
+  const fix = () => ({
+    detect: { text: 'Alarm.', source: 'src-a' },
+    recover: { text: 'Replace.', source: 'src-a' },
+    prevent: { text: 'Test.', source: 'src-a' },
+  });
+
+  test('the valid fixture keeps its fix on the scenario last step', () => {
+    expect(parseLesson(rawFixture()).scenarios[0].steps[0].fix?.detect.source).toBe('src-a');
+  });
+
+  test('rejects fix on a main step', () => {
+    const raw = rawFixture();
+    raw.steps[0].sourceRefs = ['src-a'];
+    raw.steps[0].fix = fix();
+    expect(issuesFor(raw).join('\n')).toContain('main step "s1": fix belongs only on a scenario\'s last step');
+  });
+
+  test('rejects fix on a scenario step that is not last', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps.push({ ...structuredClone(raw.scenarios[0].steps[0]), id: 'k2' });
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix belongs only on a scenario\'s last step');
+  });
+
+  test('rejects a scenario whose last step has no fix', () => {
+    const raw = rawFixture();
+    delete raw.scenarios[0].steps[0].fix;
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app": last step "k1" needs a fix');
+  });
+
+  test('rejects a fix row with an unknown source', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].fix.detect.source = 'nope';
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix detect cites unknown source "nope"');
+  });
+
+  test("rejects a fix row whose source is not in the step's sourceRefs", () => {
+    const raw = rawFixture();
+    raw.sources.push({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
+    raw.steps[0].sourceRefs = ['src-b'];
+    raw.scenarios[0].steps[0].fix.recover.source = 'src-b';
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix recover cites "src-b" but sourceRefs does not');
+  });
+
+  test('rejects a fix missing a phase', () => {
+    const raw = rawFixture();
+    delete raw.scenarios[0].steps[0].fix.prevent;
+    expect(issuesFor(raw).join('\n')).toContain('fix.prevent');
+  });
+});

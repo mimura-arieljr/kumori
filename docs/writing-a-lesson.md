@@ -22,7 +22,8 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
-- `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved.
+  - `fix`: only on a scenario's last step. Three rows, `detect`, `recover` and `prevent`, each `{ text, source }`: one sentence and the Well-Architected best practice behind it. Each row's `source` must also be in the step's `sourceRefs`.
+- `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved. Each scenario ends with a "Fix it" step that has `fix` (tag `{ label: Fix, tone: good }`, title starting "Fix it: ").
 - `closing`: the "what would you change?" question shown on the last main step.
 
 All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique within their kind.
@@ -40,5 +41,6 @@ All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique withi
 1. Look every AWS fact up first with the AWS MCP Server (`search_documentation`, `read_documentation`) and the matching AWS skill.
 2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
-4. Update `lastChecked` whenever you re-check the sources.
-5. No em dashes anywhere (the build rejects them).
+4. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
+5. Update `lastChecked` whenever you re-check the sources.
+6. No em dashes anywhere (the build rejects them).
