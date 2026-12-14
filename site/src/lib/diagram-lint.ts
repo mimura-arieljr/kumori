@@ -10,7 +10,27 @@ const tile = (at: Point): Box => ({ x: at.x - half, y: at.y - half, w: TILE, h: 
 // Touching edges count as inside (contains) and as apart (not overlapping).
 const contains = (o: Box, i: Box) => i.x >= o.x && i.y >= o.y && i.x + i.w <= o.x + o.w && i.y + i.h <= o.y + o.h;
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const strictlyInside = (p: Point, b: Box) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+
+// Does the straight piece p-q enter the box's interior? (Liang-Barsky clipping.)
+function segmentHits(p: Point, q: Point, b: Box): boolean {
+  let lo = 0;
+  let hi = 1;
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  for (const [d, near, far] of [
+    [dx, b.x - p.x, b.x + b.w - p.x],
+    [dy, b.y - p.y, b.y + b.h - p.y],
+  ]) {
+    if (d === 0) {
+      if (near >= 0 || far <= 0) return false;
+      continue;
+    }
+    const [t1, t2] = d > 0 ? [near / d, far / d] : [far / d, near / d];
+    lo = Math.max(lo, t1);
+    hi = Math.min(hi, t2);
+  }
+  return lo < hi;
+}
 
 function cubic([p0, p1, p2, p3]: [Point, Point, Point, Point], t: number): Point {
   const u = 1 - t;
@@ -56,7 +76,8 @@ export function diagramIssues(diagram: Diagram): string[] {
     const points = Array.from({ length: SAMPLES + 1 }, (_, k) => cubic(curve, k / SAMPLES));
     for (const n of nodes) {
       if (n.id === e.from || n.id === e.to) continue;
-      if (points.some((p) => strictlyInside(p, tile(n.at)))) issues.push(`edge "${e.id}": passes through node "${n.id}"`);
+      // Check the pieces between samples too, so a clipped corner is not missed.
+      if (points.some((p, k) => k > 0 && segmentHits(points[k - 1], p, tile(n.at)))) issues.push(`edge "${e.id}": passes through node "${n.id}"`);
     }
   }
   return issues;

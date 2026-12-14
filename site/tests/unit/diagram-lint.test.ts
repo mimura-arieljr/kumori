@@ -75,4 +75,25 @@ describe('diagram lint', () => {
       `M${n(s.x)},${n(s.y)} C${n(c1.x)},${n(c1.y)} ${n(c2.x)},${n(c2.y)} ${n(e.x)},${n(e.y)}`,
     );
   });
+
+  test('an edge that only clips a tile corner is still caught', () => {
+    // Dense sampling is the truth; the lint must agree with it everywhere on a grid.
+    const curve = edgeCurve({ x: 40, y: 100 }, { x: 920, y: 100 }, 'below');
+    const u = (t: number) => 1 - t;
+    const at = (t: number) => ({
+      x: u(t) ** 3 * curve[0].x + 3 * u(t) ** 2 * t * curve[1].x + 3 * u(t) * t * t * curve[2].x + t ** 3 * curve[3].x,
+      y: u(t) ** 3 * curve[0].y + 3 * u(t) ** 2 * t * curve[1].y + 3 * u(t) * t * t * curve[2].y + t ** 3 * curve[3].y,
+    });
+    const dense = Array.from({ length: 4001 }, (_, k) => at(k / 4000));
+    const missed: string[] = [];
+    for (let x = 100; x <= 860; x += 7) {
+      for (let y = 40; y <= 500; y += 7.5) {
+        const inside = dense.some((p) => p.x > x - 30 && p.x < x + 30 && p.y > y - 30 && p.y < y + 30);
+        const nodes = [node('a', 40, 100), node('b', 920, 100), node('c', x, y)];
+        const flagged = lint({ nodes, edges: [{ ...edge('e', 'a', 'b'), bend: 'below' }] }).includes('edge "e": passes through node "c"');
+        if (inside && !flagged) missed.push(`${x},${y}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  });
 });
