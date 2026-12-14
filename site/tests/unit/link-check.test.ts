@@ -50,9 +50,9 @@ describe('checkUrl', () => {
   });
 
   test('sends a generic User-Agent and follows redirects', async () => {
-    const fetcher = vi.fn(async () => res(200));
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => res(200));
     await checkUrl('https://x', fetcher, noWait);
-    const init = fetcher.mock.calls[0][1] as RequestInit;
+    const init = fetcher.mock.calls[0][1];
     expect(new Headers(init.headers).get('user-agent')).toBe('kumori-link-check');
     expect(init.redirect).toBe('follow');
     expect(init.signal).toBeInstanceOf(AbortSignal);
