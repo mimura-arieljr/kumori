@@ -4,7 +4,7 @@
   --cat-networking: #8c4fff;
   --cat-compute: #ed7100;
   --cat-database: #c925d1;
-  max-width: 980px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 40px 32px 48px;
 }
@@ -22,15 +22,126 @@
   color: var(--ink-soft);
 }
 
-.rail-group + .rail-group {
-  margin-top: 8px;
+/* Two lanes: the lesson rail, and a sticky Break it accordion. */
+.lanes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px;
 }
-.rail-group > h3 {
+.lane-lesson {
+  flex: 1.45 1 560px;
+  min-width: 0;
+}
+.lane-lesson > h3 {
   margin: 0 0 14px;
 }
-.rail-group .rail-tag {
+.lane-break {
+  flex: 1 1 380px;
+  min-width: 0;
+  box-sizing: border-box;
+  /* Capped to the screen so its bottom stays reachable; scrolls itself when taller. */
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.lane-head h3 {
+  margin: 0 0 4px;
+}
+.lane-head .hint {
+  margin: 0;
+  font-size: var(--fs-secondary);
+  color: var(--ink-soft);
+}
+.rail-tag {
   color: var(--bad);
-  margin-right: 6px;
+}
+
+/* Accordion rows */
+.scenario h4 {
+  margin: 0;
+}
+.scn-head {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.scn-head:hover {
+  border-color: var(--ink-soft);
+}
+.scn-head[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.scn-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scn-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.scn-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font: 400 var(--fs-label) var(--font-num);
+  color: var(--ink-soft);
+}
+.scn-count {
+  flex: none;
+  font: 400 var(--fs-label) var(--font-num);
+  color: var(--ink-soft);
+}
+.chev {
+  flex: none;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.scn-head[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+.scenario [role='region'] {
+  padding: 16px 0 6px;
+}
+.scenario [role='region'] .rail-step:last-child .rail-body {
+  padding-bottom: 0;
+}
+.scenario [role='region'] .src-cards {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Rail: a node per step, joined by a line like the timeline. */
@@ -82,7 +193,7 @@
   min-width: 0;
   padding-bottom: 28px;
 }
-.rail-body h4 {
+.rail-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -181,9 +292,24 @@
   color: var(--ink-soft);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+
 @media (max-width: 767px) {
   .lesson-sources {
     padding: 24px 16px 32px;
+  }
+  .lanes {
+    gap: 24px;
+  }
+  .lane-break {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 16px;
   }
 
   .rail-step {

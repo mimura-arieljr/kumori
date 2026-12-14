@@ -1,23 +1,35 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, test } from 'vitest';
 import { SourcesByStep } from '../../src/components/player/SourcesByStep';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { sourceRail } from '../../src/lib/source-rail';
 import { rawFixture } from '../helpers';
 
-// Fixture: s1 has no sources, s2 cites src-a; scenario kill-app (k1) cites src-b.
+// Fixture: s1 has no sources, s2 cites src-a; scenario kill-app (k1) cites src-b and src-a; fail-db (d1) cites src-b.
 function lesson() {
   const raw = rawFixture();
   raw.sources.push({ id: 'src-b', guide: "Amazon Builders' Library", title: 'Source B', url: 'https://aws.amazon.com/b' });
   raw.scenarios[0].steps[0].sourceRefs = ['src-b', 'src-a'];
+  raw.scenarios.push({
+    id: 'fail-db',
+    label: 'Fail the database',
+    steps: [{ ...raw.scenarios[0].steps[0], id: 'd1', title: 'Primary fails', sourceRefs: ['src-b'] }],
+  });
   return parseLesson(raw);
 }
 
-function renderRail(stepIndex = 1) {
-  const l = lesson();
-  render(<SourcesByStep groups={sourceRail(l, { kind: 'main' }, stepIndex)} />);
+function Harness({ stepIndex, initial }: { stepIndex: number; initial: string | null }) {
+  const [open, setOpen] = useState<string | null>(initial);
+  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} open={open} onOpenChange={setOpen} />;
+}
+
+function renderRail(stepIndex = 1, initial: string | null = 'kill-app') {
+  render(<Harness stepIndex={stepIndex} initial={initial} />);
   return within(screen.getByRole('region', { name: 'Sources' }));
 }
+
+const toggle = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('SourcesByStep', () => {
   test('header: the Sources title and one line, no count or date', () => {
@@ -26,20 +38,49 @@ describe('SourcesByStep', () => {
     expect(r.getByText('AWS references. Each step lists the pages it relies on.')).toBeInTheDocument();
   });
 
-  test('each step block has the id jump links point to', () => {
-    renderRail();
-    expect(document.getElementById('sources-main-s2')).toHaveTextContent('Zone A fails');
-    expect(document.getElementById('sources-kill-app-k1')).toHaveTextContent('App 1 dies');
+  test('two lanes: the lesson rail, and a Break it panel with one row per scenario', () => {
+    const r = renderRail();
+    expect(r.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['The lesson', 'Break it']);
+    const lessonTitles = r.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(lessonTitles).toEqual(['Normal traffic0 sources', 'Zone A fails1 source', expect.stringMatching(/^Kill App 1/), expect.stringMatching(/^Fail the database/)]);
+    expect(screen.getByRole('complementary', { name: 'Break it' })).toBeInTheDocument();
   });
 
-  test('groups: the lesson steps, then each Break it scenario', () => {
-    const r = renderRail();
-    expect(r.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['The lesson', 'Break it Kill App 1']);
-    expect(r.getAllByRole('heading', { level: 4 }).map((h) => h.firstChild?.textContent)).toEqual([
-      'Normal traffic',
-      'Zone A fails',
-      'App 1 dies',
-    ]);
+  test('a scenario row shows its source numbers, sorted and unique, and its step count', () => {
+    renderRail();
+    const row = toggle(/Kill App 1/);
+    expect([...row.querySelectorAll('.chip')].map((c) => c.textContent)).toEqual(['01', '02']);
+    expect(row).toHaveTextContent('1 step');
+  });
+
+  test('one scenario open at a time; the open one closes on click', () => {
+    renderRail();
+    expect(toggle(/Kill App 1/)).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle(/Fail the database/)).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('sources-kill-app-k1')).toHaveTextContent('App 1 dies');
+    expect(document.getElementById('sources-fail-db-d1')).toBeNull();
+
+    fireEvent.click(toggle(/Fail the database/));
+    expect(toggle(/Kill App 1/)).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('sources-kill-app-k1')).toBeNull();
+    expect(document.getElementById('sources-fail-db-d1')).toHaveTextContent('Primary fails');
+
+    fireEvent.click(toggle(/Fail the database/));
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
+  });
+
+  test('a row controls its panel, a region named after the scenario', () => {
+    renderRail();
+    const row = toggle(/Kill App 1/);
+    const panel = document.getElementById(row.getAttribute('aria-controls')!)!;
+    expect(panel).toHaveAttribute('role', 'region');
+    expect(panel).toHaveAccessibleName('Kill App 1');
+    expect(document.getElementById(toggle(/Fail the database/).getAttribute('aria-controls')!)).not.toBeVisible();
+  });
+
+  test('each lesson step block has the id jump links point to', () => {
+    renderRail();
+    expect(document.getElementById('sources-main-s2')).toHaveTextContent('Zone A fails');
   });
 
   test('a step with no sources shows the empty state', () => {

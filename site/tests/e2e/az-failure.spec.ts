@@ -102,17 +102,62 @@ test('Sources by step: every source listed, current step follows the player', as
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, LESSON);
   const rail = page.getByRole('region', { name: 'Sources' });
-  // 10 sources, some repeated across steps; all 10 distinct URLs appear.
-  const hrefs = await rail.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(new Set(hrefs).size).toBe(10);
-  for (const box of await rail.getByRole('link').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))) {
-    expect(box).toBeGreaterThanOrEqual(44);
+  const links = () => rail.getByRole('link').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getBoundingClientRect().height] as const));
+  // 10 sources, some repeated and some only in scenarios; open each scenario to see all 10 URLs.
+  const seen = new Map(await links());
+  for (const row of await rail.locator('.scn-head').all()) {
+    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+    for (const [href, h] of await links()) seen.set(href, h);
   }
-  const current = rail.locator('li[aria-current="step"] h4');
+  expect(seen.size).toBe(10);
+  for (const h of seen.values()) expect(h).toBeGreaterThanOrEqual(44);
+  const current = rail.locator('li[aria-current="step"] .rail-title');
   await expect(current).toHaveCount(1);
   await expect(current).toContainText('The setup');
   await page.keyboard.press('ArrowRight');
   await expect(current).toContainText('Normal traffic');
+});
+
+test('Sources on desktop: two lanes, a sticky Break it panel that fits the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await open(page, LESSON);
+  const lesson = (await page.locator('.lane-lesson').boundingBox())!;
+  const panel = page.locator('.lane-break');
+  const box = (await panel.boundingBox())!;
+  expect(box.x).toBeGreaterThan(lesson.x + lesson.width);
+  expect(box.height).toBeLessThanOrEqual(800 - 48);
+  // Scroll 300px into the lesson lane: the panel stays pinned 24px from the top.
+  await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.lane-lesson')!.getBoundingClientRect().top + 300));
+  await expect.poll(async () => Math.round((await panel.boundingBox())!.y)).toBe(24);
+});
+
+test('Sources accordion: keyboard toggles, one open, and it opens the scenario being played', async ({ page }) => {
+  await open(page, LESSON);
+  const row = (name: string) => page.locator('.lane-break').getByRole('button', { name: new RegExp(name) });
+  await expect(row('Kill one server')).toHaveAttribute('aria-expanded', 'true');
+  await row('Fail the database').focus();
+  await page.keyboard.press('Enter');
+  await expect(row('Fail the database')).toHaveAttribute('aria-expanded', 'true');
+  await expect(row('Kill one server')).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Space');
+  await expect(row('Fail the database')).toHaveAttribute('aria-expanded', 'false');
+  await expectStep(page, 'Step 1 of 7');
+  await breakIt(page, 'App keeps a stale connection');
+  await expect(row('App keeps a stale connection')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.lane-break li[aria-current="step"]')).toContainText('Failover done');
+});
+
+test('the jump link in a scenario reopens its closed panel and scrolls there', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, LESSON);
+  await breakIt(page, 'Fail the database');
+  const row = page.locator('.lane-break').getByRole('button', { name: /Fail the database/ });
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  const target = page.locator('.lane-break li[aria-current="step"]');
+  await expect(target).toBeInViewport();
 });
 
 test('the panel jump link scrolls to the current step in the Sources rail', async ({ page }) => {

@@ -301,11 +301,11 @@ describe('LessonPlayer on a phone', () => {
     renderPlayer();
     const rail = () => within(screen.getByRole('region', { name: 'Sources' }));
     const current = () => rail().getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step');
-    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['Normal traffic']);
+    expect(current().map((li) => li.querySelector('.rail-title')?.firstChild?.textContent)).toEqual(['Normal traffic']);
     next();
-    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['Zone A fails']);
+    expect(current().map((li) => li.querySelector('.rail-title')?.firstChild?.textContent)).toEqual(['Zone A fails']);
     breakIt('Kill App 1');
-    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['App 1 dies']);
+    expect(current().map((li) => li.querySelector('.rail-title')?.firstChild?.textContent)).toEqual(['App 1 dies']);
   });
 
   test("the panel's jump link points at the current step's rail block, also in a scenario", () => {
@@ -316,5 +316,25 @@ describe('LessonPlayer on a phone', () => {
     expect(panel().getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-main-s2');
     breakIt('Kill App 1');
     expect(panel().getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-kill-app-k1');
+  });
+
+  test('the Sources accordion opens the scenario being played', () => {
+    renderPlayer();
+    const row = () => screen.getByRole('button', { name: /Kill App 1.*1 step/ });
+    fireEvent.click(row());
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    breakIt('Kill App 1');
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test("the jump link reopens a closed scenario so its target exists", () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].sourceRefs = ['src-a'];
+    render(<LessonPlayer lesson={parseLesson(raw)} services={services} course={course} />);
+    breakIt('Kill App 1');
+    fireEvent.click(screen.getByRole('button', { name: /Kill App 1.*1 step/ }));
+    expect(document.getElementById('sources-kill-app-k1')).toBeNull();
+    fireEvent.click(panel().getByRole('link', { name: /Sources for this step/ }));
+    expect(document.getElementById('sources-kill-app-k1')).toHaveTextContent('App 1 dies');
   });
 });
