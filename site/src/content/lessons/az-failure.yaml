@@ -370,7 +370,7 @@ scenarios:
             text: Alarm when the load balancer's count of unhealthy targets stays above zero, so you learn a server failed even when users did not.
             source: wa-monitor
           recover:
-            text: Replace failed servers instead of repairing them. Keep load balancer health checks on in the Auto Scaling group so this needs no one.
+            text: Swap a failed server for a fresh one rather than nursing it back. With load balancer health checks on in the Auto Scaling group, no one has to step in.
             source: wa-auto-heal
           prevent:
             text: Stop or terminate servers on purpose in a test, for example with AWS FIS, to prove the group heals before a real failure does.
@@ -440,14 +440,15 @@ scenarios:
             text: Subscribe to RDS event notifications, so the team hears when a failover starts and when it completes.
             source: wa-monitor
           recover:
-            text: Keep Multi-AZ on, so RDS promotes the standby on its own instead of waiting for someone to follow a runbook.
+            text: Keep Multi-AZ on, so RDS promotes the standby by itself and traffic moves to the healthy copy in the other zone.
             source: wa-failover
           prevent:
             text: Retry failed database calls with exponential backoff, jitter and a limit, so the app waits out the switch instead of failing on the first error.
             source: wa-retries
         state: { db-primary: down }
         highlight: [alb-app1, alb-app2, alb-app3, alb-app4, app1-dbs, app2-dbs, app3-dbs, app4-dbs]
-        sourceRefs: [rds-events, wa-monitor, rds-multiaz, wa-failover, wa-retries]
+        badges: { db-standby: { text: now primary, tone: good } }
+        sourceRefs: [rds-failover, rds-events, wa-monitor, rds-multiaz, wa-failover, wa-retries]
 
   - id: stale-connections
     label: App keeps a stale connection
@@ -497,7 +498,7 @@ scenarios:
             text: "Alarm on the app's own database errors, not only on AWS health: here RDS reports the failover done while every request still fails."
             source: wa-monitor
           recover:
-            text: After a database error, retry with backoff and a limit on a new connection, so the name is looked up again.
+            text: After a database error, retry with backoff and a limit on a new connection. With a short DNS cache, that connection looks up the name again and finds the new primary.
             source: wa-retries
           prevent:
             text: Rehearse failover on purpose, for example an AWS FIS reboot with forced failover, so a long DNS cache shows up in a test, not an outage.

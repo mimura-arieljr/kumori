@@ -109,4 +109,10 @@ describe('az-failure lesson', () => {
     const order = [...new Set(steps.flatMap((s) => s.sourceRefs))];
     expect(order).toEqual(lesson.sources.map((s) => s.id));
   });
+
+  test('db-fix cites the failover page for its timing and events, and keeps the new primary badge', async () => {
+    const step = (await azFailure()).scenarios.find((s) => s.id === 'fail-db')!.steps.find((s) => s.id === 'db-fix')!;
+    expect(step.sourceRefs).toContain('rds-failover');
+    expect(step.badges['db-standby']).toEqual({ text: 'now primary', tone: 'good' });
+  });
 });
