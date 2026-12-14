@@ -12,7 +12,8 @@
     "astro": "astro",
     "test": "vitest run",
     "check": "astro check",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:links": "vitest run --config vitest.links.config.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",

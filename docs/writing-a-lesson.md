@@ -28,6 +28,10 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique within their kind.
 
+## Source link check
+
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL, and check the facts it backs still hold.
+
 ## Diagram layout checks
 
 The build also checks the diagram layout (`site/src/lib/diagram-lint.ts`). Each part's tile is a 60 x 60 square centred on its `at` point. The build fails when:
