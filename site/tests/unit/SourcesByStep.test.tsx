@@ -14,7 +14,15 @@ function lesson() {
   raw.scenarios.push({
     id: 'fail-db',
     label: 'Fail the database',
-    steps: [{ ...raw.scenarios[0].steps[0], id: 'd1', title: 'Primary fails', sourceRefs: ['src-b'] }],
+    steps: [
+      {
+        ...raw.scenarios[0].steps[0],
+        id: 'd1',
+        title: 'Primary fails',
+        sourceRefs: ['src-b'],
+        fix: { detect: { text: 'D.', source: 'src-b' }, recover: { text: 'R.', source: 'src-b' }, prevent: { text: 'P.', source: 'src-b' } },
+      },
+    ],
   });
   return parseLesson(raw);
 }

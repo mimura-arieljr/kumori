@@ -21,6 +21,11 @@ const tone = z.enum(['info', 'good', 'warn', 'bad']);
 // Diagram coordinates live in a fixed 960 x 540 canvas.
 const point = z.object({ x: z.number().min(0).max(960), y: z.number().min(0).max(540) });
 
+export const FIX_PHASES = ['detect', 'recover', 'prevent'] as const;
+
+// A Fix it row: one sentence and the best practice behind it (a source id).
+const fixRow = z.object({ text: z.string().min(1), source: id });
+
 const stepSchema = z.object({
   id: anchorId,
   title: z.string().min(1),
@@ -34,6 +39,8 @@ const stepSchema = z.object({
   state: z.record(z.string(), nodeState).default({}),
   numbers: z.array(numberSchema).default([]),
   sourceRefs: z.array(id).default([]),
+  // Only on a scenario's last step: how to detect, recover from and prevent the failure.
+  fix: z.object({ detect: fixRow, recover: fixRow, prevent: fixRow }).optional(),
 });
 
 const scenarioSchema = z.object({ id: anchorId, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
@@ -113,6 +120,8 @@ export type Source = z.infer<typeof sourceSchema>;
 export type LessonNumber = z.infer<typeof numberSchema>;
 export type Step = z.infer<typeof stepSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
+export type FixRow = z.infer<typeof fixRow>;
+export type Fix = NonNullable<Step['fix']>;
 export type Frame = z.infer<typeof frameSchema>;
 export type DiagramNode = z.infer<typeof nodeSchema>;
 export type Edge = z.infer<typeof edgeSchema>;
@@ -172,10 +181,19 @@ function crossReferenceIssues(lesson: Lesson): string[] {
   }
 
   const used = new Set<string>();
-  const checkTrack = (track: string, steps: Step[]) => {
+  const checkTrack = (track: string, steps: Step[], isScenario: boolean) => {
     const seen = new Set<string>();
+    const last = steps[steps.length - 1];
     for (const step of steps) {
       const where = `${track} step "${step.id}"`;
+      if (step.fix) {
+        if (!isScenario || step !== last) issues.push(`${where}: fix belongs only on a scenario's last step`);
+        for (const phase of FIX_PHASES) {
+          const src = step.fix[phase].source;
+          if (!sources.has(src)) issues.push(`${where}: fix ${phase} cites unknown source "${src}"`);
+          else if (!step.sourceRefs.includes(src)) issues.push(`${where}: fix ${phase} cites "${src}" but sourceRefs does not`);
+        }
+      }
       if (seen.has(step.id)) issues.push(`${track}: duplicate step id "${step.id}"`);
       seen.add(step.id);
       for (const h of step.highlight) {
@@ -211,8 +229,8 @@ function crossReferenceIssues(lesson: Lesson): string[] {
     }
   };
 
-  checkTrack('main', lesson.steps);
-  for (const s of lesson.scenarios) checkTrack(`scenario "${s.id}"`, s.steps);
+  checkTrack('main', lesson.steps, false);
+  for (const s of lesson.scenarios) checkTrack(`scenario "${s.id}"`, s.steps, true);
   for (const s of lesson.sources) {
     if (!used.has(s.id)) issues.push(`source "${s.id}" is not in any step's sourceRefs`);
   }
