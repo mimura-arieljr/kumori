@@ -9,6 +9,7 @@ users:
 route53:
   name: Amazon Route 53
   kind: DNS service
+  category: networking
   what: >-
     The AWS Domain Name System (DNS) service. When someone enters your site's name, Route 53
     tells their browser where to connect. It can also register domain names and check whether
@@ -18,6 +19,7 @@ route53:
 alb:
   name: Application Load Balancer
   kind: Elastic Load Balancing
+  category: networking
   what: >-
     A single entry point that spreads incoming requests across many targets, such as EC2
     instances, in one or more Availability Zones. It keeps checking the health of those targets
@@ -27,6 +29,7 @@ alb:
 ec2:
   name: Amazon EC2 instance
   kind: Virtual server
+  category: compute
   what: >-
     A virtual server in the AWS Cloud. Its instance type decides how much compute, memory,
     storage and network it gets, and you can run as many or as few as you need.
@@ -35,6 +38,7 @@ ec2:
 rds:
   name: Amazon RDS
   kind: Managed relational database
+  category: database
   what: >-
     A managed service for relational databases such as MySQL and PostgreSQL. AWS handles
     routine work like backups, patching, and detecting and recovering from failures. It can keep
@@ -44,6 +48,7 @@ rds:
 auto-scaling:
   name: Amazon EC2 Auto Scaling
   kind: Keeps the right number of servers running
+  category: compute
   what: >-
     Keeps the right number of EC2 instances running for your app. You put instances in an Auto
     Scaling group with a minimum, maximum and desired size, and it replaces instances that fail

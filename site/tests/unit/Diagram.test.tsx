@@ -72,7 +72,7 @@ describe('Diagram', () => {
 
   test('a hidden node is hidden and its edges are gone; state new reveals it', () => {
     const raw = rawFixture();
-    raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', at: { x: 700, y: 400 }, role: 'Spare.', defaultState: 'hidden' });
+    raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', at: { x: 700, y: 270 }, role: 'Spare.', defaultState: 'hidden' });
     raw.diagram.edges.push({ id: 'lb-spare', from: 'lb', to: 'spare' });
     const l = parseLesson(raw);
     const { container: c, unmount } = draw({ l });

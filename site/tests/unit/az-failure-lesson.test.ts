@@ -31,22 +31,6 @@ describe('az-failure lesson', () => {
     expect((await azFailure()).scenarios.map((s) => s.id)).toEqual(['kill-server', 'fail-db', 'stale-connections']);
   });
 
-  test('every docs number has a source with an aws.amazon.com or docs.aws.amazon.com url', async () => {
-    const lesson = await azFailure();
-    const urls = new Map(lesson.sources.map((s) => [s.id, s.url]));
-    const steps = [...lesson.steps, ...lesson.scenarios.flatMap((s) => s.steps)];
-    const docsNumbers = steps.flatMap((s) => s.numbers).filter((n) => n.kind === 'docs');
-    expect(docsNumbers.length).toBeGreaterThan(0);
-    for (const n of docsNumbers) {
-      expect(urls.get(n.source!), n.label).toMatch(/^https:\/\/(docs\.)?aws\.amazon\.com\//);
-    }
-  });
-
-  test("lastChecked is today's date or earlier", async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect((await azFailure()).lastChecked <= today).toBe(true);
-  });
-
   test('derived timings are labeled illustrative, not docs', async () => {
     const lesson = await azFailure();
     const steps = [...lesson.steps, ...lesson.scenarios.flatMap((s) => s.steps)];
@@ -79,21 +63,6 @@ describe('az-failure lesson', () => {
     expect(lesson.diagram.frames.find((f) => f.id === 'asg')?.kind).toBe('group');
   });
 
-  test('every scenario ends with a Fix step citing Well-Architected practices', async () => {
-    const lesson = await azFailure();
-    const urls = new Map(lesson.sources.map((s) => [s.id, s.url]));
-    for (const sc of lesson.scenarios) {
-      const last = sc.steps[sc.steps.length - 1];
-      expect(last.tag, sc.id).toEqual({ label: 'Fix', tone: 'good' });
-      expect(last.title, sc.id).toMatch(/^Fix it: /);
-      for (const row of [last.fix!.detect, last.fix!.recover, last.fix!.prevent]) {
-        expect(urls.get(row.source), `${sc.id} ${row.source}`).toMatch(
-          /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/rel\d{2}-bp\d{2}\.html$/,
-        );
-      }
-    }
-  });
-
   test('scenario step ids', async () => {
     const ids = Object.fromEntries((await azFailure()).scenarios.map((s) => [s.id, s.steps.map((st) => st.id)]));
     expect(ids).toEqual({
@@ -101,13 +70,6 @@ describe('az-failure lesson', () => {
       'fail-db': ['primary-fails', 'standby-takes-over', 'db-fix'],
       'stale-connections': ['stale-dns', 'stale-fix'],
     });
-  });
-
-  test('sources are numbered by first use', async () => {
-    const lesson = await azFailure();
-    const steps = [...lesson.steps, ...lesson.scenarios.flatMap((s) => s.steps)];
-    const order = [...new Set(steps.flatMap((s) => s.sourceRefs))];
-    expect(order).toEqual(lesson.sources.map((s) => s.id));
   });
 
   test('db-fix cites the failover page for its timing and events, and keeps the new primary badge', async () => {

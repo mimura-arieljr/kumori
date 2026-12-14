@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LESSON, breakIt, open, panel } from './helpers';
+import { e2eLessons } from './lessons';
+
+const LESSONS = e2eLessons();
 
 // Elements whose text must fit inside their box.
 const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head, .fix-row, .fix-chip';
@@ -51,8 +54,6 @@ async function crowded(page: Page) {
   });
 }
 
-const STEPS = 7;
-
 for (const theme of ['light', 'dark'] as const) {
   test(`at 1280 x 720 the menu and tooltips stay on screen, ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -87,24 +88,26 @@ for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720],
       await page.emulateMedia({ colorScheme: theme });
       await open(page, '/');
       expect(await overflowing(page)).toEqual([]);
-      await open(page, LESSON);
-      for (let s = 1; s <= STEPS; s++) {
-        // Let the badge pop-in finish so boxes are measured where they settle.
-        await page.waitForTimeout(450);
-        expect(await overflowing(page), `step ${s}`).toEqual([]);
-        expect(await crowded(page), `step ${s}`).toEqual([]);
-        await page.keyboard.press('ArrowRight');
-      }
-      // Each scenario's last step is its Fix it step, with the longest text in the panel.
-      for (const label of ['Kill one server', 'Fail the database', 'App keeps a stale connection']) {
-        await breakIt(page, label);
-        const nextBtn = panel(page).locator('.nav-btns .next');
-        while ((await nextBtn.textContent()) !== 'End of scenario') await nextBtn.click();
-        await page.waitForTimeout(450);
-        await expect(panel(page).locator('.fix-row')).toHaveCount(3);
-        expect(await overflowing(page), `${label} fix`).toEqual([]);
-        expect(await crowded(page), `${label} fix`).toEqual([]);
-        await page.getByRole('button', { name: 'Back to the main story' }).click();
+      for (const lesson of LESSONS) {
+        await open(page, `/lessons/${lesson.slug}/`);
+        for (let s = 1; s <= lesson.steps; s++) {
+          // Let the badge pop-in finish so boxes are measured where they settle.
+          await page.waitForTimeout(450);
+          expect(await overflowing(page), `${lesson.slug} step ${s}`).toEqual([]);
+          expect(await crowded(page), `${lesson.slug} step ${s}`).toEqual([]);
+          await page.keyboard.press('ArrowRight');
+        }
+        // Each scenario's last step is its Fix it step, with the longest text in the panel.
+        for (const label of lesson.scenarios) {
+          await breakIt(page, label);
+          const nextBtn = panel(page).locator('.nav-btns .next');
+          while ((await nextBtn.textContent()) !== 'End of scenario') await nextBtn.click();
+          await page.waitForTimeout(450);
+          await expect(panel(page).locator('.fix-row')).toHaveCount(3);
+          expect(await overflowing(page), `${lesson.slug} ${label} fix`).toEqual([]);
+          expect(await crowded(page), `${lesson.slug} ${label} fix`).toEqual([]);
+          await page.getByRole('button', { name: 'Back to the main story' }).click();
+        }
       }
     });
   }
@@ -245,11 +248,13 @@ test.describe('phone', () => {
 });
 
 test('Fix it phase labels meet 4.5:1 contrast in both themes', async ({ page }) => {
+  const lesson = LESSONS.find((l) => l.scenarios.length)!;
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    await open(page, LESSON);
-    await breakIt(page, 'App keeps a stale connection');
-    await panel(page).locator('.nav-btns .next').click();
+    await open(page, `/lessons/${lesson.slug}/`);
+    await breakIt(page, lesson.scenarios[0]);
+    const nextBtn = panel(page).locator('.nav-btns .next');
+    while ((await nextBtn.textContent()) !== 'End of scenario') await nextBtn.click();
     const ratio = await page.locator('.fix-row .eyebrow').first().evaluate((el) => {
       const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
       const lum = ([r, g, b]: number[]) => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LessonValidationError, parseLesson } from '../../src/lib/lesson-schema';
+import { KNOWN_ISSUES, knownIssueProblems } from '../../src/lib/diagram-lint';
 import { rawFixture } from '../helpers';
 
 function issuesFor(raw: unknown): string[] {
@@ -65,7 +66,7 @@ describe('parseLesson', () => {
   test("counts a scenario step's sourceRefs as a use", () => {
     const raw = rawFixture();
     raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Scenario only', url: 'https://docs.aws.amazon.com/z' });
-    raw.scenarios[0].steps[0].sourceRefs = ['src-z', 'src-a'];
+    raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa', 'src-z'];
     expect(() => parseLesson(raw)).not.toThrow();
   });
 
@@ -248,7 +249,7 @@ describe('fix steps', () => {
   });
 
   test('the valid fixture keeps its fix on the scenario last step', () => {
-    expect(parseLesson(rawFixture()).scenarios[0].steps[0].fix?.detect.source).toBe('src-a');
+    expect(parseLesson(rawFixture()).scenarios[0].steps[0].fix?.detect.source).toBe('src-wa');
   });
 
   test('rejects fix on a main step', () => {
@@ -288,5 +289,70 @@ describe('fix steps', () => {
     const raw = rawFixture();
     delete raw.scenarios[0].steps[0].fix.prevent;
     expect(issuesFor(raw).join('\n')).toContain('fix.prevent');
+  });
+});
+
+describe('content rules', () => {
+  const utc = (offsetDays: number) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+
+  test('rejects a source outside aws.amazon.com', () => {
+    const raw = rawFixture();
+    raw.sources[0].url = 'https://example.com/x';
+    expect(issuesFor(raw).join('\n')).toContain('source "src-a": url must be on aws.amazon.com or docs.aws.amazon.com');
+  });
+
+  test('rejects sources out of first-use order', () => {
+    const raw = rawFixture();
+    raw.sources.unshift({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
+    raw.scenarios[0].steps[0].sourceRefs.push('src-b');
+    expect(issuesFor(raw).join('\n')).toContain('sources must be listed in order of first use: expected src-a, src-wa, src-b');
+  });
+
+  test('rejects a fix step without the Fix tag', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].tag = { label: 'Recovery', tone: 'good' };
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": a fix step needs tag { label: Fix, tone: good }');
+  });
+
+  test('rejects a fix step title without "Fix it: "', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].title = 'App 1 dies';
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": a fix step title starts with "Fix it: "');
+  });
+
+  test('rejects a fix row citing a page that is not a Well-Architected best practice', () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].fix.detect.source = 'src-a';
+    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix detect must cite a Well-Architected best practice page');
+  });
+
+  test('allows lastChecked one day ahead of UTC (Sydney time)', () => {
+    const raw = rawFixture();
+    raw.lastChecked = utc(1);
+    expect(() => parseLesson(raw)).not.toThrow();
+  });
+
+  test('rejects lastChecked two days ahead', () => {
+    const raw = rawFixture();
+    raw.lastChecked = utc(2);
+    expect(issuesFor(raw).join('\n')).toContain('lastChecked is in the future');
+  });
+});
+
+describe('diagram lint in the lesson checks', () => {
+  test('a layout mistake fails the lesson', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[1].at = { ...raw.diagram.nodes[0].at, x: raw.diagram.nodes[0].at.x + 20 };
+    expect(issuesFor(raw).join('\n')).toMatch(/tiles overlap/);
+  });
+
+  test('a known issue that no longer happens must be removed from the list', () => {
+    expect(knownIssueProblems('az-failure', [])[0]).toMatch(/known diagram issue no longer happens, remove it from KNOWN_ISSUES/);
+  });
+
+  test('known issues are allowed, others still fail', () => {
+    const known = KNOWN_ISSUES['az-failure'];
+    expect(knownIssueProblems('az-failure', [...known])).toEqual([]);
+    expect(knownIssueProblems('az-failure', [...known, 'nodes "a" and "b": tiles overlap'])).toEqual(['nodes "a" and "b": tiles overlap']);
   });
 });

@@ -1,16 +1,20 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
+import type { Services } from '../../src/lib/services';
 import { SourcesByStep } from '../../src/components/player/SourcesByStep';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { sourceRail } from '../../src/lib/source-rail';
+import { loadServices } from '../../src/lib/services';
+import { resolve } from 'node:path';
 import { rawFixture } from '../helpers';
 
-// Fixture: s1 has no sources, s2 cites src-a; scenario kill-app (k1) cites src-b and src-a; fail-db (d1) cites src-b.
+// Fixture: s1 has no sources, s2 cites src-a; kill-app (k1) cites src-b, src-a, src-wa; fail-db (d1) cites src-b, src-wa.
+// Sources are listed in order of first use: src-a 01, src-b 02, src-wa 03.
 function lesson() {
   const raw = rawFixture();
-  raw.sources.push({ id: 'src-b', guide: "Amazon Builders' Library", title: 'Source B', url: 'https://aws.amazon.com/b' });
-  raw.scenarios[0].steps[0].sourceRefs = ['src-b', 'src-a'];
+  raw.sources.splice(1, 0, { id: 'src-b', guide: "Amazon Builders' Library", title: 'Source B', url: 'https://aws.amazon.com/b' });
+  raw.scenarios[0].steps[0].sourceRefs = ['src-b', 'src-a', 'src-wa'];
   raw.scenarios.push({
     id: 'fail-db',
     label: 'Fail the database',
@@ -18,18 +22,23 @@ function lesson() {
       {
         ...raw.scenarios[0].steps[0],
         id: 'd1',
-        title: 'Primary fails',
-        sourceRefs: ['src-b'],
-        fix: { detect: { text: 'D.', source: 'src-b' }, recover: { text: 'R.', source: 'src-b' }, prevent: { text: 'P.', source: 'src-b' } },
+        title: 'Fix it: Primary fails',
+        sourceRefs: ['src-b', 'src-wa'],
+        fix: { detect: { text: 'D.', source: 'src-wa' }, recover: { text: 'R.', source: 'src-wa' }, prevent: { text: 'P.', source: 'src-wa' } },
       },
     ],
   });
   return parseLesson(raw);
 }
 
+let services: Services;
+beforeAll(async () => {
+  services = await loadServices(resolve(process.cwd(), 'src/content/services.yaml'));
+});
+
 function Harness({ stepIndex, initial }: { stepIndex: number; initial: string | null }) {
   const [open, setOpen] = useState<string | null>(initial);
-  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} open={open} onOpenChange={setOpen} />;
+  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} services={services} open={open} onOpenChange={setOpen} />;
 }
 
 function renderRail(stepIndex = 1, initial: string | null = 'kill-app') {
@@ -57,7 +66,7 @@ describe('SourcesByStep', () => {
   test('a scenario row shows its source numbers, sorted and unique, and its step count', () => {
     renderRail();
     const row = toggle(/Kill App 1/);
-    expect([...row.querySelectorAll('.chip')].map((c) => c.textContent)).toEqual(['01', '02']);
+    expect([...row.querySelectorAll('.chip')].map((c) => c.textContent)).toEqual(['01', '02', '03']);
     expect(row).toHaveTextContent('1 step');
   });
 
@@ -100,7 +109,7 @@ describe('SourcesByStep', () => {
   test('links open the AWS page in a new tab, safely, and say so', () => {
     const r = renderRail();
     const links = r.getAllByRole('link');
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(4);
     for (const a of links) {
       expect(a).toHaveAttribute('target', '_blank');
       expect(a).toHaveAttribute('rel', 'noopener noreferrer');

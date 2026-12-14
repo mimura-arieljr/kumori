@@ -1,23 +1,15 @@
-import type { IconName } from '../../assets/aws-icons';
 import type { RailGroup, RailStep } from '../../lib/source-rail';
+import type { Services } from '../../lib/services';
 import './sources-by-step.css';
 
 interface Props {
   groups: RailGroup[];
+  // For each source's service category (its dot colour).
+  services: Services;
   // The Break it scenario shown open; null = all closed.
   open: string | null;
   onOpenChange(id: string | null): void;
 }
-
-// AWS Architecture Icons category of each icon; null = not a service (general guidance dot).
-const CATEGORY: Record<IconName, 'networking' | 'compute' | 'database' | null> = {
-  users: null,
-  route53: 'networking',
-  alb: 'networking',
-  ec2: 'compute',
-  'auto-scaling': 'compute',
-  rds: 'database',
-};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -30,7 +22,7 @@ function ExternalIcon() {
   );
 }
 
-function Rail({ steps, heading: H }: { steps: RailStep[]; heading: 'h4' | 'h5' }) {
+function Rail({ steps, heading: H, services }: { steps: RailStep[]; heading: 'h4' | 'h5'; services: Services }) {
   return (
     <ol className="rail">
       {steps.map((s) => (
@@ -54,7 +46,7 @@ function Rail({ steps, heading: H }: { steps: RailStep[]; heading: 'h4' | 'h5' }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="src-card"
-                      data-cat={(source.service && CATEGORY[source.service]) || 'guidance'}
+                      data-cat={(source.service && services[source.service].category) || 'guidance'}
                     >
                       <span className="src-dot" aria-hidden="true" />
                       <span className="src-text">
@@ -80,7 +72,7 @@ function Rail({ steps, heading: H }: { steps: RailStep[]; heading: 'h4' | 'h5' }
   );
 }
 
-export function SourcesByStep({ groups, open, onOpenChange }: Props) {
+export function SourcesByStep({ groups, services, open, onOpenChange }: Props) {
   const lesson = groups.find((g) => g.label === null);
   const scenarios = groups.filter((g) => g.label !== null);
 
@@ -95,7 +87,7 @@ export function SourcesByStep({ groups, open, onOpenChange }: Props) {
         {lesson && (
           <div className="lane-lesson">
             <h3 className="eyebrow">The lesson</h3>
-            <Rail steps={lesson.steps} heading="h4" />
+            <Rail steps={lesson.steps} heading="h4" services={services} />
           </div>
         )}
 
@@ -142,7 +134,7 @@ export function SourcesByStep({ groups, open, onOpenChange }: Props) {
                     </button>
                   </h4>
                   <div id={panel} role="region" aria-label={g.label ?? undefined} hidden={!isOpen}>
-                    {isOpen && <Rail steps={g.steps} heading="h5" />}
+                    {isOpen && <Rail steps={g.steps} heading="h5" services={services} />}
                   </div>
                 </div>
               );

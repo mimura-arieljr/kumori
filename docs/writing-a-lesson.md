@@ -1,6 +1,6 @@
 # Writing a lesson
 
-Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships.
+Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships. This includes the sourcing rules: every source is an AWS page, sources are listed in order of first use, Fix it steps have the Fix tag, a title starting "Fix it: " and Well-Architected best practice links, and `lastChecked` is not in the future.
 
 ## Shape
 
@@ -27,6 +27,30 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 - `closing`: the "what would you change?" question shown on the last main step.
 
 All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique within their kind.
+
+## Source link check
+
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL, and check the facts it backs still hold.
+
+## Diagram layout checks
+
+The build also checks the diagram layout (`site/src/lib/diagram-lint.ts`). Each part's tile is a 60 x 60 square centred on its `at` point. The build fails when:
+
+- a tile or frame goes past the 960 x 540 canvas;
+- two tiles overlap;
+- a tile crosses a frame's border (touching it is fine);
+- two frames partly overlap (nesting is fine, and an Auto Scaling group may span zones);
+- a line passes under a tile that is not one of its two ends.
+
+Hidden nodes count, since they appear later. The error names the parts, so you know what to move. `KNOWN_ISSUES` in the same file lists issues accepted for now; the build fails if one of them stops happening, so the list only shrinks.
+
+## Adding a service
+
+A diagram part needs an icon and a short description. To add one:
+
+1. Put the official icon from the AWS Architecture Icons package in `site/src/assets/aws-icons/<name>.svg`, and note its package path in the comment at the top of `index.ts`.
+2. Add `<name>` to `ICON_NAMES` in `site/src/assets/aws-icons/index.ts`. The file is found by its name.
+3. Add a `<name>` entry to `site/src/content/services.yaml` with `name`, `kind`, `what`, `url`, `lastChecked` and `category` (its AWS Architecture Icons category, such as `networking`). A new category also needs its colour in `site/src/components/player/sources-by-step.css` and a place in `CATEGORIES` in `site/src/lib/services.ts`; a test checks the two match.
 
 ## Number labels
 

@@ -1,0 +1,28 @@
+name: Source links
+
+# Weekly check that every AWS page a lesson cites still loads.
+# - Free on public repos; GitHub pauses schedules after 60 days without repo activity.
+on:
+  schedule:
+    # Sunday 21:00 UTC: Monday morning in Sydney.
+    - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run test:links

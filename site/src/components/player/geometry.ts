@@ -9,7 +9,8 @@ const BEND = 110;
 
 const r = (n: number) => Math.round(n * 10) / 10;
 
-export function edgePath(from: Point, to: Point, bend?: 'above' | 'below'): string {
+// Start, two control points and end of an edge's cubic curve.
+export function edgeCurve(from: Point, to: Point, bend?: 'above' | 'below'): [Point, Point, Point, Point] {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   let s: Point;
@@ -42,5 +43,10 @@ export function edgePath(from: Point, to: Point, bend?: 'above' | 'below'): stri
     c2 = { x: s.x + (e.x - s.x) * 0.75, y };
   }
 
+  return [s, c1, c2, e];
+}
+
+export function edgePath(from: Point, to: Point, bend?: 'above' | 'below'): string {
+  const [s, c1, c2, e] = edgeCurve(from, to, bend);
   return `M${r(s.x)},${r(s.y)} C${r(c1.x)},${r(c1.y)} ${r(c2.x)},${r(c2.y)} ${r(e.x)},${r(e.y)}`;
 }

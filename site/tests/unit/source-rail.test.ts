@@ -7,10 +7,11 @@ import { rawFixture } from '../helpers';
 
 function twoSourceLesson() {
   const raw = rawFixture();
-  raw.sources.push({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
+  // Listed by first use: src-b 1, src-a 2, src-wa 3.
+  raw.sources.unshift({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
   raw.steps[0].sourceRefs = ['src-b'];
   raw.steps[1].sourceRefs = ['src-b', 'src-a'];
-  raw.scenarios[0].steps[0].sourceRefs = ['src-a'];
+  raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa'];
   return parseLesson(raw);
 }
 
@@ -25,16 +26,16 @@ describe('sourceRail', () => {
       [1, 'Normal traffic'],
       [2, 'Zone A fails'],
     ]);
-    expect(groups[1].steps.map((s) => [s.n, s.title])).toEqual([[1, 'App 1 dies']]);
+    expect(groups[1].steps.map((s) => [s.n, s.title])).toEqual([[1, 'Fix it: App 1 dies']]);
   });
 
   test('lists sources in sourceRefs order with a fixed ref number from the sources list', () => {
     const groups = sourceRail(twoSourceLesson(), { kind: 'main' }, 0);
     expect(groups[0].steps[1].sources.map((s) => [s.source.id, s.ref])).toEqual([
-      ['src-b', 2],
-      ['src-a', 1],
+      ['src-b', 1],
+      ['src-a', 2],
     ]);
-    expect(groups[1].steps[0].sources.map((s) => s.ref)).toEqual([1]);
+    expect(groups[1].steps[0].sources.map((s) => s.ref)).toEqual([2, 3]);
   });
 
   test('marks the current main step active', () => {

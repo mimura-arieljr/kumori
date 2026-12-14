@@ -281,7 +281,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         onClose={() => setSelected(null)}
       />
     </div>
-    <SourcesByStep groups={rail} open={openScenario} onOpenChange={setOpenScenario} />
+    <SourcesByStep groups={rail} services={services} open={openScenario} onOpenChange={setOpenScenario} />
     </>
   );
 }
