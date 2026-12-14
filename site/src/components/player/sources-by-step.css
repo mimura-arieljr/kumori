@@ -1,0 +1,197 @@
+/* Below the player: every source, grouped by the step that relies on it. */
+.lesson-sources {
+  /* AWS Architecture Icons category colors (the diagram's icons). */
+  --cat-networking: #8c4fff;
+  --cat-compute: #ed7100;
+  --cat-database: #c925d1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 32px 48px;
+}
+.lesson-sources header .eyebrow {
+  margin: 0;
+  color: var(--accent);
+}
+.lesson-sources h2 {
+  margin: 4px 0 6px;
+  font-size: var(--fs-step-title);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.lesson-sources .sub {
+  margin: 0 0 32px;
+  max-width: 640px;
+  font-size: var(--fs-secondary);
+  color: var(--ink-soft);
+}
+
+.rail-group + .rail-group {
+  margin-top: 8px;
+}
+.rail-group > h3 {
+  margin: 0 0 14px;
+}
+.rail-group .rail-tag {
+  color: var(--bad);
+  margin-right: 6px;
+}
+
+/* Rail: a node per step, joined by a line like the timeline. */
+.rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rail-step {
+  position: relative;
+  display: flex;
+  gap: 20px;
+}
+.rail-step::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 30px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--line);
+}
+.rail-step:last-child::before {
+  display: none;
+}
+.rail-node {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 12px var(--font-num);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink-soft);
+  position: relative;
+  z-index: 1;
+}
+.rail-step[aria-current] .rail-node {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.rail-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 28px;
+}
+.rail-body h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  min-height: 26px;
+  margin: 0 0 10px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.rail-body .count {
+  font: 400 var(--fs-label) var(--font-num);
+  color: var(--ink-soft);
+}
+
+/* Source cards */
+.src-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.src-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.src-card:hover {
+  background: var(--surface-2);
+  border-color: var(--ink-soft);
+}
+.src-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.src-card[data-cat='networking'] .src-dot {
+  background: var(--cat-networking);
+}
+.src-card[data-cat='compute'] .src-dot {
+  background: var(--cat-compute);
+}
+.src-card[data-cat='database'] .src-dot {
+  background: var(--cat-database);
+}
+.src-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.src-guide {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.src-title {
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.src-ref {
+  flex: none;
+  font: 400 var(--fs-label) var(--font-num);
+  color: var(--ink-soft);
+}
+.src-card svg {
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rail-empty {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-secondary);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 767px) {
+  /* Room at the bottom for the fixed Back and Next bar. */
+  .lesson-sources {
+    padding: 24px 16px calc(84px + env(safe-area-inset-bottom));
+  }
+  .rail-step {
+    gap: 14px;
+  }
+  .src-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

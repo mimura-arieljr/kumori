@@ -5,8 +5,6 @@ const EM_DASH = '\u2014';
 
 const id = z.string().min(1);
 
-const sourceSchema = z.object({ id, title: z.string().min(1), url: z.url() });
-
 const numberSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
@@ -39,6 +37,17 @@ const stepSchema = z.object({
 const scenarioSchema = z.object({ id, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
 
 const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
+
+const sourceSchema = z.object({
+  id,
+  // The guide or site, such as "RDS User Guide".
+  guide: z.string().min(1),
+  // The page title within that guide.
+  title: z.string().min(1),
+  url: z.url(),
+  // The service the page covers; leave out for general guidance (Builders' Library, Well-Architected).
+  service: iconName.optional(),
+});
 
 const frameSchema = z.object({
   id,
@@ -160,6 +169,7 @@ function crossReferenceIssues(lesson: Lesson): string[] {
     issues.push(`cover: unknown main step "${lesson.cover}"`);
   }
 
+  const used = new Set<string>();
   const checkTrack = (track: string, steps: Step[]) => {
     const seen = new Set<string>();
     for (const step of steps) {
@@ -185,14 +195,25 @@ function crossReferenceIssues(lesson: Lesson): string[] {
         if (num.kind === 'docs' && !num.source) issues.push(`${where}: docs number "${num.label}" needs a source`);
         if (num.source && !sources.has(num.source)) issues.push(`${where}: unknown source "${num.source}"`);
       }
+      issues.push(...duplicateIssues(`${where} sourceRefs`, step.sourceRefs));
       for (const ref of step.sourceRefs) {
         if (!sources.has(ref)) issues.push(`${where}: unknown source "${ref}"`);
+        used.add(ref);
+      }
+      // The Sources rail lists sourceRefs, so a cited number's source must be there too.
+      for (const num of step.numbers) {
+        if (num.source && sources.has(num.source) && !step.sourceRefs.includes(num.source)) {
+          issues.push(`${where}: number "${num.label}" cites "${num.source}" but sourceRefs does not`);
+        }
       }
     }
   };
 
   checkTrack('main', lesson.steps);
   for (const s of lesson.scenarios) checkTrack(`scenario "${s.id}"`, s.steps);
+  for (const s of lesson.sources) {
+    if (!used.has(s.id)) issues.push(`source "${s.id}" is not in any step's sourceRefs`);
+  }
   return issues;
 }
 

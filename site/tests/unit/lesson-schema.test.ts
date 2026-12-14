@@ -35,6 +35,44 @@ describe('parseLesson', () => {
     expect(text).toContain('unknown source "ghost"');
   });
 
+  test('requires a guide on every source', () => {
+    const raw = rawFixture();
+    delete raw.sources[0].guide;
+    expect(issuesFor(raw).join('\n')).toContain('sources.0.guide');
+  });
+
+  test('rejects a source service that is not an icon name', () => {
+    const raw = rawFixture();
+    raw.sources[0].service = 'lambda';
+    expect(issuesFor(raw).join('\n')).toContain('sources.0.service');
+  });
+
+  test('rejects a source that no step lists in sourceRefs', () => {
+    const raw = rawFixture();
+    raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Unused', url: 'https://docs.aws.amazon.com/z' });
+    expect(issuesFor(raw).join('\n')).toContain('source "src-z" is not in any step\'s sourceRefs');
+  });
+
+  test("counts a scenario step's sourceRefs as a use", () => {
+    const raw = rawFixture();
+    raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Scenario only', url: 'https://docs.aws.amazon.com/z' });
+    raw.scenarios[0].steps[0].sourceRefs = ['src-z'];
+    expect(() => parseLesson(raw)).not.toThrow();
+  });
+
+  test('rejects a source listed twice in one step', () => {
+    const raw = rawFixture();
+    raw.steps[1].sourceRefs = ['src-a', 'src-a'];
+    expect(issuesFor(raw).join('\n')).toContain('duplicate main step "s2" sourceRefs id "src-a"');
+  });
+
+  test("rejects a number whose source is not in its step's sourceRefs", () => {
+    const raw = rawFixture();
+    raw.steps[1].sourceRefs = [];
+    raw.steps[0].sourceRefs = ['src-a'];
+    expect(issuesFor(raw).join('\n')).toContain('main step "s2": number "Failover" cites "src-a" but sourceRefs does not');
+  });
+
   test('rejects a highlight that is not an edge id', () => {
     const raw = rawFixture();
     raw.steps[0].highlight = ['users-lb', 'bogus'];

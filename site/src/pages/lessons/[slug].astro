@@ -27,15 +27,6 @@ const checked = new Date(`${lesson.lastChecked}T00:00:00Z`).toLocaleDateString('
 ---
 <Base title={`${lesson.title} | kumori`} description={lesson.intro}>
   <main>
-    <LessonPlayer lesson={lesson} services={services} course={course} client:load />
-    <section class="lesson-sources">
-      <h2>Sources</h2>
-      <ul>
-        {lesson.sources.map((s) => (
-          <li><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></li>
-        ))}
-      </ul>
-      <p class="checked">Sources last checked {checked}</p>
-    </section>
+    <LessonPlayer lesson={lesson} services={services} course={course} checked={checked} client:load />
   </main>
 </Base>

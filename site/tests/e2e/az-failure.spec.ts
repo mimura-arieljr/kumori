@@ -97,3 +97,20 @@ test('the Break it menu opens upward, works with keys and fits on screen', async
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
 });
+
+test('Sources by step: every source listed, current step follows the player', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, LESSON);
+  const rail = page.getByRole('region', { name: 'Sources' });
+  // 10 sources, some repeated across steps; all 10 distinct URLs appear.
+  const hrefs = await rail.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(new Set(hrefs).size).toBe(10);
+  for (const box of await rail.getByRole('link').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))) {
+    expect(box).toBeGreaterThanOrEqual(44);
+  }
+  const current = rail.locator('li[aria-current="step"] h4');
+  await expect(current).toHaveCount(1);
+  await expect(current).toContainText('The setup');
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toContainText('Normal traffic');
+});

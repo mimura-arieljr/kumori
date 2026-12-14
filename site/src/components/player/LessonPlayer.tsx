@@ -5,6 +5,7 @@ import type { Lesson } from '../../lib/lesson-schema';
 import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
 import { restoreProgress, saveProgress } from '../../lib/progress';
+import { sourceRail } from '../../lib/source-rail';
 import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
@@ -16,6 +17,7 @@ import { DOT_UNTIL, FULL, zoomOf, type View } from './zoom';
 import { PHONE, useMediaQuery } from '../../lib/use-media';
 import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
+import { SourcesByStep } from './SourcesByStep';
 import { StepPanel } from './StepPanel';
 import { Timeline } from './Timeline';
 import './player.css';
@@ -42,9 +44,11 @@ interface Props {
   lesson: Lesson;
   services: Services;
   course: Course;
+  // Sources "last checked" date, already formatted ("11 Dec 2026").
+  checked: string;
 }
 
-export function LessonPlayer({ lesson, services, course }: Props) {
+export function LessonPlayer({ lesson, services, course, checked }: Props) {
   const reducer = useMemo(() => playerReducer(lesson), [lesson]);
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [animate, setAnimate] = useState(true);
@@ -52,6 +56,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const [tip, setTip] = useState<Pick<PartEvent, 'part' | 'anchor' | 'bounds'> | null>(null);
   const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
+  // Set once mount effects (restore, key listener) have run; tests wait for it.
+  const [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   // While the info dialog or the Break it menu is open, lesson keys do nothing.
   const dialogOpen = useRef(false);
@@ -63,6 +69,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
     dispatch({ type: 'restore', state: restoreProgress(safeStorage(), lesson) });
     setAnimate(!prefersReducedMotion());
     restored.current = true;
+    setReady(true);
   }, [lesson]);
 
   useEffect(() => {
@@ -105,6 +112,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   useEffect(() => setView(FULL), [state.replayNonce, trackKey, phone]);
 
   const step = currentStep(lesson, state);
+  const rail = useMemo(() => sourceRail(lesson, state.track, state.stepIndex), [lesson, state.track, state.stepIndex]);
   const steps = stepsFor(lesson, state.track);
   const total = steps.length;
   const scenarioId = state.track.kind === 'scenario' ? state.track.id : null;
@@ -128,7 +136,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   };
 
   return (
-    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`}>
+    <>
+    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`} data-ready={ready || undefined}>
       <LessonNav
         course={course}
         slug={lesson.slug}
@@ -261,5 +270,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         onClose={() => setSelected(null)}
       />
     </div>
+    <SourcesByStep groups={rail} total={lesson.sources.length} checked={checked} />
+    </>
   );
 }
