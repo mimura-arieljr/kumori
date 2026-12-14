@@ -9,6 +9,8 @@ export interface RailSource {
 
 export interface RailStep {
   key: string;
+  // Element id of this step in the rail, for jump links.
+  anchor: string;
   n: number;
   title: string;
   sources: RailSource[];
@@ -23,6 +25,8 @@ export interface RailGroup {
   steps: RailStep[];
 }
 
+export const railAnchor = (groupId: string, stepId: string) => `sources-${groupId}-${stepId}`;
+
 // The Sources rail: main steps, then one group per Break it scenario.
 export function sourceRail(lesson: Lesson, track: Track, stepIndex: number): RailGroup[] {
   const refs = new Map(lesson.sources.map((s, i) => [s.id, { source: s, ref: i + 1 }]));
@@ -33,6 +37,7 @@ export function sourceRail(lesson: Lesson, track: Track, stepIndex: number): Rai
     label,
     steps: steps.map((step, i) => ({
       key: `${id}/${step.id}`,
+      anchor: railAnchor(id, step.id),
       n: i + 1,
       title: step.title,
       sources: step.sourceRefs.flatMap((r) => refs.get(r) ?? []),

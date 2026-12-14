@@ -7,6 +7,8 @@ interface Props {
   total: number;
   scenarioLabel: string | null;
   sources: Source[];
+  // Element id of this step in the Sources rail below the player.
+  sourcesAnchor: string;
   nextTitle: string | null;
   closing: string | null;
   pillar: string;
@@ -23,7 +25,6 @@ const KIND_LABEL = { docs: 'AWS docs', illustrative: 'illustrative', measured: '
 export function StepPanel(p: Props) {
   const { step } = p;
   const sourceById = new Map(p.sources.map((s) => [s.id, s]));
-  const refs = step.sourceRefs.map((id) => sourceById.get(id)).filter((s): s is Source => Boolean(s));
   const nextLabel = p.nextTitle ? `Next: ${p.nextTitle}` : p.scenarioLabel ? 'End of scenario' : 'Lesson complete';
 
   return (
@@ -98,19 +99,12 @@ export function StepPanel(p: Props) {
           </div>
         )}
 
-        {refs.length > 0 && (
-          <div>
-            <h3>Sources</h3>
-            <ul className="sources">
-              {refs.map((s) => (
-                <li key={s.id}>
-                  <a href={s.url} {...external}>
-                    {s.guide}: {s.title} <span aria-hidden="true">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {step.sourceRefs.length > 0 && (
+          <p className="sources-jump">
+            <a href={`#${p.sourcesAnchor}`}>
+              Sources for this step <span aria-hidden="true">↓</span>
+            </a>
+          </p>
         )}
 
         {p.closing && (

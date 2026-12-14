@@ -5,8 +5,7 @@
   flex-direction: column;
 }
 .site-top,
-.home-main,
-.site-foot {
+.home-main {
   width: 100%;
   max-width: 2040px;
   margin: 0 auto;
@@ -238,18 +237,6 @@ a.stop:hover {
   background:
     repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--line) 45%, transparent) 10px 11px),
     var(--surface-2);
-}
-
-.site-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding-top: 22px;
-  padding-bottom: 34px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: 13.5px;
 }
 
 @media (max-width: 999px) {

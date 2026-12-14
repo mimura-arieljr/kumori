@@ -15,14 +15,21 @@ function lesson() {
 
 function renderRail(stepIndex = 1) {
   const l = lesson();
-  render(<SourcesByStep groups={sourceRail(l, { kind: 'main' }, stepIndex)} total={l.sources.length} checked="11 Dec 2026" />);
+  render(<SourcesByStep groups={sourceRail(l, { kind: 'main' }, stepIndex)} />);
   return within(screen.getByRole('region', { name: 'Sources' }));
 }
 
 describe('SourcesByStep', () => {
-  test('header gives the count and the last checked date', () => {
+  test('header: the Sources title and one line, no count or date', () => {
     const r = renderRail();
-    expect(r.getByText(/2 AWS references\. .*Last checked 11 Dec 2026\./)).toBeInTheDocument();
+    expect(r.getByRole('heading', { level: 2, name: 'Sources' })).toBeInTheDocument();
+    expect(r.getByText('AWS references. Each step lists the pages it relies on.')).toBeInTheDocument();
+  });
+
+  test('each step block has the id jump links point to', () => {
+    renderRail();
+    expect(document.getElementById('sources-main-s2')).toHaveTextContent('Zone A fails');
+    expect(document.getElementById('sources-kill-app-k1')).toHaveTextContent('App 1 dies');
   });
 
   test('groups: the lesson steps, then each Break it scenario', () => {

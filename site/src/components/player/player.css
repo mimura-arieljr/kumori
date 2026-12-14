@@ -252,6 +252,15 @@
     --page-pad: 10px;
     gap: 10px;
   }
+  /* The footer ends the lesson page; leave room for the fixed Back and Next bar. */
+  body:has(.lesson-app) .site-foot {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  /* A 44px tap target. */
+  .step-panel .sources-jump a {
+    display: inline-block;
+    padding-block: 13px;
+  }
   .lesson-main {
     padding: 14px 12px 12px;
   }
