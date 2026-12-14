@@ -105,7 +105,7 @@ export function StepPanel(p: Props) {
               {refs.map((s) => (
                 <li key={s.id}>
                   <a href={s.url} {...external}>
-                    {s.title} <span aria-hidden="true">↗</span>
+                    {s.guide}: {s.title} <span aria-hidden="true">↗</span>
                   </a>
                 </li>
               ))}

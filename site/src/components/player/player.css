@@ -220,20 +220,6 @@
   opacity: 0.5;
 }
 
-/* Below the player: all sources. */
-.lesson-sources {
-  padding: 0 14px 48px;
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-.lesson-sources h2 {
-  font-size: 15px;
-  color: var(--ink);
-}
-.lesson-sources .checked {
-  font-size: 13px;
-}
-
 /* Tablet: no nav; cards stack at their natural height. */
 @media (max-width: 1179px) {
   .lesson-app {
@@ -264,7 +250,6 @@
 @media (max-width: 767px) {
   .lesson-app {
     --page-pad: 10px;
-    padding-bottom: 84px;
     gap: 10px;
   }
   .lesson-main {

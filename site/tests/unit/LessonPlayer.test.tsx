@@ -29,7 +29,7 @@ function breakIt(label: string) {
   fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(label) }));
 }
 
-const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} />);
+const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} checked="11 Dec 2026" />);
 const panel = () => within(screen.getByRole('region', { name: 'Step' }));
 const counter = (text: string) => expect(panel().getByText(text)).toBeInTheDocument();
 const next = () => fireEvent.click(panel().getByRole('button', { name: /^(Next|Lesson complete)/ }));
@@ -296,5 +296,15 @@ describe('LessonPlayer on a phone', () => {
     renderPlayer();
     expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
   });
-});
 
+  test('the Sources rail follows the current step, also inside a scenario', () => {
+    renderPlayer();
+    const rail = () => within(screen.getByRole('region', { name: 'Sources' }));
+    const current = () => rail().getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step');
+    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['Normal traffic']);
+    next();
+    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['Zone A fails']);
+    breakIt('Kill App 1');
+    expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['App 1 dies']);
+  });
+});
