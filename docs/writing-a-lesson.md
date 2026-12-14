@@ -5,7 +5,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 ## Shape
 
 - `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`).
-- `sources`: every AWS page the lesson relies on, as `{ id, title, url }`.
+- `sources`: every AWS page the lesson relies on, as `{ id, guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. Every source must appear in at least one step's `sourceRefs`.
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
 - `diagram` (coordinates are in a fixed 960 x 540 canvas):
@@ -21,7 +21,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `highlight`: edge ids drawn as the active path.
   - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
   - `numbers`: `{ label, value, kind, source? }`.
-  - `sourceRefs`: source ids for the claims in `body`.
+  - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
 - `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved.
 - `closing`: the "what would you change?" question shown on the last main step.
 

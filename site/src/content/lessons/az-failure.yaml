@@ -8,35 +8,53 @@ lastChecked: "2026-12-11"
 
 sources:
   - id: route53-elb
-    title: "Route 53 Developer Guide: Routing traffic to an ELB load balancer"
+    guide: "Route 53 Developer Guide"
+    title: "Routing traffic to an ELB load balancer"
     url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html
+    service: route53
   - id: rds-multiaz
-    title: "RDS User Guide: Multi-AZ DB instance deployments"
+    guide: "RDS User Guide"
+    title: "Multi-AZ DB instance deployments"
     url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html
-  - id: rds-failover
-    title: "RDS User Guide: Failing over a Multi-AZ DB instance"
-    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html
-  - id: rds-faq
-    title: "Amazon RDS FAQs: Multi-AZ failover"
-    url: https://aws.amazon.com/rds/faqs/
-  - id: alb-health
-    title: "ELB User Guide: Health checks for Application Load Balancer target groups"
-    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+    service: rds
   - id: alb-crosszone
-    title: "ELB User Guide: Cross-zone load balancing for target groups"
+    guide: "ELB User Guide"
+    title: "Cross-zone load balancing for target groups"
     url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html
-  - id: asg-elb-health
-    title: "EC2 Auto Scaling User Guide: Health checks for your Auto Scaling group"
-    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html
-  - id: asg-az
-    title: "EC2 Auto Scaling User Guide: Add an Availability Zone"
-    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-az-console.html
+    service: alb
+  - id: alb-health
+    guide: "ELB User Guide"
+    title: "Health checks for Application Load Balancer target groups"
+    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+    service: alb
   - id: static-stability
-    title: "Amazon Builders' Library: Static stability using Availability Zones"
+    guide: "Amazon Builders' Library"
+    title: "Static stability using Availability Zones"
     url: https://aws.amazon.com/builders-library/static-stability-using-availability-zones/
   - id: wa-static-stability
-    title: "Well-Architected Reliability Pillar: REL11-BP05 Use static stability"
+    guide: "Well-Architected Reliability Pillar"
+    title: "REL11-BP05 Use static stability"
     url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html
+  - id: rds-failover
+    guide: "RDS User Guide"
+    title: "Failing over a Multi-AZ DB instance"
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html
+    service: rds
+  - id: asg-az
+    guide: "EC2 Auto Scaling User Guide"
+    title: "Add an Availability Zone"
+    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-az-console.html
+    service: auto-scaling
+  - id: asg-elb-health
+    guide: "EC2 Auto Scaling User Guide"
+    title: "Health checks for your Auto Scaling group"
+    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html
+    service: auto-scaling
+  - id: rds-faq
+    guide: "Amazon RDS FAQs"
+    title: "Multi-AZ failover"
+    url: https://aws.amazon.com/rds/faqs/
+    service: rds
 
 metrics:
   - { id: up, label: Zones up, short: Zones }
