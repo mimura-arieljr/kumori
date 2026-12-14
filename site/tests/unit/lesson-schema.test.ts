@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LessonValidationError, parseLesson } from '../../src/lib/lesson-schema';
+import { KNOWN_ISSUES, knownIssueProblems } from '../../src/lib/diagram-lint';
 import { rawFixture } from '../helpers';
 
 function issuesFor(raw: unknown): string[] {
@@ -335,5 +336,23 @@ describe('content rules', () => {
     const raw = rawFixture();
     raw.lastChecked = utc(2);
     expect(issuesFor(raw).join('\n')).toContain('lastChecked is in the future');
+  });
+});
+
+describe('diagram lint in the lesson checks', () => {
+  test('a layout mistake fails the lesson', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[1].at = { ...raw.diagram.nodes[0].at, x: raw.diagram.nodes[0].at.x + 20 };
+    expect(issuesFor(raw).join('\n')).toMatch(/tiles overlap/);
+  });
+
+  test('a known issue that no longer happens must be removed from the list', () => {
+    expect(knownIssueProblems('az-failure', [])[0]).toMatch(/known diagram issue no longer happens, remove it from KNOWN_ISSUES/);
+  });
+
+  test('known issues are allowed, others still fail', () => {
+    const known = KNOWN_ISSUES['az-failure'];
+    expect(knownIssueProblems('az-failure', [...known])).toEqual([]);
+    expect(knownIssueProblems('az-failure', [...known, 'nodes "a" and "b": tiles overlap'])).toEqual(['nodes "a" and "b": tiles overlap']);
   });
 });

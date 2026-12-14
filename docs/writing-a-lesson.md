@@ -28,6 +28,18 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique within their kind.
 
+## Diagram layout checks
+
+The build also checks the diagram layout (`site/src/lib/diagram-lint.ts`). Each part's tile is a 60 x 60 square centred on its `at` point. The build fails when:
+
+- a tile or frame goes past the 960 x 540 canvas;
+- two tiles overlap;
+- a tile crosses a frame's border (touching it is fine);
+- two frames partly overlap (nesting is fine, and an Auto Scaling group may span zones);
+- a line passes under a tile that is not one of its two ends.
+
+Hidden nodes count, since they appear later. The error names the parts, so you know what to move. `KNOWN_ISSUES` in the same file lists issues accepted for now; the build fails if one of them stops happening, so the list only shrinks.
+
 ## Adding a service
 
 A diagram part needs an icon and a short description. To add one:

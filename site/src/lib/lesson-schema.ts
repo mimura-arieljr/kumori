@@ -1,3 +1,4 @@
+import { diagramIssues, knownIssueProblems } from './diagram-lint';
 import { z } from 'zod';
 import { ICON_NAMES } from '../assets/aws-icons';
 
@@ -275,6 +276,7 @@ function crossReferenceIssues(lesson: Lesson): string[] {
     if (!used.has(s.id)) issues.push(`source "${s.id}" is not in any step's sourceRefs`);
   }
   issues.push(...contentRuleIssues(lesson, new Date().toISOString().slice(0, 10)));
+  issues.push(...knownIssueProblems(lesson.slug, diagramIssues(lesson.diagram)));
   return issues;
 }
 
