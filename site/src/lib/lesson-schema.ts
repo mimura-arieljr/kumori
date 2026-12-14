@@ -4,6 +4,8 @@ import { ICON_NAMES } from '../assets/aws-icons';
 const EM_DASH = '\u2014';
 
 const id = z.string().min(1);
+// Step and scenario ids become page anchors, so keep them URL-safe.
+const anchorId = z.string().regex(/^[a-z0-9-]+$/, 'id must be lowercase letters, digits and hyphens');
 
 const numberSchema = z.object({
   label: z.string().min(1),
@@ -20,7 +22,7 @@ const tone = z.enum(['info', 'good', 'warn', 'bad']);
 const point = z.object({ x: z.number().min(0).max(960), y: z.number().min(0).max(540) });
 
 const stepSchema = z.object({
-  id,
+  id: anchorId,
   title: z.string().min(1),
   body: z.string().min(1),
   tag: z.object({ label: z.string().min(1), tone }).optional(),
@@ -34,7 +36,7 @@ const stepSchema = z.object({
   sourceRefs: z.array(id).default([]),
 });
 
-const scenarioSchema = z.object({ id, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
+const scenarioSchema = z.object({ id: anchorId, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
 
 const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
 

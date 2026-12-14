@@ -35,6 +35,15 @@ describe('parseLesson', () => {
     expect(text).toContain('unknown source "ghost"');
   });
 
+  test('step and scenario ids must be URL-safe (they become anchors)', () => {
+    const raw = rawFixture();
+    raw.steps[0].id = 'Step One';
+    raw.scenarios[0].id = 'kill#app';
+    const text = issuesFor(raw).join('\n');
+    expect(text).toContain('steps.0.id');
+    expect(text).toContain('scenarios.0.id');
+  });
+
   test('requires a guide on every source', () => {
     const raw = rawFixture();
     delete raw.sources[0].guide;

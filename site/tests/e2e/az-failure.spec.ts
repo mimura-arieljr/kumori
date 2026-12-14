@@ -122,6 +122,8 @@ test('the panel jump link scrolls to the current step in the Sources rail', asyn
   await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
   await expect(page).toHaveURL(/#sources-main-normal-traffic$/);
   await expect(page.locator('#sources-main-normal-traffic')).toBeInViewport();
+  const link = (await panel(page).getByRole('link', { name: /Sources for this step/ }).boundingBox())!;
+  expect(link.height).toBeGreaterThanOrEqual(44);
 });
 
 for (const path of ['/', LESSON]) {
@@ -134,6 +136,11 @@ for (const path of ['/', LESSON]) {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const last = (await foot.locator('p').last().boundingBox())!;
     const bars = page.locator('.step-panel .nav-btns');
-    if (await bars.count()) expect(last.y + last.height).toBeLessThanOrEqual((await bars.boundingBox())!.y);
+    if (path === LESSON) {
+      await expect(bars).toHaveCount(1);
+      expect(last.y + last.height).toBeLessThanOrEqual((await bars.boundingBox())!.y);
+    } else {
+      await expect(bars).toHaveCount(0);
+    }
   });
 }

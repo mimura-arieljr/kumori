@@ -307,4 +307,14 @@ describe('LessonPlayer on a phone', () => {
     breakIt('Kill App 1');
     expect(current().map((li) => li.querySelector('h4')?.firstChild?.textContent)).toEqual(['App 1 dies']);
   });
+
+  test("the panel's jump link points at the current step's rail block, also in a scenario", () => {
+    const raw = rawFixture();
+    raw.scenarios[0].steps[0].sourceRefs = ['src-a'];
+    render(<LessonPlayer lesson={parseLesson(raw)} services={services} course={course} />);
+    next();
+    expect(panel().getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-main-s2');
+    breakIt('Kill App 1');
+    expect(panel().getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-kill-app-k1');
+  });
 });
