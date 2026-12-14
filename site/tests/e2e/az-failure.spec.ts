@@ -118,17 +118,41 @@ test('Sources by step: every source listed, current step follows the player', as
   await expect(current).toContainText('Normal traffic');
 });
 
-test('Sources on desktop: two lanes, a sticky Break it panel that fits the screen', async ({ page }) => {
+test('Sources on desktop: two lanes, a sticky Break it panel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   await open(page, LESSON);
   const lesson = (await page.locator('.lane-lesson').boundingBox())!;
   const panel = page.locator('.lane-break');
-  const box = (await panel.boundingBox())!;
-  expect(box.x).toBeGreaterThan(lesson.x + lesson.width);
-  expect(box.height).toBeLessThanOrEqual(800 - 48);
+  expect((await panel.boundingBox())!.x).toBeGreaterThan(lesson.x + lesson.width);
   // Scroll 300px into the lesson lane: the panel stays pinned 24px from the top.
   await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.lane-lesson')!.getBoundingClientRect().top + 300));
   await expect.poll(async () => Math.round((await panel.boundingBox())!.y)).toBe(24);
+  // The wheel over the panel still scrolls the page.
+  const before = await page.evaluate(() => window.scrollY);
+  const box = (await panel.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 40);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
+test('on a short screen the panel fits the screen and scrolls itself', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await open(page, LESSON);
+  await page.evaluate(() => window.scrollTo(0, window.scrollY + document.querySelector('.lane-lesson')!.getBoundingClientRect().top + 300));
+  const m = await page.locator('.lane-break').evaluate((el) => ({ bottom: el.getBoundingClientRect().bottom, sh: el.scrollHeight, ch: el.clientHeight }));
+  expect(m.sh).toBeGreaterThan(m.ch);
+  expect(m.bottom).toBeLessThanOrEqual(520);
+});
+
+test('below 1100px the lanes stack and the panel scrolls with the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 520 });
+  await open(page, LESSON);
+  const lesson = (await page.locator('.lane-lesson').boundingBox())!;
+  const panel = page.locator('.lane-break');
+  expect((await panel.boundingBox())!.y).toBeGreaterThan(lesson.y + lesson.height);
+  const m = await panel.evaluate((el) => ({ pos: getComputedStyle(el).position, sh: el.scrollHeight, ch: el.clientHeight }));
+  expect(m.pos).toBe('static');
+  expect(m.sh).toBe(m.ch);
 });
 
 test('Sources accordion: keyboard toggles, one open, and it opens the scenario being played', async ({ page }) => {

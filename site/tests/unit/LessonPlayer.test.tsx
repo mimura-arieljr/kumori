@@ -325,6 +325,10 @@ describe('LessonPlayer on a phone', () => {
     expect(row()).toHaveAttribute('aria-expanded', 'false');
     breakIt('Kill App 1');
     expect(row()).toHaveAttribute('aria-expanded', 'true');
+    // Closed again, then the same scenario picked again: it opens.
+    fireEvent.click(row());
+    breakIt('Kill App 1');
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
   });
 
   test("the jump link reopens a closed scenario so its target exists", () => {

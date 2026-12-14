@@ -112,6 +112,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
 
   const step = currentStep(lesson, state);
   // Sources accordion: opens the scenario being played; otherwise the user's choice.
+  // The effect covers restored progress; picking a scenario sets it directly.
   const [openScenario, setOpenScenario] = useState<string | null>(lesson.scenarios[0]?.id ?? null);
   const rail = useMemo(() => sourceRail(lesson, state.track, state.stepIndex), [lesson, state.track, state.stepIndex]);
   const steps = stepsFor(lesson, state.track);
@@ -206,7 +207,10 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         <div className="toolbar-start">
           <BreakItMenu
             scenarios={lesson.scenarios.map((sc) => ({ id: sc.id, label: sc.label, startsWith: sc.steps[0].title }))}
-            onPick={(id) => dispatch({ type: 'enterScenario', id })}
+            onPick={(id) => {
+              setOpenScenario(id);
+              dispatch({ type: 'enterScenario', id });
+            }}
             onOpenChange={(o) => {
               menuOpen.current = o;
             }}

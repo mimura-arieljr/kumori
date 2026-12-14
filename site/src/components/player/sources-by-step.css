@@ -23,29 +23,22 @@
 }
 
 /* Two lanes: the lesson rail, and a sticky Break it accordion. */
-.lanes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+.lesson-sources .lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
   gap: 40px;
 }
-.lane-lesson {
-  flex: 1.45 1 560px;
-  min-width: 0;
-}
-.lane-lesson > h3 {
+.lesson-sources .lane-lesson > h3 {
   margin: 0 0 14px;
 }
-.lane-break {
-  flex: 1 1 380px;
-  min-width: 0;
+.lesson-sources .lane-break {
   box-sizing: border-box;
   /* Capped to the screen so its bottom stays reachable; scrolls itself when taller. */
   position: sticky;
   top: 24px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
-  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -54,23 +47,23 @@
   border-radius: var(--radius-lg);
   background: var(--surface-2);
 }
-.lane-head h3 {
+.lesson-sources .lane-head h3 {
   margin: 0 0 4px;
 }
-.lane-head .hint {
+.lesson-sources .lane-head .hint {
   margin: 0;
   font-size: var(--fs-secondary);
   color: var(--ink-soft);
 }
-.rail-tag {
+.lesson-sources .rail-tag {
   color: var(--bad);
 }
 
 /* Accordion rows */
-.scenario h4 {
+.lesson-sources .scenario h4 {
   margin: 0;
 }
-.scn-head {
+.lesson-sources .scn-head {
   width: 100%;
   min-height: 44px;
   display: flex;
@@ -85,44 +78,44 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
-.scn-head:hover {
+.lesson-sources .scn-head:hover {
   border-color: var(--ink-soft);
 }
-.scn-head[aria-expanded='true'] {
+.lesson-sources .scn-head[aria-expanded='true'] {
   border-color: var(--accent);
 }
-.scn-head:focus-visible {
+.lesson-sources .scn-head:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.scn-main {
+.lesson-sources .scn-main {
   flex: 1;
   min-width: 0;
   display: grid;
   gap: 6px;
 }
-.scn-name {
+.lesson-sources .scn-name {
   font-size: var(--fs-body);
   font-weight: 600;
 }
-.chips {
+.lesson-sources .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.chip {
+.lesson-sources .chip {
   padding: 1px 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
   font: 400 var(--fs-label) var(--font-num);
   color: var(--ink-soft);
 }
-.scn-count {
+.lesson-sources .scn-count {
   flex: none;
   font: 400 var(--fs-label) var(--font-num);
   color: var(--ink-soft);
 }
-.chev {
+.lesson-sources .chev {
   flex: none;
   fill: none;
   stroke: var(--ink-soft);
@@ -131,16 +124,16 @@
   stroke-linejoin: round;
   transition: transform 0.15s;
 }
-.scn-head[aria-expanded='true'] .chev {
+.lesson-sources .scn-head[aria-expanded='true'] .chev {
   transform: rotate(180deg);
 }
-.scenario [role='region'] {
+.lesson-sources .scenario [role='region'] {
   padding: 16px 0 6px;
 }
-.scenario [role='region'] .rail-step:last-child .rail-body {
+.lesson-sources .scenario [role='region'] .rail-step:last-child .rail-body {
   padding-bottom: 0;
 }
-.scenario [role='region'] .src-cards {
+.lesson-sources .scenario [role='region'] .src-cards {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -293,8 +286,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chev {
+  .lesson-sources .chev {
     transition: none;
+  }
+}
+
+/* Lanes stack: the panel scrolls with the page. */
+@media (max-width: 1099px) {
+  .lesson-sources .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-sources .lane-break {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -302,13 +307,10 @@
   .lesson-sources {
     padding: 24px 16px 32px;
   }
-  .lanes {
+  .lesson-sources .lanes {
     gap: 24px;
   }
-  .lane-break {
-    position: static;
-    max-height: none;
-    overflow: visible;
+  .lesson-sources .lane-break {
     padding: 16px;
   }
 

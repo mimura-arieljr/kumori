@@ -124,8 +124,7 @@ export function SourcesByStep({ groups, open, onOpenChange }: Props) {
                       <span className="scn-main">
                         <span className="scn-name">{g.label}</span>
                         {refs.length > 0 && (
-                          <span className="chips">
-                            <span className="sr-only">Sources </span>
+                          <span className="chips" aria-hidden="true">
                             {refs.map((r) => (
                               <span key={r} className="chip">
                                 {pad(r)}
