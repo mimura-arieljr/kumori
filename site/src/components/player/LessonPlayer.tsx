@@ -56,6 +56,8 @@ export function LessonPlayer({ lesson, services, course, checked }: Props) {
   const [tip, setTip] = useState<Pick<PartEvent, 'part' | 'anchor' | 'bounds'> | null>(null);
   const [selected, setSelected] = useState<PartRef | null>(null);
   const restored = useRef(false);
+  // Set once mount effects (restore, key listener) have run; tests wait for it.
+  const [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   // While the info dialog or the Break it menu is open, lesson keys do nothing.
   const dialogOpen = useRef(false);
@@ -67,6 +69,7 @@ export function LessonPlayer({ lesson, services, course, checked }: Props) {
     dispatch({ type: 'restore', state: restoreProgress(safeStorage(), lesson) });
     setAnimate(!prefersReducedMotion());
     restored.current = true;
+    setReady(true);
   }, [lesson]);
 
   useEffect(() => {
@@ -134,7 +137,7 @@ export function LessonPlayer({ lesson, services, course, checked }: Props) {
 
   return (
     <>
-    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`}>
+    <div ref={root} className={`lesson-app${scenarioId ? ' in-scenario' : ''}`} data-ready={ready || undefined}>
       <LessonNav
         course={course}
         slug={lesson.slug}
