@@ -220,7 +220,11 @@ describe('SourcesByStep scroll reveal', () => {
     renderRail();
     const rows = [...document.querySelectorAll<HTMLElement>('.lane-break .scenario')];
     expect(rows.length).toBeGreaterThan(1);
-    rows.forEach((r, i) => expect(r.style.getPropertyValue('--i')).toBe(String(Math.min(i, 6))));
+    // Its own name: --i would be inherited by the steps inside an open scenario.
+    rows.forEach((r, i) => {
+      expect(r.style.getPropertyValue('--row')).toBe(String(Math.min(i, 6)));
+      expect(r.style.getPropertyValue('--i')).toBe('');
+    });
   });
 
   test('revealAll reveals every step', () => {

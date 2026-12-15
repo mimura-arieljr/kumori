@@ -110,7 +110,7 @@ export function SourcesByStep({ groups, services, open, onOpenChange, revealAll 
               const panel = `sources-scn-${g.id}`;
               const refs = [...new Set(g.steps.flatMap((s) => s.sources.map((x) => x.ref)))].sort((a, b) => a - b);
               return (
-                <div key={g.id} className="scenario" style={{ '--i': Math.min(i, 6) } as CSSProperties}>
+                <div key={g.id} className="scenario" style={{ '--row': Math.min(i, 6) } as CSSProperties}>
                   <h4>
                     <button
                       type="button"
