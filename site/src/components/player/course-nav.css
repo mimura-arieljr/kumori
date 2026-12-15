@@ -34,7 +34,10 @@
   flex-direction: column;
 }
 .cn-head {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
   margin: 0;
   padding: 9px 0;
   border: 0;
@@ -47,6 +50,19 @@
 }
 .cn-section[data-open] .cn-head {
   color: var(--ink);
+}
+.cn-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 200ms ease;
+}
+/* The open course's icon lights up. */
+.cn-section[data-open] .cn-icon {
+  stroke: var(--accent);
 }
 @media (hover: hover) and (pointer: fine) {
   .cn-head:hover {

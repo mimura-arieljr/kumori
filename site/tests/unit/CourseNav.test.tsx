@@ -7,15 +7,16 @@ import { parseCourse } from '../../src/lib/course';
 const course = parseCourse(
   {
     sections: [
-      { title: 'Foundations', lessons: [{ slug: 'first', title: 'First lesson', blurb: 'One.' }] },
+      { title: 'Foundations', icon: 'layers', lessons: [{ slug: 'first', title: 'First lesson', blurb: 'One.' }] },
       {
         title: 'Reliability',
+        icon: 'shield',
         lessons: [
           { slug: 'az-failure', title: 'Surviving an Availability Zone failure', blurb: 'Two.' },
           { slug: 'more', title: 'More reliability', blurb: 'Three.' },
         ],
       },
-      { title: 'Performance and cost', lessons: [{ slug: 'caching', title: 'Caching lesson', blurb: 'Four.' }] },
+      { title: 'Performance and cost', icon: 'gauge', lessons: [{ slug: 'caching', title: 'Caching lesson', blurb: 'Four.' }] },
     ],
   },
   ['az-failure', 'caching'],
@@ -55,6 +56,14 @@ describe('CourseNav', () => {
     const body = (name: string) => document.getElementById(head(name).getAttribute('aria-controls')!)!;
     expect(body('Foundations')).toHaveAttribute('inert');
     expect(body('Reliability')).not.toHaveAttribute('inert');
+  });
+
+  test('each course name has its own icon, hidden from screen readers', () => {
+    draw();
+    const heads = [...document.querySelectorAll('.cn-head')];
+    expect(heads.map((h) => h.querySelector('svg.cn-icon')?.getAttribute('data-icon'))).toEqual(['layers', 'shield', 'gauge']);
+    for (const h of heads) expect(h.querySelector('svg.cn-icon')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Reliability' })).toBeInTheDocument();
   });
 
   test('a section head toggles its body', () => {

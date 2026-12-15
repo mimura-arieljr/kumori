@@ -44,6 +44,10 @@ The build also checks the diagram layout (`site/src/lib/diagram-lint.ts`). Each 
 
 Hidden nodes count, since they appear later. The error names the parts, so you know what to move. `KNOWN_ISSUES` in the same file lists issues accepted for now; the build fails if one of them stops happening, so the list only shrinks.
 
+## Adding a course
+
+A course is a section in `site/src/content/course.yaml`, with a `title`, an `icon` and its `lessons`. The icon shows beside the course name in the sidebar. It must be one of the names in `site/src/components/player/CourseIcon.tsx`; to add one, draw a simple 24 x 24 line icon there (paths only, no fill), not an AWS service icon.
+
 ## Adding a service
 
 A diagram part needs an icon and a short description. To add one:

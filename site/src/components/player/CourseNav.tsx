@@ -1,8 +1,9 @@
 // Adapted from React Bits BranchedMenu (see THIRD_PARTY_NOTICES.md).
 // - Lessons are real links; rows wrap, so branch lines use measured row centres.
-// - No icons and no numbers; the current lesson comes from the page.
+// - Course names get an icon; lessons get no icons or numbers. The current lesson comes from the page.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Course } from '../../lib/course';
+import { CourseIcon } from './CourseIcon';
 import './course-nav.css';
 
 const TRUNK = 14;
@@ -77,7 +78,8 @@ export function CourseNav({ course, slug }: Props) {
               aria-controls={bodyId}
               onClick={() => toggle(i)}
             >
-              {section.title}
+              <CourseIcon name={section.icon} />
+              <span>{section.title}</span>
             </button>
             <div className="cn-body" id={bodyId} inert={!isOpen}>
               <div className="cn-fold">

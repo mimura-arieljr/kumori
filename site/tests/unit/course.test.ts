@@ -6,8 +6,8 @@ const file = resolve(process.cwd(), 'src/content/course.yaml');
 
 const raw = () => ({
   sections: [
-    { title: 'One', lessons: [{ slug: 'a', title: 'A', blurb: 'About A.' }] },
-    { title: 'Two', lessons: [{ slug: 'b', title: 'B', blurb: 'About B.' }, { slug: 'c', title: 'C', blurb: 'About C.' }] },
+    { title: 'One', icon: 'layers', lessons: [{ slug: 'a', title: 'A', blurb: 'About A.' }] },
+    { title: 'Two', icon: 'shield', lessons: [{ slug: 'b', title: 'B', blurb: 'About B.' }, { slug: 'c', title: 'C', blurb: 'About C.' }] },
   ],
 });
 
@@ -24,6 +24,20 @@ describe('course', () => {
     expect(entries[0].title).toBe('A request through AWS');
     expect(entries[2].title).toBe('Caching to cut latency and cost');
     for (const e of entries) expect(e.blurb).toBeTruthy();
+  });
+
+  test('each real course has its own icon', async () => {
+    const course = await loadCourse(file, ['az-failure']);
+    expect(course.sections.map((s) => s.icon)).toEqual(['layers', 'shield', 'gauge']);
+  });
+
+  test('a missing or unknown course icon fails', () => {
+    const missing = raw() as any;
+    delete missing.sections[0].icon;
+    expect(() => parseCourse(missing, [])).toThrow('sections.0.icon');
+    const unknown = raw() as any;
+    unknown.sections[1].icon = 'rocket';
+    expect(() => parseCourse(unknown, [])).toThrow('sections.1.icon');
   });
 
   test('numbers run across sections', () => {
