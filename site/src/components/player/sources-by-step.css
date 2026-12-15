@@ -285,32 +285,88 @@
   color: var(--ink-soft);
 }
 
-/* Scroll reveal: only once the script is running (reveal-ready), so no-JS shows everything. */
-/* Only the reveal animates; hiding at start is instant, so nothing fades out on load. */
-.lesson-sources.reveal-ready .rail-step[data-revealed],
-.lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li {
-  transition:
-    opacity 400ms ease-out,
-    transform 400ms ease-out;
-}
-.lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li {
-  transition-delay: calc(var(--i, 0) * 60ms);
-}
-/* Screen only: a printed page shows every source. */
+/* Scroll reveal, "rail draws itself" (only once the script runs, so no-JS shows everything):
+   - the number pops in with a ring;
+   - the line grows down to the next step, glowing, then settles;
+   - the title and the cards slide in, cards one after another. */
 @media screen {
-  .lesson-sources.reveal-ready .rail-step:not([data-revealed]),
-  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .src-cards > li {
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .rail-node {
     opacity: 0;
-    transform: translateY(12px);
+    transform: scale(0.4);
+  }
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed])::before {
+    transform: scaleY(0);
+  }
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .rail-title {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .src-cards > li,
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .rail-empty {
+    opacity: 0;
+    transform: translateX(28px);
   }
 }
-/* After a jump everything shows at once, so the glide never lands on cards still fading in. */
-.lesson-sources.reveal-all .rail-step[data-revealed],
-.lesson-sources.reveal-all .rail-step[data-revealed] .src-cards > li {
+.rail-step::before {
+  transform-origin: top;
+}
+/* Cards waiting off to the right must not make the page scroll sideways (clip keeps the sticky lane working). */
+.lesson-sources {
+  overflow-x: clip;
+}
+/* Only steps that scroll into view animate; "now" steps just show. */
+.lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .rail-node {
+  transition:
+    transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 250ms ease-out;
+}
+/* Not after a jump: there the arrival pulse is the one ring. */
+.lesson-sources.reveal-ready:not(.reveal-all) .rail-step[data-revealed='scroll'] .rail-node {
+  animation: kumori-reveal-ring 900ms ease-out 250ms;
+}
+.lesson-sources.reveal-ready .rail-step[data-revealed='scroll']::before {
+  transition: transform 950ms cubic-bezier(0.65, 0, 0.35, 1) 350ms;
+  animation: kumori-reveal-line 1700ms ease-out;
+}
+.lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .rail-title {
+  transition:
+    opacity 550ms ease-out 150ms,
+    transform 550ms ease-out 150ms;
+}
+.lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .src-cards > li,
+.lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .rail-empty {
+  transition:
+    opacity 600ms ease-out,
+    transform 750ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transition-delay: calc(300ms + var(--i, 0) * 120ms);
+}
+@keyframes kumori-reveal-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+@keyframes kumori-reveal-line {
+  from,
+  60% {
+    background: var(--accent);
+  }
+}
+/* After a jump everything shows at once, so the glide never lands on parts still moving in. */
+.lesson-sources.reveal-all .rail-step[data-revealed] .rail-node,
+.lesson-sources.reveal-all .rail-step[data-revealed]::before,
+.lesson-sources.reveal-all .rail-step[data-revealed] .rail-title,
+.lesson-sources.reveal-all .rail-step[data-revealed] .src-cards > li,
+.lesson-sources.reveal-all .rail-step[data-revealed] .rail-empty {
   transition: none;
 }
+.lesson-sources.reveal-all .rail-step[data-revealed]::before {
+  animation: none;
+}
 /* The jump link's arrival: one ring pulse on the step's number. */
-.rail-step[data-arrived] .rail-node {
+.lesson-sources .rail-step[data-arrived] .rail-node {
   animation: kumori-arrive 600ms ease-out;
 }
 @keyframes kumori-arrive {
@@ -332,12 +388,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lesson-sources .chev,
-  .lesson-sources .rail-step,
-  .lesson-sources .src-cards > li {
+  .lesson-sources .chev {
     transition: none;
   }
-  .rail-step[data-arrived] .rail-node {
+  .lesson-sources .rail-step[data-arrived] .rail-node {
     animation: none;
   }
 }

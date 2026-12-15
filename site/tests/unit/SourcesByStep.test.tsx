@@ -192,7 +192,8 @@ describe('SourcesByStep scroll reveal', () => {
     renderRail();
     const first = steps()[0];
     FakeIO.trigger(first);
-    expect(first).toHaveAttribute('data-revealed');
+    // "scroll": this one animates in.
+    expect(first).toHaveAttribute('data-revealed', 'scroll');
     expect(FakeIO.all.some((io) => io.unobserve.mock.calls.some(([el]) => el === first))).toBe(true);
   });
 
@@ -201,7 +202,7 @@ describe('SourcesByStep scroll reveal', () => {
     const { rerender } = render(<Harness stepIndex={1} initial="kill-app" />);
     rerender(<Harness stepIndex={1} initial="kill-app" revealAll />);
     expect(steps().length).toBeGreaterThan(0);
-    for (const el of steps()) expect(el).toHaveAttribute('data-revealed');
+    for (const el of steps()) expect(el).toHaveAttribute('data-revealed', 'now');
   });
 
   test('a step already on screen at mount is shown at once', () => {
@@ -211,7 +212,8 @@ describe('SourcesByStep scroll reveal', () => {
       return this.id === 'sources-main-s1' ? ({ top: 100, bottom: 150, height: 50 } as DOMRect) : real.call(this);
     });
     renderRail();
-    expect(document.getElementById('sources-main-s1')).toHaveAttribute('data-revealed');
+    // "now": shown as is, with no animation.
+    expect(document.getElementById('sources-main-s1')).toHaveAttribute('data-revealed', 'now');
     expect(document.getElementById('sources-main-s2')).not.toHaveAttribute('data-revealed');
     vi.restoreAllMocks();
   });

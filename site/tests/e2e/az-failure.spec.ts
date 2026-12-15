@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { LESSON, expectStep, hydrated, next, open, panel, breakIt } from './helpers';
 
+// The parts of a Sources step that the scroll reveal animates.
+const PARTS = '.rail-node, .rail-title, .src-cards > li, .rail-empty';
+
 test('steps through the main story and shows the closing prompt', async ({ page }) => {
   await open(page, LESSON);
   for (let i = 0; i < 6; i++) await next(page);
@@ -234,15 +237,22 @@ for (const label of ['Kill one server', 'Fail the database', 'App keeps a stale 
   });
 }
 
-test('sources fade in when scrolled to', async ({ page }) => {
+test('the rail draws itself when scrolled to', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, LESSON);
-  const card = page.locator('.lane-lesson .src-card').first();
-  const opacity = () => card.evaluate((el) => getComputedStyle(el.closest('.rail-step')!).opacity);
   await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
-  expect(await opacity()).toBe('0');
-  await card.scrollIntoViewIfNeeded();
-  await expect.poll(opacity).toBe('1');
+  const step = page.locator('.lane-lesson .rail-step').first();
+  const look = () =>
+    step.evaluate((el) => ({
+      node: getComputedStyle(el.querySelector('.rail-node')!).opacity,
+      card: getComputedStyle(el.querySelector('.src-cards > li')!).opacity,
+      cardX: new DOMMatrix(getComputedStyle(el.querySelector('.src-cards > li')!).transform).m41,
+      line: new DOMMatrix(getComputedStyle(el, '::before').transform).d,
+    }));
+  // Before: the number is hidden, the line is not drawn, and cards wait off to the right.
+  expect(await look()).toEqual({ node: '0', card: '0', cardX: 28, line: 0 });
+  await step.scrollIntoViewIfNeeded();
+  await expect.poll(look, { timeout: 4000 }).toEqual({ node: '1', card: '1', cardX: 0, line: 1 });
 });
 
 test('reduced motion: sources are visible without scrolling', async ({ page }) => {
@@ -251,7 +261,8 @@ test('reduced motion: sources are visible without scrolling', async ({ page }) =
   await open(page, LESSON);
   const card = page.locator('.lane-lesson .src-card').first();
   await expect(page.locator('.lesson-sources')).not.toHaveClass(/reveal-ready/);
-  expect(await card.evaluate((el) => getComputedStyle(el.closest('.rail-step')!).opacity)).toBe('1');
+  const step = card.locator('xpath=ancestor::li[contains(@class, "rail-step")]');
+  expect(await step.locator(PARTS).evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === '1'))).toBe(true);
 });
 
 test('the jump glides and pulses the target', async ({ page }) => {
@@ -268,7 +279,7 @@ test('the jump glides and pulses the target', async ({ page }) => {
   const end = await page.evaluate(() => window.scrollY);
   expect(mid).toBeGreaterThan(start);
   expect(mid).toBeLessThan(end);
-  expect(await target.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  expect(await target.locator(PARTS).evaluateAll((els) => Math.min(...els.map((e) => Number(getComputedStyle(e).opacity))))).toBe(1);
   await expect(target).toBeFocused();
 });
 
@@ -301,7 +312,10 @@ test('sources already on screen at load do not blink', async ({ page }) => {
         const tick = () => {
           for (const el of document.querySelectorAll<HTMLElement>('.lane-lesson .rail-step')) {
             const r = el.getBoundingClientRect();
-            if (r.bottom > 0 && r.top < innerHeight) min = Math.min(min, Number(getComputedStyle(el).opacity));
+            if (r.bottom <= 0 || r.top >= innerHeight) continue;
+            for (const part of el.querySelectorAll('.rail-node, .rail-title, .src-cards > li')) min = Math.min(min, Number(getComputedStyle(part).opacity));
+            // A line that is already drawn must not redraw either.
+            min = Math.min(min, new DOMMatrix(getComputedStyle(el, '::before').transform).d);
           }
           if (performance.now() - t0 < 500) requestAnimationFrame(tick);
           else done(min);
@@ -318,7 +332,7 @@ test('printing shows every source', async ({ page }) => {
   await open(page, LESSON);
   await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
   await page.emulateMedia({ media: 'print' });
-  const hidden = await page.locator('.rail-step, .src-cards > li').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1').length);
+  const hidden = await page.locator(PARTS).evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1' || getComputedStyle(e).transform !== 'none').length);
   expect(hidden).toBe(0);
 });
 
@@ -336,6 +350,6 @@ test('after a jump into a reopened scenario, its cards are fully shown on arriva
   await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
   const target = page.locator('.lane-break li[aria-current="step"]');
   await expect(target).toHaveAttribute('data-arrived', '');
-  const lowest = await target.evaluate((el) => Math.min(...[el, ...el.querySelectorAll('.src-cards > li')].map((e) => Number(getComputedStyle(e).opacity))));
+  const lowest = await target.locator(PARTS).evaluateAll((els) => Math.min(...els.map((e) => Number(getComputedStyle(e).opacity))));
   expect(lowest).toBe(1);
 });
