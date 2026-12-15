@@ -314,6 +314,10 @@
 .lesson-sources {
   overflow-x: clip;
 }
+/* The sticky lane scrolls itself, so the section's clip doesn't reach inside it. */
+.lesson-sources .lane-break {
+  overflow-x: hidden;
+}
 /* Only steps that scroll into view animate; "now" steps just show. */
 .lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .rail-node {
   transition:
@@ -390,6 +394,16 @@
 @media (prefers-reduced-motion: reduce) {
   .lesson-sources .chev {
     transition: none;
+  }
+  /* Also for someone who turns this on with the page already open. */
+  .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-node,
+  .lesson-sources.reveal-ready .rail-step[data-revealed]::before,
+  .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-title,
+  .lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li,
+  .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-empty {
+    /* !important: the reveal ring's selector is more specific. */
+    transition: none !important;
+    animation: none !important;
   }
   .lesson-sources .rail-step[data-arrived] .rail-node {
     animation: none;

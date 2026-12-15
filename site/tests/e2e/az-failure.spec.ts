@@ -353,3 +353,37 @@ test('after a jump into a reopened scenario, its cards are fully shown on arriva
   const lowest = await target.locator(PARTS).evaluateAll((els) => Math.min(...els.map((e) => Number(getComputedStyle(e).opacity))));
   expect(lowest).toBe(1);
 });
+
+test('the Break it lane never scrolls sideways while cards slide in', async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 720 });
+    await open(page, LESSON);
+    const lane = page.locator('.lane-break');
+    for (const row of await lane.locator('.scn-head').all()) {
+      if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+      // A sideways swipe over the lane must not move it.
+      const box = (await lane.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + 60);
+      await page.mouse.wheel(200, 0);
+      await page.waitForTimeout(100);
+      expect(await lane.evaluate((el) => el.scrollLeft), `${width}px`).toBe(0);
+    }
+  }
+});
+
+test('turning on reduced motion with the page open stops the reveal motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const step = page.locator('.lane-lesson .rail-step').nth(1);
+  await step.scrollIntoViewIfNeeded();
+  await expect(step).toHaveAttribute('data-revealed', 'scroll');
+  const moving = await step.evaluate((el) =>
+    [el.querySelector('.rail-node')!, el.querySelector('.src-cards > li')!].some((p) => {
+      const cs = getComputedStyle(p);
+      return cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0) || cs.animationName !== 'none';
+    }),
+  );
+  expect(moving).toBe(false);
+});
