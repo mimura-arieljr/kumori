@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Services } from '../../src/lib/services';
 import { SourcesByStep } from '../../src/components/player/SourcesByStep';
 import { parseLesson } from '../../src/lib/lesson-schema';
@@ -36,9 +37,11 @@ beforeAll(async () => {
   services = await loadServices(resolve(process.cwd(), 'src/content/services.yaml'));
 });
 
-function Harness({ stepIndex, initial }: { stepIndex: number; initial: string | null }) {
+function Harness({ stepIndex, initial, revealAll }: { stepIndex: number; initial: string | null; revealAll?: boolean }) {
   const [open, setOpen] = useState<string | null>(initial);
-  return <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} services={services} open={open} onOpenChange={setOpen} />;
+  return (
+    <SourcesByStep groups={sourceRail(lesson(), { kind: 'main' }, stepIndex)} services={services} open={open} onOpenChange={setOpen} revealAll={revealAll} />
+  );
 }
 
 function renderRail(stepIndex = 1, initial: string | null = 'kill-app') {
@@ -139,3 +142,107 @@ describe('SourcesByStep', () => {
     expect(current[0]).toHaveTextContent('Zone A fails');
   });
 });
+
+// Records observers so a test can say "this element reached the screen".
+class FakeIO {
+  static all: FakeIO[] = [];
+  observed = new Set<Element>();
+  unobserve = vi.fn((el: Element) => this.observed.delete(el));
+  constructor(private cb: (entries: { target: Element; isIntersecting: boolean }[]) => void) {
+    FakeIO.all.push(this);
+  }
+  observe(el: Element) {
+    this.observed.add(el);
+  }
+  disconnect() {
+    this.observed.clear();
+  }
+  static trigger(el: Element) {
+    for (const io of FakeIO.all) if (io.observed.has(el)) io.cb([{ target: el, isIntersecting: true }]);
+  }
+}
+
+describe('SourcesByStep scroll reveal', () => {
+  const section = () => document.querySelector('.lesson-sources')!;
+  const steps = () => [...document.querySelectorAll('.rail-step')];
+  const withIO = () => {
+    FakeIO.all = [];
+    vi.stubGlobal('IntersectionObserver', FakeIO);
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  test('server render shows every card (no reveal-ready)', () => {
+    withIO();
+    const html = renderToString(<Harness stepIndex={1} initial="kill-app" />);
+    expect(html).not.toContain('reveal-ready');
+  });
+
+  test('with motion allowed, the section is reveal-ready and steps start unrevealed', () => {
+    withIO();
+    renderRail();
+    expect(section()).toHaveClass('reveal-ready');
+    expect(document.querySelectorAll('.rail-step[data-revealed]')).toHaveLength(0);
+  });
+
+  test('a step reveals when it reaches the screen, once', () => {
+    withIO();
+    renderRail();
+    const first = steps()[0];
+    FakeIO.trigger(first);
+    expect(first).toHaveAttribute('data-revealed');
+    expect(FakeIO.all.some((io) => io.unobserve.mock.calls.some(([el]) => el === first))).toBe(true);
+  });
+
+  test('revealAll reveals every step', () => {
+    withIO();
+    const { rerender } = render(<Harness stepIndex={1} initial="kill-app" />);
+    rerender(<Harness stepIndex={1} initial="kill-app" revealAll />);
+    expect(steps().length).toBeGreaterThan(0);
+    for (const el of steps()) expect(el).toHaveAttribute('data-revealed');
+  });
+
+  test('a #sources- deep link reveals every step at mount', () => {
+    withIO();
+    window.history.replaceState(null, '', '#sources-main-s2');
+    renderRail();
+    for (const el of steps()) expect(el).toHaveAttribute('data-revealed');
+  });
+
+  test('reduced motion or no IntersectionObserver: nothing is hidden', () => {
+    withIO();
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+    const first = render(<Harness stepIndex={1} initial="kill-app" />);
+    expect(section()).not.toHaveClass('reveal-ready');
+    first.unmount();
+    vi.unstubAllGlobals();
+    vi.stubGlobal('IntersectionObserver', undefined);
+    render(<Harness stepIndex={1} initial="kill-app" />);
+    expect(section()).not.toHaveClass('reveal-ready');
+  });
+
+  test('steps of a newly opened scenario are observed too', async () => {
+    withIO();
+    renderRail(1, null);
+    fireEvent.click(toggle(/Fail the database/));
+    await new Promise((r) => setTimeout(r, 0));
+    const d1 = document.getElementById('sources-fail-db-d1')!;
+    FakeIO.trigger(d1);
+    expect(d1).toHaveAttribute('data-revealed');
+  });
+
+  test('cards carry their stagger index, capped at 6', () => {
+    renderRail();
+    const cards = document.querySelectorAll<HTMLLIElement>('#sources-kill-app-k1 .src-cards > li');
+    expect(cards).toHaveLength(3);
+    expect(cards[1].style.getPropertyValue('--i')).toBe('1');
+  });
+
+  test('each step can take focus from script, not from Tab', () => {
+    renderRail();
+    for (const el of steps()) expect(el).toHaveAttribute('tabindex', '-1');
+  });
+});
+

@@ -285,8 +285,36 @@
   color: var(--ink-soft);
 }
 
+/* Scroll reveal: only once the script is running (reveal-ready), so no-JS shows everything. */
+/* Only the reveal animates; hiding at start is instant, so nothing fades out on load. */
+.lesson-sources.reveal-ready .rail-step[data-revealed],
+.lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li {
+  transition:
+    opacity 400ms ease-out,
+    transform 400ms ease-out;
+}
+.lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li {
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.lesson-sources.reveal-ready .rail-step:not([data-revealed]),
+.lesson-sources.reveal-ready .rail-step:not([data-revealed]) .src-cards > li {
+  opacity: 0;
+  transform: translateY(12px);
+}
+/* Steps take focus from the jump link; show the ring for keyboard focus only. */
+.rail-step:focus {
+  outline: none;
+}
+.rail-step:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lesson-sources .chev {
+  .lesson-sources .chev,
+  .lesson-sources .rail-step,
+  .lesson-sources .src-cards > li {
     transition: none;
   }
 }

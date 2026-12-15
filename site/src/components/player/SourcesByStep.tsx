@@ -1,6 +1,8 @@
+import { useRef, type CSSProperties } from 'react';
 import type { RailGroup, RailStep } from '../../lib/source-rail';
 import type { Services } from '../../lib/services';
 import './sources-by-step.css';
+import { useReveal } from './use-reveal';
 
 interface Props {
   groups: RailGroup[];
@@ -9,6 +11,8 @@ interface Props {
   // The Break it scenario shown open; null = all closed.
   open: string | null;
   onOpenChange(id: string | null): void;
+  // Show every step now, without waiting for it to scroll into view.
+  revealAll?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,7 +30,7 @@ function Rail({ steps, heading: H, services }: { steps: RailStep[]; heading: 'h4
   return (
     <ol className="rail">
       {steps.map((s) => (
-        <li key={s.key} id={s.anchor} className="rail-step" aria-current={s.active ? 'step' : undefined}>
+        <li key={s.key} id={s.anchor} className="rail-step" tabIndex={-1} aria-current={s.active ? 'step' : undefined}>
           <span className="rail-node" aria-hidden="true">
             {s.n}
           </span>
@@ -39,8 +43,8 @@ function Rail({ steps, heading: H, services }: { steps: RailStep[]; heading: 'h4
             </H>
             {s.sources.length > 0 ? (
               <ul className="src-cards">
-                {s.sources.map(({ source, ref }) => (
-                  <li key={source.id}>
+                {s.sources.map(({ source, ref }, i) => (
+                  <li key={source.id} style={{ '--i': Math.min(i, 6) } as CSSProperties}>
                     <a
                       href={source.url}
                       target="_blank"
@@ -72,12 +76,14 @@ function Rail({ steps, heading: H, services }: { steps: RailStep[]; heading: 'h4
   );
 }
 
-export function SourcesByStep({ groups, services, open, onOpenChange }: Props) {
+export function SourcesByStep({ groups, services, open, onOpenChange, revealAll = false }: Props) {
+  const root = useRef<HTMLElement>(null);
+  const ready = useReveal(root, revealAll);
   const lesson = groups.find((g) => g.label === null);
   const scenarios = groups.filter((g) => g.label !== null);
 
   return (
-    <section className="lesson-sources" aria-labelledby="sources-h">
+    <section ref={root} className={`lesson-sources${ready ? ' reveal-ready' : ''}`} aria-labelledby="sources-h">
       <header>
         <h2 id="sources-h">Sources</h2>
         <p className="sub">AWS references. Each step lists the pages it relies on.</p>

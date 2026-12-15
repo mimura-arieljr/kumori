@@ -233,3 +233,23 @@ for (const label of ['Kill one server', 'Fail the database', 'App keeps a stale 
     }
   });
 }
+
+test('sources fade in when scrolled to', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  const card = page.locator('.lane-lesson .src-card').first();
+  const opacity = () => card.evaluate((el) => getComputedStyle(el.closest('.rail-step')!).opacity);
+  await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
+  expect(await opacity()).toBe('0');
+  await card.scrollIntoViewIfNeeded();
+  await expect.poll(opacity).toBe('1');
+});
+
+test('reduced motion: sources are visible without scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  const card = page.locator('.lane-lesson .src-card').first();
+  await expect(page.locator('.lesson-sources')).not.toHaveClass(/reveal-ready/);
+  expect(await card.evaluate((el) => getComputedStyle(el.closest('.rail-step')!).opacity)).toBe('1');
+});
