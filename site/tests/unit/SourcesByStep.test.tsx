@@ -204,6 +204,26 @@ describe('SourcesByStep scroll reveal', () => {
     for (const el of steps()) expect(el).toHaveAttribute('data-revealed');
   });
 
+  test('a step already on screen at mount is shown at once', () => {
+    withIO();
+    const real = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.id === 'sources-main-s1' ? ({ top: 100, bottom: 150, height: 50 } as DOMRect) : real.call(this);
+    });
+    renderRail();
+    expect(document.getElementById('sources-main-s1')).toHaveAttribute('data-revealed');
+    expect(document.getElementById('sources-main-s2')).not.toHaveAttribute('data-revealed');
+    vi.restoreAllMocks();
+  });
+
+  test('revealAll marks the section so nothing animates on arrival', () => {
+    withIO();
+    const { rerender } = render(<Harness stepIndex={1} initial="kill-app" />);
+    expect(section()).not.toHaveClass('reveal-all');
+    rerender(<Harness stepIndex={1} initial="kill-app" revealAll />);
+    expect(section()).toHaveClass('reveal-all');
+  });
+
   test('a #sources- deep link reveals every step at mount', () => {
     withIO();
     window.history.replaceState(null, '', '#sources-main-s2');

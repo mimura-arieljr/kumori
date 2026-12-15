@@ -35,6 +35,11 @@ export function useReveal(root: RefObject<HTMLElement | null>, revealAll: boolea
         else io.observe(s);
       }
     };
+    // Steps already on screen (or above it) at mount stay shown, so they don't blink after a reload.
+    for (const s of el.querySelectorAll(STEP)) {
+      const r = s.getBoundingClientRect();
+      if (r.height > 0 && r.top < window.innerHeight * 0.9) reveal(s);
+    }
     scan();
     const mo = new MutationObserver(scan);
     mo.observe(el, { childList: true, subtree: true });

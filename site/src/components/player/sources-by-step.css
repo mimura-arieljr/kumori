@@ -296,10 +296,18 @@
 .lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li {
   transition-delay: calc(var(--i, 0) * 60ms);
 }
-.lesson-sources.reveal-ready .rail-step:not([data-revealed]),
-.lesson-sources.reveal-ready .rail-step:not([data-revealed]) .src-cards > li {
-  opacity: 0;
-  transform: translateY(12px);
+/* Screen only: a printed page shows every source. */
+@media screen {
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]),
+  .lesson-sources.reveal-ready .rail-step:not([data-revealed]) .src-cards > li {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* After a jump everything shows at once, so the glide never lands on cards still fading in. */
+.lesson-sources.reveal-all .rail-step[data-revealed],
+.lesson-sources.reveal-all .rail-step[data-revealed] .src-cards > li {
+  transition: none;
 }
 /* The jump link's arrival: one ring pulse on the step's number. */
 .rail-step[data-arrived] .rail-node {

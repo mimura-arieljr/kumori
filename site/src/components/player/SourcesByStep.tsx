@@ -83,7 +83,7 @@ export function SourcesByStep({ groups, services, open, onOpenChange, revealAll 
   const scenarios = groups.filter((g) => g.label !== null);
 
   return (
-    <section ref={root} className={`lesson-sources${ready ? ' reveal-ready' : ''}`} aria-labelledby="sources-h">
+    <section ref={root} className={`lesson-sources${ready ? ' reveal-ready' : ''}${revealAll ? ' reveal-all' : ''}`} aria-labelledby="sources-h">
       <header>
         <h2 id="sources-h">Sources</h2>
         <p className="sub">AWS references. Each step lists the pages it relies on.</p>

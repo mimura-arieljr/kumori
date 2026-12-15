@@ -284,3 +284,58 @@ test('reduced motion: the jump is instant', async ({ page }) => {
   await expect(page.locator('#sources-main-normal-traffic')).toBeInViewport();
   await expect(page.locator('#sources-main-normal-traffic')).not.toHaveAttribute('data-arrived');
 });
+
+test('sources already on screen at load do not blink', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await page.locator('.lane-lesson .rail-step').first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  await page.reload();
+  await hydrated(page);
+  // Sample right after the reveal switches on: a step on screen must stay fully shown.
+  const lowest = await page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        let min = 1;
+        const t0 = performance.now();
+        const tick = () => {
+          for (const el of document.querySelectorAll<HTMLElement>('.lane-lesson .rail-step')) {
+            const r = el.getBoundingClientRect();
+            if (r.bottom > 0 && r.top < innerHeight) min = Math.min(min, Number(getComputedStyle(el).opacity));
+          }
+          if (performance.now() - t0 < 500) requestAnimationFrame(tick);
+          else done(min);
+        };
+        tick();
+      }),
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect(lowest).toBe(1);
+});
+
+test('printing shows every source', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
+  await page.emulateMedia({ media: 'print' });
+  const hidden = await page.locator('.rail-step, .src-cards > li').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1').length);
+  expect(hidden).toBe(0);
+});
+
+test('after a jump into a reopened scenario, its cards are fully shown on arrival', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await page.keyboard.press('ArrowRight');
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  await expect(page.locator('#sources-main-normal-traffic')).toHaveAttribute('data-arrived', '');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await breakIt(page, 'Fail the database');
+  const row = page.locator('.lane-break').getByRole('button', { name: /Fail the database/ });
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  const target = page.locator('.lane-break li[aria-current="step"]');
+  await expect(target).toHaveAttribute('data-arrived', '');
+  const lowest = await target.evaluate((el) => Math.min(...[el, ...el.querySelectorAll('.src-cards > li')].map((e) => Number(getComputedStyle(e).opacity))));
+  expect(lowest).toBe(1);
+});
