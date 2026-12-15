@@ -78,4 +78,58 @@ describe('A request through AWS', () => {
     expect(l.metrics.find((m) => m.id === 'elapsed')).toMatchObject({ label: 'Time so far (illustrative)', short: 'Time' });
     for (const s of l.steps) for (const n of s.numbers) if (/time|ms\b/i.test(`${n.label} ${n.value}`)) expect(n.kind, n.label).toBe('illustrative');
   });
+
+  describe('Break it scenarios', () => {
+    const scenario = async (id: string) => (await lesson()).scenarios.find((x) => x.id === id)!;
+    const fixOf = async (id: string) => {
+      const steps = (await scenario(id)).steps;
+      const last = steps[steps.length - 1];
+      expect(last.title.startsWith('Fix it: '), last.title).toBe(true);
+      return last.fix!;
+    };
+
+    test('are the three agreed scenarios, in order', async () => {
+      expect((await lesson()).scenarios.map((x) => x.id)).toEqual(['db-rule-removed', 'bad-release', 'db-public']);
+    });
+
+    test('each has 2 to 3 steps before its Fix it step', async () => {
+      for (const x of (await lesson()).scenarios) {
+        expect(x.steps.length, x.id).toBeGreaterThanOrEqual(3);
+        expect(x.steps.length, x.id).toBeLessThanOrEqual(4);
+      }
+    });
+
+    test('fix rows cite the agreed practices', async () => {
+      expect(await fixOf('db-rule-removed')).toMatchObject({ detect: { source: 'wa-monitor' }, recover: { source: 'wa-rel08-bp05' }, prevent: { source: 'wa-sec05-bp02' } });
+      expect(await fixOf('bad-release')).toMatchObject({ detect: { source: 'wa-monitor' }, recover: { source: 'wa-ops04-bp02' }, prevent: { source: 'wa-ops04-bp01' } });
+      const c = await fixOf('db-public');
+      expect(c.prevent.source).toBe('wa-sec05-bp01');
+      expect(c.detect.source).toMatch(/^wa-/);
+      expect(c.recover.source).toMatch(/^wa-/);
+    });
+
+    test('a bad release cites health checks and troubleshooting, and users do not get a 503', async () => {
+      const steps = (await scenario('bad-release')).steps;
+      const refs = steps.flatMap((x) => x.sourceRefs);
+      expect(refs).toEqual(expect.arrayContaining(['alb-health', 'elb-troubleshooting']));
+      for (const x of steps) {
+        const text = [x.body, x.keyIdea, ...x.changes.map((c) => c.text), ...Object.values(x.badges).map((b) => b.text)].join(' ');
+        if (text.includes('503')) expect(text, x.id).toMatch(/not (a )?503/);
+      }
+    });
+
+    test('"Anyone on the internet" shows only when the database is public', async () => {
+      const l = await lesson();
+      for (const x of l.scenarios) {
+        const shown = x.steps.filter((st) => !hiddenIn(l, st.state, 'internet'));
+        if (x.id === 'db-public') expect(shown.length).toBeGreaterThan(0);
+        else expect(shown.map((st) => st.id), x.id).toEqual([]);
+      }
+    });
+
+    test('the public database scenario cites the RDS VPC page and the AWS Config rule', async () => {
+      const refs = (await scenario('db-public')).steps.flatMap((x) => x.sourceRefs);
+      expect(refs).toEqual(expect.arrayContaining(['rds-vpc-working', 'config-rds-public']));
+    });
+  });
 });

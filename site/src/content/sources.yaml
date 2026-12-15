@@ -143,3 +143,36 @@ wa-sec05-bp01:
   guide: Well-Architected Security Pillar
   title: SEC05-BP01 Create network layers
   url: https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html
+wa-sec05-bp02:
+  guide: Well-Architected Security Pillar
+  title: SEC05-BP02 Control traffic flow within your network layers
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp02.html
+wa-rel08-bp05:
+  guide: Well-Architected Reliability Pillar
+  title: REL08-BP05 Deploy changes with automation
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html
+wa-ops04-bp01:
+  guide: Well-Architected Operational Excellence Pillar
+  title: OPS04-BP01 Employ and test safe deployment strategies
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/ops04-bp01.html
+wa-ops04-bp02:
+  guide: Well-Architected Operational Excellence Pillar
+  title: OPS04-BP02 Automate testing and rollback
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/ops04-bp02.html
+wa-fnd05-bp03:
+  guide: Well-Architected Framework foundations
+  title: FND05-BP03 Configure audit logging of cloud operations
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/fnd05-bp03.html
+wa-fnd05-bp06:
+  guide: Well-Architected Framework foundations
+  title: FND05-BP06 Remediate non-compliant resources
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/fnd05-bp06.html
+elb-troubleshooting:
+  guide: ELB User Guide
+  title: Troubleshoot your Application Load Balancers
+  service: alb
+  url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html
+config-rds-public:
+  guide: AWS Config Developer Guide
+  title: rds-instance-public-access-check
+  url: https://docs.aws.amazon.com/config/latest/developerguide/rds-instance-public-access-check.html

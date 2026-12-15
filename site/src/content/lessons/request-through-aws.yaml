@@ -33,7 +33,7 @@ diagram:
     - { id: app1, label: App 1, icon: ec2, at: { x: 400, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
     - { id: app2, label: App 2, icon: ec2, at: { x: 640, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
     - { id: db, label: Database, icon: rds, at: { x: 520, y: 445 }, role: Stores the app's data. Accepts connections only from the app servers. }
-    - { id: internet, label: Anyone on the internet, icon: users, at: { x: 150, y: 445 }, defaultState: hidden, role: Anyone who finds the database's address. }
+    - { id: internet, label: Anyone on the internet, icon: users, at: { x: 150, y: 350 }, defaultState: hidden, role: Anyone who finds the database's address. }
   edges:
     - { id: users-dns, from: users, to: dns }
     - { id: users-alb, from: users, to: alb }
@@ -168,6 +168,207 @@ steps:
     numbers:
       - { label: Whole trip, value: about 60 ms, kind: illustrative }
     sourceRefs: [wa-sec05-bp01, vpc-sg-rules]
+
+scenarios:
+  - id: db-rule-removed
+    label: Remove the database rule
+    steps:
+      - id: rule-deleted
+        title: The database rule is deleted
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A security group only allows. Delete the one rule and nothing gets in."
+        changes:
+          - { text: The database's only inbound rule is deleted, tone: bad }
+          - { text: New connections from the servers are dropped, tone: bad }
+        badges: { db: { text: no inbound rule, tone: bad } }
+        metrics:
+          hop: { value: Database, tone: bad }
+          elapsed: { value: "about 45 ms" }
+        body: >-
+          Cleaning up rules that look unused, someone deletes the inbound rule on the database's
+          security group. Security groups have allow rules only, and a change applies to everything
+          that uses the group, so the database now lets nothing in. Connections the servers
+          already had open are tracked and keep working for a while; every new one is dropped.
+        state: { db: down }
+        highlight: [users-alb, alb-app1, app1-db]
+        sourceRefs: [vpc-sg-rules, sg-tracking]
+      - id: pages-fail
+        title: Pages fail, servers look fine
+        tag: { label: Impact, tone: bad }
+        keyIdea: "Healthy servers can still serve broken pages."
+        changes:
+          - { text: Every page that needs data fails, tone: bad }
+          - { text: Servers still pass their health checks, tone: warn }
+        badges: { users: { text: page fails, tone: bad }, app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good } }
+        metrics:
+          hop: { value: Page fails, tone: bad }
+          elapsed: { value: "waits, then fails", tone: bad }
+        body: >-
+          Every page that needs data now fails. The servers themselves are fine, so if their
+          health check page doesn't touch the database, they keep passing it and the load
+          balancer keeps them in service. Its count of unhealthy servers stays at zero. The only
+          sign is in the error counts: the responses the app sends back.
+        state: { db: down }
+        highlight: [users-alb, alb-app1, alb-app2]
+        sourceRefs: [alb-health, elb-metrics]
+      - id: rule-fix
+        title: "Fix it: alarm on errors, redeploy, keep flows in code"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Watch what users get, not only whether servers are up, and keep network rules in code."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          Nothing crashed, which is why this one is easy to miss. These three habits come from
+          the Well-Architected Reliability and Security Pillars.
+        fix:
+          detect:
+            text: Alarm on the error counts the load balancer reports, not only on unhealthy servers. Here every server stayed healthy while pages failed.
+            source: wa-monitor
+          recover:
+            text: Put the rule back by deploying the infrastructure code again, not by hand, so the fix is the reviewed and tested version.
+            source: wa-rel08-bp05
+          prevent:
+            text: Allow only the flows each part needs, here the database port from the app servers' security group, and keep those rules in code so a deletion gets reviewed.
+            source: wa-sec05-bp02
+        highlight: [users-alb, alb-app1, alb-app2, app1-db, app2-db]
+        sourceRefs: [elb-metrics, wa-monitor, wa-rel08-bp05, wa-sec05-bp02, vpc-sg-rules]
+
+  - id: bad-release
+    label: Ship a bad release
+    steps:
+      - id: release-out
+        title: A bad release reaches every server
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A release that goes everywhere at once can fail everywhere at once."
+        changes:
+          - { text: The new version goes to both servers at once, tone: warn }
+          - { text: Both fail their health checks, tone: bad }
+        badges: { app1: { text: failed 2 checks, tone: bad }, app2: { text: failed 2 checks, tone: bad } }
+        metrics:
+          hop: { value: App servers, tone: bad }
+          elapsed: { value: "about 30 ms" }
+        body: >-
+          A new version of the app goes out to every server at once, and it has a bug: the
+          health check page now fails. After enough failed checks in a row, the load balancer
+          marks each server unhealthy. Soon no server is healthy.
+        state: { app1: down, app2: down }
+        highlight: [alb-app1, alb-app2]
+        numbers:
+          - { label: Failures before unhealthy (default), value: 2 in a row, kind: docs, source: alb-health }
+        sourceRefs: [alb-health]
+      - id: fail-open
+        title: The load balancer fails open
+        tag: { label: Impact, tone: bad }
+        keyIdea: "With no healthy server left, the load balancer tries them all anyway."
+        changes:
+          - { text: Requests still go to every server, tone: warn }
+          - { text: "Users get 502 or 504 errors, not 503", tone: bad }
+        badges: { users: { text: 502 or 504, tone: bad } }
+        metrics:
+          hop: { value: App servers, tone: bad }
+          elapsed: { value: "up to 10 s, then error", tone: bad }
+        body: >-
+          When every server in the group is unhealthy, the load balancer fails open: it sends
+          requests to all of them, healthy or not. Here none can answer.
+          A server that resets the connection gives users a 502. One that can't be reached within
+          the 10 second connection timeout gives a 504. Users do not get a 503 here: that is for
+          a group with no registered servers at all.
+        state: { app1: down, app2: down }
+        highlight: [users-alb, alb-app1, alb-app2]
+        numbers:
+          - { label: Connection timeout to a server, value: 10 s, kind: docs, source: elb-troubleshooting }
+        sourceRefs: [alb-health, elb-troubleshooting]
+      - id: release-fix
+        title: "Fix it: alarm, roll back, release in steps"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Ship to a few servers first, and let the pipeline undo a bad release."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          One release took every server down together. These three habits come from the
+          Well-Architected Reliability and Operational Excellence Pillars.
+        fix:
+          detect:
+            text: Alarm on the load balancer's count of unhealthy servers (its Minimum) and on its error counts, so a release that breaks servers pages someone at once.
+            source: wa-monitor
+          recover:
+            text: Roll back automatically to the last good version when health checks or error alarms fail during a release, without waiting for a person.
+            source: wa-ops04-bp02
+          prevent:
+            text: Release to a few servers first, check their health, then the rest, so a bad version reaches only some users before it's caught.
+            source: wa-ops04-bp01
+        highlight: [users-alb, alb-app1, alb-app2]
+        sourceRefs: [elb-metrics, wa-monitor, wa-ops04-bp02, wa-ops04-bp01]
+
+  - id: db-public
+    label: Make the database public
+    steps:
+      - id: made-public
+        title: Three changes to let a tool in
+        tag: { label: Break it, tone: bad }
+        keyIdea: "No single switch did it. Three changes together put the database on the internet."
+        changes:
+          - { text: Public access turned on, tone: bad }
+          - { text: Subnets with a route to the internet, tone: bad }
+          - { text: "Database port open to anyone", tone: bad }
+        badges: { db: { text: Public, tone: bad } }
+        state: { internet: normal }
+        metrics:
+          hop: { value: Database, tone: bad }
+          elapsed: { value: "about 60 ms" }
+        body: >-
+          A reporting tool outside AWS needs to read the database, so someone opens a path. They
+          turn on the database's Public access setting, which gives it a public address. They
+          move its subnet group to subnets with a route to the internet gateway. And they add a
+          rule that allows the database port from any address. RDS needs all three for the
+          database to be reachable from the internet, and now it is.
+        highlight: [internet-db]
+        sourceRefs: [rds-vpc-working, vpc-igw, vpc-sg-rules]
+      - id: nothing-breaks
+        title: Nothing breaks
+        tag: { label: Impact, tone: warn }
+        keyIdea: "Some failures make no noise. A configuration check has to find them."
+        changes:
+          - { text: The site works as before }
+          - { text: Every error alarm stays quiet, tone: warn }
+          - { text: Anyone can reach the database port, tone: bad }
+        badges: { db: { text: reachable from internet, tone: bad }, users: { text: page loaded, tone: good } }
+        state: { internet: normal }
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms" }
+        body: >-
+          Requests flow as before and every page loads, so error alarms have nothing to report.
+          But the layers from the recap are gone: anyone on the internet can now reach the
+          database's port and try to sign in. AWS Config has a managed rule for exactly this,
+          rds-instance-public-access-check, which marks any database with Public access on as
+          non-compliant whenever its configuration changes.
+        highlight: [users-alb, alb-app1, app1-db, internet-db]
+        sourceRefs: [rds-vpc-scenarios, config-rds-public]
+      - id: public-fix
+        title: "Fix it: check settings, close it, keep layers"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Check configuration, not only errors, and keep the database in its own private layer."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          No error showed this, so the fixes watch settings instead. These habits come from the
+          Well-Architected Framework foundations and its Security Pillar.
+        fix:
+          detect:
+            text: Keep audit logs of every change to your resources, with alarms on risky ones such as a database's Public access turned on. The log also says who changed it, and when.
+            source: wa-fnd05-bp03
+          recover:
+            text: Turn Public access off and remove the open rule. The AWS Config rule rds-instance-public-access-check flags such a database, and a tested remediation can close it automatically.
+            source: wa-fnd05-bp06
+          prevent:
+            text: Keep data stores in their own network layer, in private subnets with no route to the internet, so one changed setting can't expose them.
+            source: wa-sec05-bp01
+        highlight: [users-alb, alb-app1, app1-db]
+        sourceRefs: [wa-fnd05-bp03, config-rds-public, wa-fnd05-bp06, rds-vpc-working, wa-sec05-bp01]
 
 closing: >-
   Your team wants a reporting tool in the office to read from the database. What would you add so
