@@ -61,7 +61,7 @@ const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.in
 
 const frameSchema = z.object({
   id,
-  kind: z.enum(['region', 'zone', 'group']),
+  kind: z.enum(['region', 'zone', 'group', 'vpc', 'public-subnet', 'private-subnet']),
   label: z.string().min(1),
   rect: z.object({
     x: z.number().min(0).max(960),

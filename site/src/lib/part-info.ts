@@ -74,8 +74,7 @@ export function partInfo(lesson: Lesson, services: Services, step: Step, part: P
   }
   const frame = lesson.diagram.frames.find((f) => f.id === part.id);
   if (!frame) throw new Error(`unknown frame "${part.id}"`);
-  const key: ServiceKey | undefined =
-    frame.kind === 'region' ? 'region' : frame.kind === 'zone' ? 'availability-zone' : frame.icon;
+  const key: ServiceKey | undefined = frame.kind === 'zone' ? 'availability-zone' : frame.kind === 'group' ? frame.icon : frame.kind;
   const svc = key ? services[key] : undefined;
   return {
     icon: frame.icon ? iconSrc[frame.icon] : undefined,

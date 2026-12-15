@@ -312,6 +312,18 @@ describe('content rules', () => {
     expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix detect must cite a Well-Architected best practice page');
   });
 
+  test('frames can be a VPC and its public and private subnets', () => {
+    const raw = rawFixture();
+    raw.diagram.frames.push(
+      { id: 'vpc', kind: 'vpc', label: 'VPC', rect: { x: 2, y: 2, w: 950, h: 530 } },
+      { id: 'pub', kind: 'public-subnet', label: 'Public', rect: { x: 900, y: 10, w: 40, h: 40 } },
+      { id: 'priv', kind: 'private-subnet', label: 'Private', rect: { x: 900, y: 60, w: 40, h: 40 } },
+    );
+    expect(parseLesson(raw, fixtureSources()).diagram.frames.slice(-3).map((f) => f.kind)).toEqual(['vpc', 'public-subnet', 'private-subnet']);
+    raw.diagram.frames[raw.diagram.frames.length - 1].kind = 'subnet';
+    expect(() => parseLesson(raw, fixtureSources())).toThrow();
+  });
+
   test('a fix row may cite a practice from any part of the framework', () => {
     const base = 'https://docs.aws.amazon.com/wellarchitected/latest/framework/';
     for (const id of ['rel11-bp01', 'sec05-bp02', 'ops04-bp01', 'perf02-bp03', 'cost07-bp01', 'sus02-bp01', 'fnd05-bp01']) {
