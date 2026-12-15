@@ -88,7 +88,8 @@ const lessonSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, 'slug must be lowercase letters, digits and hyphens'),
   title: z.string().min(1),
   intro: z.string().min(1),
-  pillar: z.string().min(1),
+  // Course lessons name their pillar; parts of a system leave it out.
+  pillar: z.string().min(1).optional(),
   lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
   metrics: z.array(z.object({ id, label: z.string().min(1), short: z.string().min(1).optional() })).default([]),
   cover: id.optional(),

@@ -1,4 +1,4 @@
-# The course outline: sections in order, each with its lessons in order.
+# The course outline: sections in order, each with its lessons (or, for Real-world systems, its systems and their parts) in order.
 # icon: the course's sidebar icon, one of the names in site/src/components/player/CourseIcon.tsx.
 # A lesson with a matching file in lessons/ is ready; the others show as "Coming soon".
 sections:
@@ -20,3 +20,25 @@ sections:
       - slug: caching
         title: Caching to cut latency and cost
         blurb: See where a cache helps, where it hurts, and what it saves.
+  - title: Real-world systems
+    icon: blocks
+    systems:
+      - slug: ticket-selling
+        title: Ticket selling
+        blurb: A million fans, 50,000 seats, one minute. Design it, scale it, break it, run it.
+        parts:
+          - slug: ticket-selling-1-requirements
+            title: Requirements and estimates
+            blurb: What must it do, and how big is the rush?
+          - slug: ticket-selling-2-v1-design
+            title: v1 design
+            blurb: The simplest system that sells a seat once.
+          - slug: ticket-selling-3-scale-it
+            title: Scale it
+            blurb: Survive the first minute of the sale.
+          - slug: ticket-selling-4-break-it
+            title: Break it and fix it
+            blurb: Double sales, double charges, a lost zone.
+          - slug: ticket-selling-5-run-it
+            title: Run it
+            blurb: Cost, alarms and a runbook for sale day.

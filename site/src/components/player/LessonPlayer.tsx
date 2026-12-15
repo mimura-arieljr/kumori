@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Course } from '../../lib/course';
-import { positionOf } from '../../lib/course';
+import { locate } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
 import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
@@ -126,7 +126,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   }, [scenarioId]);
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
   const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
-  const { n, total: lessonCount } = positionOf(course, lesson.slug);
+  const where = locate(course, lesson.slug);
+  const { n, total: lessonCount } = where.kind === 'lesson' ? where : { n: 0, total: 0 };
   const stepLabel = scenarioLabel ? `${scenarioLabel}, step ${state.stepIndex + 1}` : `step ${state.stepIndex + 1}`;
 
   const onPart = (e: PartEvent) => {
@@ -280,7 +281,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         }}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
-        pillar={lesson.pillar}
+        pillar={lesson.pillar ?? ''}
         canBack={state.stepIndex > 0}
         canNext={state.stepIndex < total - 1}
         onBack={() => dispatch({ type: 'back' })}

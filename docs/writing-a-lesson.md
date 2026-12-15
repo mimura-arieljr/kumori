@@ -4,7 +4,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 ## Shape
 
-- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
+- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar; required for a course lesson, left out for a part of a real-world system), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
 - Sources are not listed in the lesson. Every AWS page any lesson relies on lives once in `site/src/content/sources.yaml`, as `<id>: { guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. A lesson cites ids in `sourceRefs`, `numbers[].source` and `fix` rows; its source list (and the numbers shown under the lesson) is built from first use, main track first, then each scenario. Reuse an existing id when another lesson already cites the same page.
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
@@ -46,7 +46,9 @@ Hidden nodes count, since they appear later. The error names the parts, so you k
 
 ## Adding a course
 
-A course is a section in `site/src/content/course.yaml`, with a `title`, an `icon` and its `lessons`. The icon shows beside the course name in the sidebar. It must be one of the names in `site/src/components/player/CourseIcon.tsx`; to add one, draw a simple 24 x 24 line icon there (paths only, no fill), not an AWS service icon.
+A course is a section in `site/src/content/course.yaml`, with a `title`, an `icon` and either its `lessons` or its `systems`.
+
+The Real-world systems course holds `systems`: `{ slug, title, blurb, parts }`, where `parts` is a list of `{ slug, title, blurb }` in order. Each part is an ordinary lesson file without a `pillar`; its page shows the system and "Part N of M" instead. A part without a file shows as "soon". Lessons and systems share one numbering on the home page; parts are numbered within their system. The icon shows beside the course name in the sidebar. It must be one of the names in `site/src/components/player/CourseIcon.tsx`; to add one, draw a simple 24 x 24 line icon there (paths only, no fill), not an AWS service icon.
 
 ## Adding a service
 

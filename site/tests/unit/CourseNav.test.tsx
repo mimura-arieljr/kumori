@@ -19,7 +19,7 @@ const course = parseCourse(
       { title: 'Performance and cost', icon: 'gauge', lessons: [{ slug: 'caching', title: 'Caching lesson', blurb: 'Four.' }] },
     ],
   },
-  ['az-failure', 'caching'],
+  [{ slug: 'az-failure', pillar: 'Reliability' }, { slug: 'caching', pillar: 'Reliability' }],
 );
 
 const draw = () => render(<CourseNav course={course} slug="az-failure" />);

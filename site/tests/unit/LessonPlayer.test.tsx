@@ -17,7 +17,7 @@ const course = parseCourse(
       { title: 'Later', icon: 'gauge', lessons: [{ slug: 'third', title: 'Third lesson', blurb: 'Three.' }] },
     ],
   },
-  ['valid-lesson'],
+  [{ slug: 'valid-lesson', pillar: 'Reliability' }],
 );
 const services = Object.fromEntries(
   SERVICE_KEYS.map((k) => [k, { name: `${k} service`, kind: 'Kind', what: 'What it is. More.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12' }]),

@@ -11,7 +11,7 @@ import { progressKey } from '../../src/lib/progress';
 
 const read = (p: string) => parse(readFileSync(resolve(process.cwd(), p), 'utf8'));
 const az = parseLesson(read('src/content/lessons/az-failure.yaml'), read('src/content/sources.yaml'));
-const course = parseCourse(read('src/content/course.yaml'), ['az-failure']);
+const course = parseCourse(read('src/content/course.yaml'), [{ slug: 'az-failure', pillar: 'Reliability' }]);
 const saveStep4 = () =>
   localStorage.setItem(progressKey('az-failure'), JSON.stringify({ v: 1, track: 'main', stepId: 'zone-a-down', savedAt: 1 }));
 
