@@ -8,7 +8,7 @@ test('home shows the course sections and links the ready lesson', async ({ page 
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Start: Surviving an Availability Zone failure' })).toBeVisible();
-  await page.locator('a.stop').click();
+  await page.locator('a.stop[href="/lessons/az-failure/"]').click();
   await expect(page).toHaveURL(LESSON);
 });
 

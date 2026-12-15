@@ -439,3 +439,22 @@ describe('LessonPlayer on a part of a system', () => {
     expect(panel().queryByRole('link', { name: /Next: Part 2/ })).toBeNull();
   });
 });
+
+describe('LessonPlayer legend', () => {
+  const legendText = (container: HTMLElement) => container.querySelector('.toolbar .legend')!.textContent;
+
+  test('lists the line kinds the diagram uses', () => {
+    const { container } = renderPlayer();
+    expect(legendText(container)).toBe('RequestsDatabase copyIdle path');
+  });
+
+  test('is empty when the diagram has no lines', () => {
+    const raw = rawFixture();
+    raw.diagram.edges = [];
+    raw.steps.forEach((s: { highlight?: string[] }) => delete s.highlight);
+    raw.scenarios.forEach((sc: { steps: { highlight?: string[] }[] }) => sc.steps.forEach((s) => delete s.highlight));
+    const bare = parseLesson(raw, fixtureSources());
+    const { container } = render(<LessonPlayer lesson={bare} services={services} course={course} />);
+    expect(legendText(container)).toBe('');
+  });
+});

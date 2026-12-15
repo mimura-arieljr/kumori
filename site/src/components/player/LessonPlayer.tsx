@@ -126,6 +126,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   }, [scenarioId]);
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
   const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
+  const hasFlow = lesson.diagram.edges.some((e) => e.style === 'flow');
+  const hasSync = lesson.diagram.edges.some((e) => e.style === 'sync');
   const where = locate(course, lesson.slug);
   const crumb =
     where.kind === 'lesson'
@@ -225,19 +227,26 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             }}
           />
         </div>
+        {/* Only the line kinds this diagram draws; the box stays so the toolbar keeps its layout. */}
         <div className="legend" aria-hidden="true">
-          <span>
-            <i />
-            Requests
-          </span>
-          <span>
-            <i className="sync" />
-            Database copy
-          </span>
-          <span>
-            <i className="idle" />
-            Idle path
-          </span>
+          {hasFlow && (
+            <span>
+              <i />
+              Requests
+            </span>
+          )}
+          {hasSync && (
+            <span>
+              <i className="sync" />
+              Database copy
+            </span>
+          )}
+          {hasFlow && (
+            <span>
+              <i className="idle" />
+              Idle path
+            </span>
+          )}
         </div>
         <div className="toolbar-end">
           <IconButton label="Replay" shortcut="R" onClick={() => dispatch({ type: 'replay' })}>

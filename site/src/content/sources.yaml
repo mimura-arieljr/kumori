@@ -82,3 +82,11 @@ wa-retries:
   guide: Well-Architected Reliability Pillar
   title: REL05-BP03 Control and limit retry calls
   url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp03.html
+wa-idempotent:
+  guide: Well-Architected Reliability Pillar
+  title: REL04-BP04 Make mutating operations idempotent
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel04-bp04.html
+wa-load-test:
+  guide: Well-Architected Reliability Pillar
+  title: REL07-BP04 Load test your workload
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp04.html

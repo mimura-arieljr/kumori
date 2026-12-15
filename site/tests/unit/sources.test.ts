@@ -69,6 +69,6 @@ describe('loadSources', () => {
 
   test('the real sources.yaml loads', async () => {
     const sources = await loadSources(resolve(process.cwd(), 'src/content/sources.yaml'));
-    expect(Object.keys(sources)).toHaveLength(18);
+    expect(Object.keys(sources)).toHaveLength(20);
   });
 });
