@@ -4,9 +4,9 @@ import type { ComponentProps } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { StepPanel } from '../../src/components/player/StepPanel';
 import { parseLesson, type Step } from '../../src/lib/lesson-schema';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 const [s1, s2] = lesson.steps;
 const k1 = lesson.scenarios[0].steps[0];
 

@@ -8,13 +8,14 @@ import { parseLesson } from '../../src/lib/lesson-schema';
 import { sourceRail } from '../../src/lib/source-rail';
 import { loadServices } from '../../src/lib/services';
 import { resolve } from 'node:path';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
 // Fixture: s1 has no sources, s2 cites src-a; kill-app (k1) cites src-b, src-a, src-wa; fail-db (d1) cites src-b, src-wa.
 // Sources are listed in order of first use: src-a 01, src-b 02, src-wa 03.
 function lesson() {
   const raw = rawFixture();
-  raw.sources.splice(1, 0, { id: 'src-b', guide: "Amazon Builders' Library", title: 'Source B', url: 'https://aws.amazon.com/b' });
+  const sources = fixtureSources();
+  sources['src-b'] = { guide: "Amazon Builders' Library", title: 'Source B', url: 'https://aws.amazon.com/b' };
   raw.scenarios[0].steps[0].sourceRefs = ['src-b', 'src-a', 'src-wa'];
   raw.scenarios.push({
     id: 'fail-db',
@@ -29,7 +30,7 @@ function lesson() {
       },
     ],
   });
-  return parseLesson(raw);
+  return parseLesson(raw, sources);
 }
 
 let services: Services;

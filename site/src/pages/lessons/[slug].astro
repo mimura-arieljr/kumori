@@ -9,12 +9,12 @@ import { loadLessons } from '../../lib/load-lessons';
 import { loadServices } from '../../lib/services';
 
 export async function getStaticPaths() {
-  const lessons = await loadLessons(resolve('src/content/lessons'));
+  const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
   return lessons.map((lesson) => ({ params: { slug: lesson.slug }, props: { lesson } }));
 }
 
 const { lesson } = Astro.props as { lesson: Lesson };
-const lessons = await loadLessons(resolve('src/content/lessons'));
+const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
 const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
 const services = await loadServices(resolve('src/content/services.yaml'));
 ---

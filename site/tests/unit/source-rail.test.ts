@@ -3,16 +3,17 @@ import { describe, expect, test } from 'vitest';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { loadLessons } from '../../src/lib/load-lessons';
 import { sourceRail } from '../../src/lib/source-rail';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
 function twoSourceLesson() {
   const raw = rawFixture();
   // Listed by first use: src-b 1, src-a 2, src-wa 3.
-  raw.sources.unshift({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
+  const sources = fixtureSources();
+  sources['src-b'] = { guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' };
   raw.steps[0].sourceRefs = ['src-b'];
   raw.steps[1].sourceRefs = ['src-b', 'src-a'];
   raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa'];
-  return parseLesson(raw);
+  return parseLesson(raw, sources);
 }
 
 describe('sourceRail', () => {
@@ -49,7 +50,7 @@ describe('sourceRail', () => {
   });
 
   test('az-failure: every source shows somewhere in the rail', async () => {
-    const lesson = (await loadLessons(resolve(process.cwd(), 'src/content/lessons'))).find((l) => l.slug === 'az-failure')!;
+    const lesson = (await loadLessons(resolve(process.cwd(), 'src/content/lessons'), resolve(process.cwd(), 'src/content/sources.yaml'))).find((l) => l.slug === 'az-failure')!;
     const shown = new Set(
       sourceRail(lesson, { kind: 'main' }, 0).flatMap((g) => g.steps.flatMap((s) => s.sources.map((x) => x.source.id))),
     );

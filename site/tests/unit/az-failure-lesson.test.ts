@@ -5,7 +5,7 @@ import { loadLessons } from '../../src/lib/load-lessons';
 const lessonsDir = resolve(process.cwd(), 'src/content/lessons');
 
 async function azFailure() {
-  const lesson = (await loadLessons(lessonsDir)).find((l) => l.slug === 'az-failure');
+  const lesson = (await loadLessons(lessonsDir, resolve(process.cwd(), 'src/content/sources.yaml'))).find((l) => l.slug === 'az-failure');
   if (!lesson) throw new Error('az-failure lesson missing');
   return lesson;
 }

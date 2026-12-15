@@ -5,10 +5,10 @@ import { parseCourse } from '../../src/lib/course';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { progressKey } from '../../src/lib/progress';
 import { SERVICE_KEYS, type Services } from '../../src/lib/services';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
 // Fixture: main steps s1, s2; scenario kill-app with k1.
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 const course = parseCourse(
   {
     sections: [
@@ -311,7 +311,7 @@ describe('LessonPlayer on a phone', () => {
   test("the panel's jump link points at the current step's rail block, also in a scenario", () => {
     const raw = rawFixture();
     raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa'];
-    render(<LessonPlayer lesson={parseLesson(raw)} services={services} course={course} />);
+    render(<LessonPlayer lesson={parseLesson(raw, fixtureSources())} services={services} course={course} />);
     next();
     expect(panel().getByRole('link', { name: /Sources for this step/ })).toHaveAttribute('href', '#sources-main-s2');
     breakIt('Kill App 1');
@@ -334,7 +334,7 @@ describe('LessonPlayer on a phone', () => {
   test("the jump link reopens a closed scenario so its target exists", () => {
     const raw = rawFixture();
     raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa'];
-    render(<LessonPlayer lesson={parseLesson(raw)} services={services} course={course} />);
+    render(<LessonPlayer lesson={parseLesson(raw, fixtureSources())} services={services} course={course} />);
     breakIt('Kill App 1');
     fireEvent.click(screen.getByRole('button', { name: /Kill App 1.*1 step/ }));
     expect(document.getElementById('sources-kill-app-k1')).toBeNull();

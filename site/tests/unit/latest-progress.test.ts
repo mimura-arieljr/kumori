@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { latestProgress, progressKey } from '../../src/lib/progress';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const a = parseLesson(rawFixture());
+const a = parseLesson(rawFixture(), fixtureSources());
 const bRaw = rawFixture();
 bRaw.slug = 'other';
 bRaw.title = 'Other lesson';
-const b = parseLesson(bRaw);
+const b = parseLesson(bRaw, fixtureSources());
 
 const put = (slug: string, record: unknown) => localStorage.setItem(progressKey(slug), JSON.stringify(record));
 

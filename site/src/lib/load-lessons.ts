@@ -2,14 +2,16 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parse } from 'yaml';
 import { parseLesson, type Lesson } from './lesson-schema';
+import { loadSources } from './sources';
 
-export async function loadLessons(dir: string): Promise<Lesson[]> {
+export async function loadLessons(dir: string, sourcesFile: string): Promise<Lesson[]> {
+  const sources = await loadSources(sourcesFile);
   const files = (await readdir(dir)).filter((f) => f.endsWith('.yaml')).sort();
   const lessons: Lesson[] = [];
   for (const file of files) {
     let lesson: Lesson;
     try {
-      lesson = parseLesson(parse(await readFile(join(dir, file), 'utf8')));
+      lesson = parseLesson(parse(await readFile(join(dir, file), 'utf8')), sources);
     } catch (e) {
       throw new Error(`${file}: ${(e as Error).message}`);
     }

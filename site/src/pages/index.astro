@@ -9,7 +9,7 @@ import { loadCourse } from '../lib/course';
 import { loadLessons } from '../lib/load-lessons';
 import '../styles/home.css';
 
-const lessons = await loadLessons(resolve('src/content/lessons'));
+const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
 const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
 const first = course.sections.flatMap((s) => s.entries).find((e) => e.ready)!;
 const sub =

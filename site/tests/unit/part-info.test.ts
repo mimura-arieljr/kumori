@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { parseLesson, type Step } from '../../src/lib/lesson-schema';
 import { partInfo, rightNow } from '../../src/lib/part-info';
 import type { Services } from '../../src/lib/services';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 const base = lesson.steps[0];
 const step = (extra: Partial<Step>): Step => ({ ...base, state: {}, badges: {}, ...extra });
 const app1 = { kind: 'node' as const, id: 'app1' };

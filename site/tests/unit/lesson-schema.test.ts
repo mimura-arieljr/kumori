@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { LessonValidationError, parseLesson } from '../../src/lib/lesson-schema';
 import { KNOWN_ISSUES, knownIssueProblems } from '../../src/lib/diagram-lint';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-function issuesFor(raw: unknown): string[] {
+function issuesFor(raw: unknown, sources = fixtureSources()): string[] {
   try {
-    parseLesson(raw);
+    parseLesson(raw, sources);
   } catch (e) {
     if (e instanceof LessonValidationError) return e.issues;
     throw e;
@@ -15,7 +15,7 @@ function issuesFor(raw: unknown): string[] {
 
 describe('parseLesson', () => {
   test('accepts the valid fixture', () => {
-    const lesson = parseLesson(rawFixture());
+    const lesson = parseLesson(rawFixture(), fixtureSources());
     expect(lesson.slug).toBe('valid-lesson');
     expect(lesson.steps[0].state).toEqual({});
     expect(lesson.steps[0].sourceRefs).toEqual([]);
@@ -45,29 +45,29 @@ describe('parseLesson', () => {
     expect(text).toContain('scenarios.0.id');
   });
 
-  test('requires a guide on every source', () => {
+  test('derives sources in first-use order, main track then scenarios', () => {
     const raw = rawFixture();
-    delete raw.sources[0].guide;
-    expect(issuesFor(raw).join('\n')).toContain('sources.0.guide');
+    const sources = fixtureSources();
+    sources['src-b'] = { guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' };
+    raw.scenarios[0].steps[0].sourceRefs.push('src-b');
+    const lesson = parseLesson(raw, sources);
+    expect(lesson.sources.map((s) => s.id)).toEqual(['src-a', 'src-wa', 'src-b']);
+    expect(lesson.sources[2]).toEqual({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
   });
 
-  test('rejects a source service that is not an icon name', () => {
+  test('lists a scenario-only source after the main track', () => {
     const raw = rawFixture();
-    raw.sources[0].service = 'lambda';
-    expect(issuesFor(raw).join('\n')).toContain('sources.0.service');
+    const sources = fixtureSources();
+    sources['src-z'] = { guide: 'Guide Z', title: 'Scenario only', url: 'https://docs.aws.amazon.com/z' };
+    raw.scenarios[0].steps[0].sourceRefs = ['src-z', ...raw.scenarios[0].steps[0].sourceRefs];
+    // src-a is cited on the main track, so it stays first.
+    expect(parseLesson(raw, sources).sources.map((s) => s.id)).toEqual(['src-a', 'src-z', 'src-wa']);
   });
 
-  test('rejects a source that no step lists in sourceRefs', () => {
+  test('rejects a leftover sources list', () => {
     const raw = rawFixture();
-    raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Unused', url: 'https://docs.aws.amazon.com/z' });
-    expect(issuesFor(raw).join('\n')).toContain('source "src-z" is not in any step\'s sourceRefs');
-  });
-
-  test("counts a scenario step's sourceRefs as a use", () => {
-    const raw = rawFixture();
-    raw.sources.push({ id: 'src-z', guide: 'Guide Z', title: 'Scenario only', url: 'https://docs.aws.amazon.com/z' });
-    raw.scenarios[0].steps[0].sourceRefs = ['src-a', 'src-wa', 'src-z'];
-    expect(() => parseLesson(raw)).not.toThrow();
+    raw.sources = [];
+    expect(issuesFor(raw).join('\n')).toContain('sources: move these to src/content/sources.yaml and cite them by id');
   });
 
   test('rejects a source listed twice in one step', () => {
@@ -79,7 +79,6 @@ describe('parseLesson', () => {
   test("rejects a number whose source is not in its step's sourceRefs", () => {
     const raw = rawFixture();
     raw.steps[1].sourceRefs = [];
-    raw.steps[0].sourceRefs = ['src-a'];
     expect(issuesFor(raw).join('\n')).toContain('main step "s2": number "Failover" cites "src-a" but sourceRefs does not');
   });
 
@@ -96,7 +95,7 @@ describe('parseLesson', () => {
   });
 
   test('accepts a state key that names a frame', () => {
-    const lesson = parseLesson(rawFixture());
+    const lesson = parseLesson(rawFixture(), fixtureSources());
     expect(lesson.steps[1].state['zone-a']).toBe('down');
   });
 
@@ -147,7 +146,7 @@ test('rejects an unknown icon name', () => {
 
 describe('schema v2', () => {
   test('fills defaults for the new step fields and edge style', () => {
-    const lesson = parseLesson(rawFixture());
+    const lesson = parseLesson(rawFixture(), fixtureSources());
     expect(lesson.steps[0].changes).toEqual([]);
     expect(lesson.steps[0].badges).toEqual({});
     expect(lesson.diagram.edges[0].style).toBe('flow');
@@ -196,7 +195,6 @@ describe('schema v2', () => {
     ['edge', (r: any) => r.diagram.edges.push({ ...r.diagram.edges[0] }), 'users-lb'],
     ['frame', (r: any) => r.diagram.frames.push({ ...r.diagram.frames[1] }), 'zone-a'],
     ['scenario', (r: any) => r.scenarios.push(structuredClone(r.scenarios[0])), 'kill-app'],
-    ['source', (r: any) => r.sources.push({ ...r.sources[0] }), 'src-a'],
     ['metric', (r: any) => r.metrics.push({ ...r.metrics[0] }), 'up'],
   ])('rejects a duplicate %s id', (kind, mutate, dup) => {
     const raw = rawFixture();
@@ -234,7 +232,7 @@ describe('schema v2', () => {
   test('a metric may have a short label', () => {
     const raw = rawFixture();
     raw.metrics[0].short = 'Up';
-    expect(parseLesson(raw).metrics[0].short).toBe('Up');
+    expect(parseLesson(raw, fixtureSources()).metrics[0].short).toBe('Up');
     raw.metrics[0].short = '';
     expect(issuesFor(raw).join('\n')).toContain('metrics.0.short');
   });
@@ -249,7 +247,7 @@ describe('fix steps', () => {
   });
 
   test('the valid fixture keeps its fix on the scenario last step', () => {
-    expect(parseLesson(rawFixture()).scenarios[0].steps[0].fix?.detect.source).toBe('src-wa');
+    expect(parseLesson(rawFixture(), fixtureSources()).scenarios[0].steps[0].fix?.detect.source).toBe('src-wa');
   });
 
   test('rejects fix on a main step', () => {
@@ -279,10 +277,11 @@ describe('fix steps', () => {
 
   test("rejects a fix row whose source is not in the step's sourceRefs", () => {
     const raw = rawFixture();
-    raw.sources.push({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
+    const sources = fixtureSources();
+    sources['src-b'] = { guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' };
     raw.steps[0].sourceRefs = ['src-b'];
     raw.scenarios[0].steps[0].fix.recover.source = 'src-b';
-    expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix recover cites "src-b" but sourceRefs does not');
+    expect(issuesFor(raw, sources).join('\n')).toContain('scenario "kill-app" step "k1": fix recover cites "src-b" but sourceRefs does not');
   });
 
   test('rejects a fix missing a phase', () => {
@@ -294,19 +293,6 @@ describe('fix steps', () => {
 
 describe('content rules', () => {
   const utc = (offsetDays: number) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
-
-  test('rejects a source outside aws.amazon.com', () => {
-    const raw = rawFixture();
-    raw.sources[0].url = 'https://example.com/x';
-    expect(issuesFor(raw).join('\n')).toContain('source "src-a": url must be on aws.amazon.com or docs.aws.amazon.com');
-  });
-
-  test('rejects sources out of first-use order', () => {
-    const raw = rawFixture();
-    raw.sources.unshift({ id: 'src-b', guide: 'Guide B', title: 'Source B', url: 'https://docs.aws.amazon.com/b' });
-    raw.scenarios[0].steps[0].sourceRefs.push('src-b');
-    expect(issuesFor(raw).join('\n')).toContain('sources must be listed in order of first use: expected src-a, src-wa, src-b');
-  });
 
   test('rejects a fix step without the Fix tag', () => {
     const raw = rawFixture();
@@ -329,7 +315,7 @@ describe('content rules', () => {
   test('allows lastChecked one day ahead of UTC (Sydney time)', () => {
     const raw = rawFixture();
     raw.lastChecked = utc(1);
-    expect(() => parseLesson(raw)).not.toThrow();
+    expect(() => parseLesson(raw, fixtureSources())).not.toThrow();
   });
 
   test('rejects lastChecked two days ahead', () => {

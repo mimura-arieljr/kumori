@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { initialState, type PlayerState } from '../../src/lib/player-state';
 import { progressKey, restoreProgress, saveProgress } from '../../src/lib/progress';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();

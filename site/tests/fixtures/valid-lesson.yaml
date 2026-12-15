@@ -3,16 +3,6 @@ title: Sample lesson
 intro: A tiny lesson used by tests.
 pillar: Reliability
 lastChecked: "2026-12-11"
-sources:
-  - id: src-a
-    guide: Guide A
-    title: Source A
-    service: rds
-    url: https://docs.aws.amazon.com/example
-  - id: src-wa
-    guide: Well-Architected Reliability Pillar
-    title: REL11-BP01 Monitor all components of the workload to detect failures
-    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp01.html
 metrics:
   - { id: up, label: Zones up }
 diagram:
