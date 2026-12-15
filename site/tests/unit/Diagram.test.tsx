@@ -4,9 +4,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { Diagram, type PartEvent } from '../../src/components/player/Diagram';
 import type { View } from '../../src/components/player/zoom';
 import { parseLesson, type Lesson, type Step } from '../../src/lib/lesson-schema';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 const [s1, s2] = lesson.steps;
 
 function draw(opts: Partial<{ l: Lesson; step: Step; mode: 'interactive' | 'static'; animate: boolean; onPart: (e: PartEvent) => void; replayNonce: number; view: View; badgeMode: 'text' | 'dot' }> = {}) {
@@ -74,7 +74,7 @@ describe('Diagram', () => {
     const raw = rawFixture();
     raw.diagram.nodes.push({ id: 'spare', label: 'New server', icon: 'ec2', at: { x: 700, y: 270 }, role: 'Spare.', defaultState: 'hidden' });
     raw.diagram.edges.push({ id: 'lb-spare', from: 'lb', to: 'spare' });
-    const l = parseLesson(raw);
+    const l = parseLesson(raw, fixtureSources());
     const { container: c, unmount } = draw({ l });
     expect(c.querySelector('[data-node="spare"]')).toHaveClass('node--hidden');
     expect(c.querySelector('[data-edge="lb-spare"]')).toHaveClass('edge--gone');
@@ -121,7 +121,7 @@ describe('Diagram', () => {
   test('a badge on a node near the right edge sits on its left, so it is not cut off', () => {
     const raw = rawFixture();
     raw.diagram.nodes[2].at.x = 860;
-    const l = parseLesson(raw);
+    const l = parseLesson(raw, fixtureSources());
     const { container: c } = draw({ l, step: l.steps[1] });
     expect(c.querySelector('[data-badge="app1"]')).toHaveClass('badge--left');
     const { container: c2 } = draw({ step: s2 });
@@ -131,7 +131,7 @@ describe('Diagram', () => {
   test('a node can ask for its badge below it', () => {
     const raw = rawFixture();
     raw.diagram.nodes[2].badgeSide = 'below';
-    const l = parseLesson(raw);
+    const l = parseLesson(raw, fixtureSources());
     const { container: c } = draw({ l, step: l.steps[1] });
     expect(c.querySelector('[data-badge="app1"]')).toHaveClass('badge--below');
   });

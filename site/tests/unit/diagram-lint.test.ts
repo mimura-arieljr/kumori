@@ -64,7 +64,7 @@ describe('diagram lint', () => {
   });
 
   test('the az-failure diagram has only its known crossings (to fix in a redraw)', async () => {
-    const lesson = (await loadLessons(resolve(process.cwd(), 'src/content/lessons'))).find((l) => l.slug === 'az-failure')!;
+    const lesson = (await loadLessons(resolve(process.cwd(), 'src/content/lessons'), resolve(process.cwd(), 'src/content/sources.yaml'))).find((l) => l.slug === 'az-failure')!;
     expect(diagramIssues(lesson.diagram).sort()).toEqual([...KNOWN_ISSUES['az-failure']].sort());
   });
 

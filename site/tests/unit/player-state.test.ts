@@ -8,10 +8,10 @@ import {
   type PlayerAction,
   type PlayerState,
 } from '../../src/lib/player-state';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
 // Fixture: main track has 2 steps (s1, s2); scenario "kill-app" has 1 step (k1).
-const lesson = parseLesson(rawFixture());
+const lesson = parseLesson(rawFixture(), fixtureSources());
 const reduce = playerReducer(lesson);
 const run = (actions: PlayerAction[], from: PlayerState = initialState()) => actions.reduce(reduce, from);
 

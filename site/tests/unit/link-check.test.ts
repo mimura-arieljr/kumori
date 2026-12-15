@@ -2,14 +2,14 @@ import { describe, expect, test, vi } from 'vitest';
 import { checkUrl, collectUrls } from '../../src/lib/link-check';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import type { Services } from '../../src/lib/services';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
 const res = (status: number) => new Response(null, { status });
 const noWait = { retryDelayMs: 0 };
 
 describe('collectUrls', () => {
   test('each url once, from lessons and services, sorted', () => {
-    const lesson = parseLesson(rawFixture());
+    const lesson = parseLesson(rawFixture(), fixtureSources());
     const services = {
       users: { name: 'Users', kind: 'k', what: 'w' },
       alb: { name: 'ALB', kind: 'k', what: 'w', url: 'https://docs.aws.amazon.com/example' },

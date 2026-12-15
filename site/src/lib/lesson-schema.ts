@@ -1,6 +1,7 @@
 import { diagramIssues, knownIssueProblems } from './diagram-lint';
 import { z } from 'zod';
 import { ICON_NAMES } from '../assets/aws-icons';
+import type { Source, SourceMap } from './sources';
 
 const EM_DASH = '\u2014';
 
@@ -48,17 +49,6 @@ const scenarioSchema = z.object({ id: anchorId, label: z.string().min(1), steps:
 
 const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
 
-const sourceSchema = z.object({
-  id,
-  // The guide or site, such as "RDS User Guide".
-  guide: z.string().min(1),
-  // The page title within that guide.
-  title: z.string().min(1),
-  url: z.url(),
-  // The service the page covers; leave out for general guidance (Builders' Library, Well-Architected).
-  service: iconName.optional(),
-});
-
 const frameSchema = z.object({
   id,
   kind: z.enum(['region', 'zone', 'group']),
@@ -100,7 +90,6 @@ const lessonSchema = z.object({
   intro: z.string().min(1),
   pillar: z.string().min(1),
   lastChecked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastChecked must be YYYY-MM-DD'),
-  sources: z.array(sourceSchema),
   metrics: z.array(z.object({ id, label: z.string().min(1), short: z.string().min(1).optional() })).default([]),
   cover: id.optional(),
   diagram: z.object({
@@ -117,7 +106,7 @@ export type NumberKind = z.infer<typeof numberSchema>['kind'];
 export type NodeState = z.infer<typeof nodeState>;
 export type Tone = z.infer<typeof tone>;
 export type Point = z.infer<typeof point>;
-export type Source = z.infer<typeof sourceSchema>;
+export type { Source } from './sources';
 export type LessonNumber = z.infer<typeof numberSchema>;
 export type Step = z.infer<typeof stepSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
@@ -126,7 +115,8 @@ export type Fix = NonNullable<Step['fix']>;
 export type Frame = z.infer<typeof frameSchema>;
 export type DiagramNode = z.infer<typeof nodeSchema>;
 export type Edge = z.infer<typeof edgeSchema>;
-export type Lesson = z.infer<typeof lessonSchema>;
+// Lesson files cite source ids; the loader adds the cited records in order of first use.
+export type Lesson = z.infer<typeof lessonSchema> & { sources: Source[] };
 
 export class LessonValidationError extends Error {
   constructor(public issues: string[]) {
@@ -156,24 +146,12 @@ function duplicateIssues(kind: string, ids: string[]): string[] {
 }
 
 export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/rel\d{2}-bp\d{2}\.html$/;
-const AWS_URL = /^https:\/\/(docs\.)?aws\.amazon\.com\//;
 const DAY_MS = 86_400_000;
 
 // Rules every lesson follows; today is the build date (UTC, YYYY-MM-DD).
 export function contentRuleIssues(lesson: Lesson, today: string): string[] {
   const issues: string[] = [];
   const urls = new Map(lesson.sources.map((s) => [s.id, s.url]));
-  for (const s of lesson.sources) {
-    if (!AWS_URL.test(s.url)) issues.push(`source "${s.id}": url must be on aws.amazon.com or docs.aws.amazon.com`);
-  }
-
-  // Sources are numbered by position, so list them in order of first use.
-  const steps = [...lesson.steps, ...lesson.scenarios.flatMap((sc) => sc.steps)];
-  const firstUse = [...new Set(steps.flatMap((st) => st.sourceRefs))].filter((id) => urls.has(id));
-  const listed = lesson.sources.map((s) => s.id).filter((id) => firstUse.includes(id));
-  if (listed.join() !== firstUse.join()) {
-    issues.push(`sources must be listed in order of first use: expected ${firstUse.join(', ')}`);
-  }
 
   for (const sc of lesson.scenarios) {
     for (const st of sc.steps) {
@@ -194,17 +172,16 @@ export function contentRuleIssues(lesson: Lesson, today: string): string[] {
   return issues;
 }
 
-function crossReferenceIssues(lesson: Lesson): string[] {
+function crossReferenceIssues(lesson: Lesson, known: Set<string>): string[] {
   const { frames: frameList, nodes: nodeList, edges: edgeList } = lesson.diagram;
   const issues: string[] = [
     ...duplicateIssues('node', nodeList.map((n) => n.id)),
     ...duplicateIssues('edge', edgeList.map((e) => e.id)),
     ...duplicateIssues('frame', frameList.map((f) => f.id)),
     ...duplicateIssues('scenario', lesson.scenarios.map((s) => s.id)),
-    ...duplicateIssues('source', lesson.sources.map((s) => s.id)),
     ...duplicateIssues('metric', lesson.metrics.map((m) => m.id)),
   ];
-  const sources = new Set(lesson.sources.map((s) => s.id));
+  const sources = known;
   const frames = new Set(frameList.map((f) => f.id));
   const nodes = new Set(nodeList.map((n) => n.id));
   const edges = new Set(edgeList.map((e) => e.id));
@@ -220,7 +197,6 @@ function crossReferenceIssues(lesson: Lesson): string[] {
     issues.push(`cover: unknown main step "${lesson.cover}"`);
   }
 
-  const used = new Set<string>();
   const checkTrack = (track: string, steps: Step[], isScenario: boolean) => {
     const seen = new Set<string>();
     const last = steps[steps.length - 1];
@@ -259,7 +235,6 @@ function crossReferenceIssues(lesson: Lesson): string[] {
       issues.push(...duplicateIssues(`${where} sourceRefs`, step.sourceRefs));
       for (const ref of step.sourceRefs) {
         if (!sources.has(ref)) issues.push(`${where}: unknown source "${ref}"`);
-        used.add(ref);
       }
       // The Sources rail lists sourceRefs, so a cited number's source must be there too.
       for (const num of step.numbers) {
@@ -272,24 +247,33 @@ function crossReferenceIssues(lesson: Lesson): string[] {
 
   checkTrack('main', lesson.steps, false);
   for (const s of lesson.scenarios) checkTrack(`scenario "${s.id}"`, s.steps, true);
-  for (const s of lesson.sources) {
-    if (!used.has(s.id)) issues.push(`source "${s.id}" is not in any step's sourceRefs`);
-  }
   issues.push(...contentRuleIssues(lesson, new Date().toISOString().slice(0, 10)));
   issues.push(...knownIssueProblems(lesson.slug, diagramIssues(lesson.diagram)));
   return issues;
 }
 
-export function parseLesson(raw: unknown): Lesson {
+// Cited ids, unique, in order of first use: main track, then each scenario.
+function citedSources(steps: Step[], sources: SourceMap): Source[] {
+  const ids = [...new Set(steps.flatMap((st) => st.sourceRefs))].filter((id) => id in sources);
+  return ids.map((id) => ({ id, ...sources[id] }));
+}
+
+export function parseLesson(raw: unknown, sources: SourceMap): Lesson {
+  // zod drops unknown keys, so an old inline list would vanish silently.
+  const leftover =
+    raw && typeof raw === 'object' && 'sources' in raw ? ['sources: move these to src/content/sources.yaml and cite them by id'] : [];
   const result = lessonSchema.safeParse(raw);
   if (!result.success) {
-    throw new LessonValidationError(
-      result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),
-    );
+    throw new LessonValidationError([
+      ...leftover,
+      ...result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),
+    ]);
   }
-  const issues: string[] = [];
+  const data = result.data;
+  const lesson: Lesson = { ...data, sources: citedSources([...data.steps, ...data.scenarios.flatMap((sc) => sc.steps)], sources) };
+  const issues: string[] = [...leftover];
   findEmDashes(raw, '', issues);
-  issues.push(...crossReferenceIssues(result.data));
+  issues.push(...crossReferenceIssues(lesson, new Set(Object.keys(sources))));
   if (issues.length) throw new LessonValidationError(issues);
-  return result.data;
+  return lesson;
 }

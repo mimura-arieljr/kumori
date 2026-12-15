@@ -1,11 +1,11 @@
 # Writing a lesson
 
-Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships. This includes the sourcing rules: every source is an AWS page, sources are listed in order of first use, Fix it steps have the Fix tag, a title starting "Fix it: " and Well-Architected best practice links, and `lastChecked` is not in the future.
+Each lesson is one YAML file in `site/src/content/lessons/`. The file name must match the lesson's `slug`. The build fails if a lesson breaks any rule below, so you find out before anything ships. This includes the sourcing rules: every source is an AWS page, every shared source is cited by at least one lesson, Fix it steps have the Fix tag, a title starting "Fix it: " and Well-Architected best practice links, and `lastChecked` is not in the future.
 
 ## Shape
 
 - `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
-- `sources`: every AWS page the lesson relies on, as `{ id, guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. Every source must appear in at least one step's `sourceRefs`.
+- Sources are not listed in the lesson. Every AWS page any lesson relies on lives once in `site/src/content/sources.yaml`, as `<id>: { guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. A lesson cites ids in `sourceRefs`, `numbers[].source` and `fix` rows; its source list (and the numbers shown under the lesson) is built from first use, main track first, then each scenario. Reuse an existing id when another lesson already cites the same page.
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
 - `diagram` (coordinates are in a fixed 960 x 540 canvas):
@@ -30,7 +30,7 @@ All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique withi
 
 ## Source link check
 
-Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL, and check the facts it backs still hold.
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold.
 
 ## Diagram layout checks
 

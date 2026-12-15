@@ -1,0 +1,10 @@
+# Shared sources used by the test fixture lesson.
+src-a:
+  guide: Guide A
+  title: Source A
+  service: rds
+  url: https://docs.aws.amazon.com/example
+src-wa:
+  guide: Well-Architected Reliability Pillar
+  title: REL11-BP01 Monitor all components of the workload to detect failures
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp01.html

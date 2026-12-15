@@ -5,7 +5,7 @@ import { loadLessons } from '../../src/lib/load-lessons';
 const lessonsDir = resolve(process.cwd(), 'src/content/lessons');
 
 async function azFailure() {
-  const lesson = (await loadLessons(lessonsDir)).find((l) => l.slug === 'az-failure');
+  const lesson = (await loadLessons(lessonsDir, resolve(process.cwd(), 'src/content/sources.yaml'))).find((l) => l.slug === 'az-failure');
   if (!lesson) throw new Error('az-failure lesson missing');
   return lesson;
 }
@@ -25,6 +25,16 @@ describe('az-failure lesson', () => {
       'db-failover',
       'capacity-restored',
     ]);
+  });
+
+  test('keeps its sources, in this order, with the same records', async () => {
+    const lesson = await azFailure();
+    expect(lesson.sources.map((s) => s.id)).toEqual([
+      'route53-elb', 'rds-multiaz', 'alb-crosszone', 'alb-health', 'static-stability', 'wa-static-stability',
+      'rds-failover', 'asg-az', 'asg-elb-health', 'elb-metrics', 'wa-monitor', 'wa-auto-heal', 'wa-chaos',
+      'fis-actions', 'rds-faq', 'rds-events', 'wa-failover', 'wa-retries',
+    ]);
+    expect(lesson.sources).toMatchSnapshot();
   });
 
   test('has 3 scenarios with the agreed ids', async () => {

@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { Timeline } from '../../src/components/player/Timeline';
 import { parseLesson, type Step } from '../../src/lib/lesson-schema';
-import { rawFixture } from '../helpers';
+import { fixtureSources, rawFixture } from '../helpers';
 
-const base = parseLesson(rawFixture()).steps[0];
+const base = parseLesson(rawFixture(), fixtureSources()).steps[0];
 const mk = (id: string, title: string, tone?: 'bad' | 'info'): Step => ({ ...base, id, title, tag: tone ? { label: 'x', tone } : undefined });
 const steps = [mk('a', 'Setup', 'info'), mk('b', 'Zone fails', 'bad'), mk('c', 'Recover'), mk('d', 'Done')];
 

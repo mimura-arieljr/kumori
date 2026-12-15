@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { docsAsOf } from '../lib/docs-as-of';
 import { loadLessons } from '../lib/load-lessons';
 
-const lessons = await loadLessons(resolve('src/content/lessons'));
+const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
 const asOf = docsAsOf(lessons.map((l) => l.lastChecked));
 // Build year; the site is rebuilt on every deploy.
 const year = new Date().getUTCFullYear();
