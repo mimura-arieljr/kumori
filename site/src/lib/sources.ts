@@ -32,6 +32,10 @@ export function parseSources(raw: unknown): SourceMap {
   if (result.success) {
     for (const [id, s] of Object.entries(result.data)) {
       if (!AWS_URL.test(s.url)) issues.push(`source "${id}": url must be on aws.amazon.com or docs.aws.amazon.com`);
+      // Blogs are a backup source; the guide says so, so readers can tell.
+      if (s.url.startsWith('https://aws.amazon.com/blogs/') && !s.guide.startsWith('AWS blog')) {
+        issues.push(`source "${id}": an AWS blog source needs a guide starting "AWS blog"`);
+      }
       for (const [field, value] of Object.entries(s)) {
         if (value.includes(EM_DASH)) issues.push(`em dash in sources.${id}.${field}`);
       }

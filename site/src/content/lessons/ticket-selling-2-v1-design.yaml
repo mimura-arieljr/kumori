@@ -1,0 +1,183 @@
+slug: ticket-selling-2-v1-design
+title: "Ticket selling: v1 design"
+intro: >-
+  The simplest system that sells each seat exactly once. Follow one fan from the seat map to a
+  ticket, and see the two big choices behind the design.
+lastChecked: "2026-12-15"
+
+metrics:
+  - { id: seat, label: Seat 12F, short: 12F }
+cover: the-v1
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 278, y: 12, w: 672, h: 518 } }
+    - { id: az-a, kind: zone, label: Availability Zone A, rect: { x: 398, y: 44, w: 538, h: 200 } }
+    - { id: az-b, kind: zone, label: Availability Zone B, rect: { x: 398, y: 300, w: 538, h: 214 } }
+    - id: asg
+      kind: group
+      label: Auto Scaling group
+      icon: auto-scaling
+      rect: { x: 466, y: 58, w: 240, h: 446 }
+      labelAt: { x: 478, y: 268 }
+      role: Keeps the app servers running in both zones and replaces ones that fail.
+  nodes:
+    - { id: fans, label: Fans, icon: users, at: { x: 70, y: 270 }, role: They look up the site name, then send requests to the load balancer. }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 175, y: 112 }, role: Answers the site name with the load balancer. }
+    - { id: lb, label: Load balancer, icon: alb, at: { x: 332, y: 270 }, role: Receives every request and sends it to a healthy app server. }
+    - { id: app-a, label: App A, icon: ec2, at: { x: 586, y: 144 }, badgeSide: below, role: Runs one copy of the ticket app in zone A. }
+    - { id: app-b, label: App B, icon: ec2, at: { x: 586, y: 400 }, role: Runs one copy of the ticket app in zone B. }
+    - { id: db, label: Database (primary), icon: rds, at: { x: 820, y: 144 }, badgeSide: below, role: Holds seats, orders and tickets. Every read and write goes here. }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 400 }, badgeSide: below, role: A copy in zone B, kept in sync and ready to take over. }
+  edges:
+    - { id: fans-dns, from: fans, to: dns }
+    - { id: fans-lb, from: fans, to: lb }
+    - { id: lb-app-a, from: lb, to: app-a }
+    - { id: lb-app-b, from: lb, to: app-b }
+    - { id: app-a-db, from: app-a, to: db }
+    - { id: app-b-db, from: app-b, to: db }
+    - { id: db-sync, from: db, to: db-standby, style: sync }
+
+steps:
+  - id: the-v1
+    title: The v1 design
+    tag: { label: Design, tone: info }
+    keyIdea: "Start simple: it is easier to check, and easier to measure later."
+    changes:
+      - { text: One load balancer, two app servers }
+      - { text: One database with a standby in the other zone }
+    metrics:
+      seat: { value: Free }
+    body: >-
+      Route 53 points the site name at a load balancer. The load balancer spreads requests over
+      two app servers in two Availability Zones, kept running by an Auto Scaling group. One
+      database holds every seat, with a standby copy in the second zone. Starting this simple
+      makes it easy to check the design sells each seat once, and gives Part 3 something to
+      measure.
+    highlight: [fans-dns, fans-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync]
+    sourceRefs: [route53-elb, asg-az, rds-multiaz]
+
+  - id: seat-map
+    title: See the seat map
+    tag: { label: Request, tone: info }
+    keyIdea: "Every request takes the same path: name, load balancer, app, database."
+    changes:
+      - { text: Route 53 answers with the load balancer }
+      - { text: The app reads free seats from the database }
+    metrics:
+      seat: { value: Free }
+    badges: { app-a: { text: reading seats } }
+    body: >-
+      A fan opens the sale page. Route 53 answers the site name with the load balancer's
+      address, and the load balancer sends the request to a healthy app server. The app reads
+      which seats are still free from the database and sends back the seat map.
+    highlight: [fans-dns, fans-lb, lb-app-a, app-a-db]
+    sourceRefs: [route53-elb, alb-health]
+
+  - id: hold-a-seat
+    title: Hold a seat
+    tag: { label: Request, tone: warn }
+    keyIdea: "One write that only works while the seat is still free."
+    changes:
+      - { text: "Hold 12F, only if it is free", tone: warn }
+      - { text: A second fan trying 12F is told it is taken }
+      - { text: The hold expires if nobody pays }
+    metrics:
+      seat: { value: Held, tone: warn }
+    badges: { db: { text: seat 12F held, tone: warn } }
+    body: >-
+      The fan picks seat 12F. The app makes one write: mark 12F as held by this fan, but only if
+      it is still free. If two fans try at the same moment, only one write can succeed, and the
+      other fan is told the seat is taken. The hold carries an expiry time, so a seat nobody pays
+      for goes back on sale.
+    highlight: [fans-lb, lb-app-a, app-a-db]
+    numbers:
+      - { label: How long a hold lasts, value: 10 minutes, kind: illustrative }
+
+  - id: which-database
+    title: Which database?
+    tag: { label: Trade-off, tone: info }
+    keyIdea: "Both can hold a seat safely. Pick the one that fits the data you have."
+    metrics:
+      seat: { value: Held, tone: warn }
+    body: >-
+      Seats, orders and tickets are related, and you don't know yet every way you will query
+      them. AWS's database guide points relational databases at that kind of workload, so v1
+      starts with RDS. DynamoDB stays a strong option for later.
+    highlight: [app-a-db, app-b-db]
+    tradeoff:
+      question: Where do seat holds live?
+      options:
+        - name: Amazon RDS (relational)
+          pro: Tables and joins suit seat, order and ticket data whose queries are not settled yet.
+          con: All writes go to one primary. The standby takes no traffic until a failover.
+          chosen: true
+        - name: Amazon DynamoDB (key-value)
+          pro: A conditional write holds a seat only if it is free, and on-demand mode scales with no servers to run.
+          con: No joins. You shape the data around the queries you know up front.
+    sourceRefs: [db-choose, rds-faq, dynamodb-conditional, dynamodb-intro]
+
+  - id: pay
+    title: Pay
+    tag: { label: Request, tone: warn }
+    keyIdea: "The payment provider is outside AWS, so plan for it to fail or be slow."
+    changes:
+      - { text: The app calls the payment provider }
+      - { text: "Same payment id on every retry", tone: warn }
+      - { text: "No answer is not a no: check before reselling", tone: warn }
+    metrics:
+      seat: { value: Held, tone: warn }
+    badges: { app-a: { text: calling payment provider, tone: warn } }
+    body: >-
+      The fan pays. The payment provider is another company, outside AWS, so it is not in the
+      diagram: the app calls it over the internet. The app sends the same payment id on every
+      retry, so a provider that supports idempotency keys charges only once. If payment fails,
+      the seat goes back on sale. No answer is different: the charge may still have gone
+      through, so the app must check with the provider before reselling the seat. Part 4
+      breaks this on purpose.
+    highlight: [fans-lb, lb-app-a]
+    sourceRefs: [wa-idempotent]
+
+  - id: confirm
+    title: Confirm and issue the ticket
+    tag: { label: Request, tone: good }
+    keyIdea: "Sold, ticket issued, and the standby has a copy."
+    changes:
+      - { text: 12F marked sold, tone: good }
+      - { text: Ticket created for the fan, tone: good }
+      - { text: The standby gets the change in sync }
+    metrics:
+      seat: { value: Sold, tone: good }
+    badges: { db: { text: seat 12F sold, tone: good } }
+    body: >-
+      Payment succeeds. The app marks 12F as sold and creates the fan's ticket in the same
+      database. RDS copies each change to the standby in zone B synchronously, so the sale is
+      not lost if zone A fails.
+    highlight: [app-a-db, db-sync]
+    sourceRefs: [rds-multiaz]
+
+  - id: which-compute
+    title: What runs the app?
+    tag: { label: Trade-off, tone: info }
+    keyIdea: "Choose how much of the server you want to control."
+    metrics:
+      seat: { value: Sold, tone: good }
+    body: >-
+      AWS's compute guide starts by asking how you want to build and operate the app. v1 runs
+      the app on EC2 servers in an Auto Scaling group across both zones. Lambda would be the
+      better pick for a team that would rather not manage servers at all.
+    highlight: [lb-app-a, lb-app-b]
+    tradeoff:
+      question: What runs the app?
+      options:
+        - name: Amazon EC2 in an Auto Scaling group
+          pro: Full control of the operating system and software, with servers kept running in both zones.
+          con: You size and look after the servers yourself.
+          chosen: true
+        - name: AWS Lambda
+          pro: Runs your code with no servers to manage.
+          con: Its own limits to plan around, and less control over the runtime than servers or containers.
+    sourceRefs: [compute-choose, asg-az]
+
+closing: >-
+  A million fans arrive in the first minute. Looking at this design, what do you think breaks
+  first, and why? Part 3 answers it.

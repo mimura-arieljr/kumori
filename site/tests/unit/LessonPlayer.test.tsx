@@ -17,7 +17,7 @@ const course = parseCourse(
       { title: 'Later', icon: 'gauge', lessons: [{ slug: 'third', title: 'Third lesson', blurb: 'Three.' }] },
     ],
   },
-  ['valid-lesson'],
+  [{ slug: 'valid-lesson', pillar: 'Reliability' }],
 );
 const services = Object.fromEntries(
   SERVICE_KEYS.map((k) => [k, { name: `${k} service`, kind: 'Kind', what: 'What it is. More.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12' }]),
@@ -384,3 +384,77 @@ describe('LessonPlayer sources jump', () => {
   });
 });
 
+
+describe('LessonPlayer on a part of a system', () => {
+  const partLesson = (() => {
+    const raw = rawFixture();
+    raw.slug = 'ts-1';
+    delete raw.pillar;
+    return parseLesson(raw, fixtureSources());
+  })();
+  const partCourse = (nextReady: boolean) =>
+    parseCourse(
+      {
+        sections: [
+          {
+            title: 'Real-world systems',
+            icon: 'blocks',
+            systems: [
+              {
+                slug: 'ts',
+                title: 'Ticket selling',
+                blurb: 'TS.',
+                parts: [
+                  { slug: 'ts-1', title: 'Requirements and estimates', blurb: 'P1.' },
+                  { slug: 'ts-2', title: 'v1 design', blurb: 'P2.' },
+                  { slug: 'ts-3', title: 'Scale it', blurb: 'P3.' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      nextReady ? [{ slug: 'ts-1' }, { slug: 'ts-2' }] : [{ slug: 'ts-1' }],
+    );
+  const renderPart = (nextReady: boolean) =>
+    render(<LessonPlayer lesson={partLesson} services={services} course={partCourse(nextReady)} />);
+
+  test('shows the system crumb on a part', () => {
+    renderPart(true);
+    expect(screen.getByText('Real-world systems / Ticket selling / Part 1 of 3')).toBeInTheDocument();
+  });
+
+  test('links the next part on the last main step when it is ready', () => {
+    renderPart(true);
+    expect(panel().queryByRole('link', { name: /Next: Part 2/ })).toBeNull();
+    next();
+    counter('Step 2 of 2');
+    expect(panel().getByRole('link', { name: 'Next: Part 2, v1 design' })).toHaveAttribute('href', '/lessons/ts-2/');
+  });
+
+  test('shows no next link when the next part is not ready', () => {
+    renderPart(false);
+    next();
+    counter('Step 2 of 2');
+    expect(panel().queryByRole('link', { name: /Next: Part 2/ })).toBeNull();
+  });
+});
+
+describe('LessonPlayer legend', () => {
+  const legendText = (container: HTMLElement) => container.querySelector('.toolbar .legend')!.textContent;
+
+  test('lists the line kinds the diagram uses', () => {
+    const { container } = renderPlayer();
+    expect(legendText(container)).toBe('RequestsDatabase copyIdle path');
+  });
+
+  test('is empty when the diagram has no lines', () => {
+    const raw = rawFixture();
+    raw.diagram.edges = [];
+    raw.steps.forEach((s: { highlight?: string[] }) => delete s.highlight);
+    raw.scenarios.forEach((sc: { steps: { highlight?: string[] }[] }) => sc.steps.forEach((s) => delete s.highlight));
+    const bare = parseLesson(raw, fixtureSources());
+    const { container } = render(<LessonPlayer lesson={bare} services={services} course={course} />);
+    expect(legendText(container)).toBe('');
+  });
+});

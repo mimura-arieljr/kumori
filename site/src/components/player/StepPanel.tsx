@@ -13,7 +13,10 @@ interface Props {
   onSourcesJump?(e: MouseEvent<HTMLAnchorElement>): void;
   nextTitle: string | null;
   closing: string | null;
-  pillar: string;
+  // Null on a part of a system, which has no pillar.
+  pillar: string | null;
+  // The next part of a system, set only when it is ready.
+  nextPart: { href: string; part: number; title: string } | null;
   canBack: boolean;
   canNext: boolean;
   onBack(): void;
@@ -100,6 +103,33 @@ export function StepPanel(p: Props) {
           </div>
         )}
 
+        {step.tradeoff && (
+          <div className="tradeoff">
+            <h3>Trade-off</h3>
+            <p className="tradeoff-q">{step.tradeoff.question}</p>
+            <ul aria-label="Options">
+              {step.tradeoff.options.map((o) => (
+                <li key={o.name} data-chosen={o.chosen ? '' : undefined}>
+                  <p className="tradeoff-name">
+                    <b>{o.name}</b>
+                    {o.chosen && (
+                      <span className="tag" data-tone="good">
+                        Chosen
+                      </span>
+                    )}
+                  </p>
+                  <p>
+                    <span className="tradeoff-label">Pro:</span> {o.pro}
+                  </p>
+                  <p>
+                    <span className="tradeoff-label">Con:</span> {o.con}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {step.numbers.length > 0 && (
           <div>
             <h3>Numbers</h3>
@@ -138,7 +168,14 @@ export function StepPanel(p: Props) {
           <div className="closing">
             <h3>What would you change?</h3>
             <p>{p.closing}</p>
-            <p className="pillar">Pillar: {p.pillar}</p>
+            {p.pillar && <p className="pillar">Pillar: {p.pillar}</p>}
+            {p.nextPart && (
+              <p className="next-part">
+                <a href={p.nextPart.href}>
+                  Next: Part {p.nextPart.part}, {p.nextPart.title} <span aria-hidden="true">→</span>
+                </a>
+              </p>
+            )}
           </div>
         )}
       </div>

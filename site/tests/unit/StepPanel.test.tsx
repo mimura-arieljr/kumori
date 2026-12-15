@@ -21,6 +21,7 @@ function panel(over: Partial<ComponentProps<typeof StepPanel>> = {}) {
     nextTitle: 'Zone B carries everything',
     closing: null,
     pillar: 'Reliability',
+    nextPart: null,
     canBack: true,
     canNext: true,
     onBack: vi.fn(),
@@ -129,6 +130,12 @@ describe('StepPanel', () => {
     expect(screen.getByRole('button', { name: 'End of scenario' })).toBeDisabled();
   });
 
+  test('hides the pillar line when pillar is null', () => {
+    panel({ closing: 'What now?', pillar: null });
+    expect(screen.getByText('What now?')).toBeInTheDocument();
+    expect(screen.queryByText(/Pillar:/)).toBeNull();
+  });
+
   test('shows the closing prompt and pillar only when closing is set', () => {
     panel({ closing: 'What now?' });
     expect(screen.getByRole('heading', { name: 'What would you change?' })).toBeInTheDocument();
@@ -197,3 +204,29 @@ describe('StepPanel parts', () => {
   });
 });
 
+describe('StepPanel trade-off', () => {
+  test('shows a trade-off', () => {
+    const step = {
+      ...s2,
+      tradeoff: {
+        question: 'Where do seat holds live?',
+        options: [
+          { name: 'RDS', pro: 'Transactions.', con: 'Instances to size.', chosen: true },
+          { name: 'DynamoDB', pro: 'Scales on its own.', con: 'New data model.', chosen: false },
+        ],
+      },
+    };
+    panel({ step });
+    expect(screen.getByRole('heading', { name: 'Trade-off' })).toBeInTheDocument();
+    expect(screen.getByText('Where do seat holds live?')).toBeInTheDocument();
+    const items = within(screen.getByRole('list', { name: 'Options' })).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveAttribute('data-chosen');
+    expect(within(items[0]).getByText('Chosen')).toBeInTheDocument();
+    expect(within(items[0]).getByText('RDS')).toBeInTheDocument();
+    expect(items[0]).toHaveTextContent('Pro: Transactions.');
+    expect(items[0]).toHaveTextContent('Con: Instances to size.');
+    expect(items[1]).not.toHaveAttribute('data-chosen');
+    expect(within(items[1]).queryByText('Chosen')).toBeNull();
+  });
+});

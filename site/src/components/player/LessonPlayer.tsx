@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Course } from '../../lib/course';
-import { positionOf } from '../../lib/course';
+import { locate } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
 import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
@@ -126,7 +126,17 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   }, [scenarioId]);
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
   const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
-  const { n, total: lessonCount } = positionOf(course, lesson.slug);
+  const hasFlow = lesson.diagram.edges.some((e) => e.style === 'flow');
+  const hasSync = lesson.diagram.edges.some((e) => e.style === 'sync');
+  const where = locate(course, lesson.slug);
+  const crumb =
+    where.kind === 'lesson'
+      ? `${lesson.pillar} / Lesson ${where.n} of ${where.total}`
+      : `${where.section} / ${where.system.title} / Part ${where.part.part} of ${where.system.parts.length}`;
+  const nextPart =
+    where.kind === 'part' && where.next?.ready
+      ? { href: `/lessons/${where.next.slug}/`, part: where.next.part, title: where.next.title }
+      : null;
   const stepLabel = scenarioLabel ? `${scenarioLabel}, step ${state.stepIndex + 1}` : `step ${state.stepIndex + 1}`;
 
   const onPart = (e: PartEvent) => {
@@ -159,9 +169,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             <a href="/" className="crumb-home">
               All lessons
             </a>
-            <span>
-              {lesson.pillar} / Lesson {n} of {lessonCount}
-            </span>
+            <span>{crumb}</span>
           </p>
           <h1>{lesson.title}</h1>
           <p className="intro">{lesson.intro}</p>
@@ -219,19 +227,26 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             }}
           />
         </div>
+        {/* Only the line kinds this diagram draws; the box stays so the toolbar keeps its layout. */}
         <div className="legend" aria-hidden="true">
-          <span>
-            <i />
-            Requests
-          </span>
-          <span>
-            <i className="sync" />
-            Database copy
-          </span>
-          <span>
-            <i className="idle" />
-            Idle path
-          </span>
+          {hasFlow && (
+            <span>
+              <i />
+              Requests
+            </span>
+          )}
+          {hasSync && (
+            <span>
+              <i className="sync" />
+              Database copy
+            </span>
+          )}
+          {hasFlow && (
+            <span>
+              <i className="idle" />
+              Idle path
+            </span>
+          )}
         </div>
         <div className="toolbar-end">
           <IconButton label="Replay" shortcut="R" onClick={() => dispatch({ type: 'replay' })}>
@@ -280,7 +295,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         }}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
-        pillar={lesson.pillar}
+        pillar={lesson.pillar ?? null}
+        nextPart={nextPart}
         canBack={state.stepIndex > 0}
         canNext={state.stepIndex < total - 1}
         onBack={() => dispatch({ type: 'back' })}

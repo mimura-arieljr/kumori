@@ -342,3 +342,37 @@ describe('diagram lint in the lesson checks', () => {
     expect(knownIssueProblems('az-failure', [...known, 'nodes "a" and "b": tiles overlap'])).toEqual(['nodes "a" and "b": tiles overlap']);
   });
 });
+
+describe('trade-offs', () => {
+  const withTradeoff = (options: unknown[]) => {
+    const raw = rawFixture();
+    raw.steps[0].tradeoff = { question: 'Where do seat holds live?', options };
+    return raw;
+  };
+  const opt = (name: string, chosen?: boolean) => ({ name, pro: `${name} pro.`, con: `${name} con.`, ...(chosen ? { chosen } : {}) });
+
+  test('accepts a trade-off with one chosen option', () => {
+    const lesson = parseLesson(withTradeoff([opt('RDS', true), opt('DynamoDB')]), fixtureSources());
+    expect(lesson.steps[0].tradeoff?.options.map((o) => o.chosen)).toEqual([true, false]);
+  });
+
+  test('rejects one option', () => {
+    expect(issuesFor(withTradeoff([opt('RDS', true)])).join('\n')).toContain('tradeoff.options');
+  });
+
+  test('rejects four options', () => {
+    expect(issuesFor(withTradeoff([opt('A', true), opt('B'), opt('C'), opt('D')])).join('\n')).toContain('tradeoff.options');
+  });
+
+  test('rejects a trade-off with no chosen option', () => {
+    expect(issuesFor(withTradeoff([opt('RDS'), opt('DynamoDB')])).join('\n')).toContain(
+      'main step "s1": a trade-off needs exactly one chosen option',
+    );
+  });
+
+  test('rejects a trade-off with two chosen options', () => {
+    expect(issuesFor(withTradeoff([opt('RDS', true), opt('DynamoDB', true)])).join('\n')).toContain(
+      'main step "s1": a trade-off needs exactly one chosen option',
+    );
+  });
+});

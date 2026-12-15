@@ -1,0 +1,122 @@
+slug: ticket-selling-1-requirements
+title: "Ticket selling: requirements and estimates"
+intro: >-
+  A big concert goes on sale: a million fans, 50,000 seats. Before drawing any boxes, pin down
+  what the system must do and how big the opening rush will be.
+lastChecked: "2026-12-15"
+
+diagram:
+  nodes:
+    - { id: fans, label: Fans, icon: users, at: { x: 480, y: 270 }, role: Everyone trying to buy a ticket when the sale opens. }
+
+steps:
+  - id: brief
+    title: The brief
+    tag: { label: Scenario, tone: info }
+    keyIdea: "Sales open at one set time, so everyone arrives at once."
+    changes:
+      - { text: One concert, one venue }
+      - { text: Sales open at a set time }
+    badges: { fans: { text: waiting for the sale } }
+    body: >-
+      You are building the ticket site for a large concert. The venue has a fixed number of
+      seats, and the sale opens at a time announced weeks ahead. Fans wait on the page and buy the
+      moment it opens. That single opening time shapes almost every decision that follows.
+
+  - id: must-do
+    title: What it must do
+    tag: { label: Requirements, tone: info }
+    keyIdea: "Four actions: see seats, hold one, pay, get a ticket."
+    changes:
+      - { text: See the seat map }
+      - { text: Hold a seat for a short time }
+      - { text: Pay for the held seat }
+      - { text: Get a ticket }
+    body: >-
+      Start with what a fan does. They look at the seat map, pick a seat and hold it while they
+      pay. If they pay in time, the seat is theirs and they get a ticket. If they don't, the hold
+      runs out and the seat goes back on sale. These four actions are the functional requirements.
+
+  - id: must-hold
+    title: What must always hold
+    tag: { label: Requirements, tone: warn }
+    keyIdea: "Never sell one seat twice, and never charge twice."
+    changes:
+      - { text: Never sell one seat twice, tone: bad }
+      - { text: Stay up through the opening rush, tone: warn }
+      - { text: First come, first served }
+      - { text: Pay once, even if a request is retried, tone: warn }
+    body: >-
+      Next come the rules the system must keep however busy it gets. Two fans must never end up
+      with the same seat. The site must stay up through the opening minutes, when demand is
+      highest. Fans who arrive first should get the first chance. And a payment that is sent
+      twice, say after a timeout, must still charge only once. Well-Architected calls an
+      operation that gives the same result however many times it runs idempotent, which is what
+      makes such a retry safe.
+    sourceRefs: [wa-idempotent]
+
+  - id: out-of-scope
+    title: What it won't do
+    tag: { label: Scope, tone: info }
+    keyIdea: "Saying what is out of scope is part of the design."
+    changes:
+      - { text: "No resale between fans" }
+      - { text: "No price changes during the sale" }
+      - { text: "No seat recommendations" }
+    body: >-
+      Just as important is what you leave out. This version has no resale between fans, no
+      prices that change during the sale and no seat suggestions. Writing that down keeps the
+      design small, and it tells everyone which questions are settled for now.
+
+  - id: the-rush
+    title: How big is the rush?
+    tag: { label: Estimate, tone: warn }
+    keyIdea: "A million fans each make about 10 requests in the first minute."
+    changes:
+      - { text: "50,000 seats" }
+      - { text: "1,000,000 fans in the first minute", tone: warn }
+      - { text: "About 10 requests each", tone: warn }
+    badges: { fans: { text: "1,000,000 in minute 1", tone: warn } }
+    body: >-
+      Now size it. These are rough planning numbers, not measurements: the point is the order of
+      magnitude. Twenty fans want each seat. In the first minute each fan loads the page, checks
+      the seat map a few times, tries to hold a seat and maybe pays, which adds up to about ten
+      requests each.
+    numbers:
+      - { label: Seats, value: "50,000", kind: illustrative }
+      - { label: Fans in the first minute, value: "1,000,000", kind: illustrative }
+      - { label: Requests per fan in the first minute, value: "10", kind: illustrative }
+
+  - id: peak-vs-normal
+    title: Peak versus a normal day
+    tag: { label: Estimate, tone: bad }
+    keyIdea: "Design for the peak, not the average."
+    changes:
+      - { text: "Peak: about 170,000 requests per second", tone: bad }
+      - { text: "Normal day: about 50 requests per second" }
+    badges: { fans: { text: "about 170,000 req/s", tone: bad } }
+    body: >-
+      Ten million requests in sixty seconds is about 170,000 a second, against about fifty on a
+      normal day. Design for the peak, not the average. Well-Architected advises load testing
+      until something breaks, so you find the limit before sale day does.
+    numbers:
+      - { label: Peak requests per second, value: "about 170,000", kind: illustrative }
+      - { label: Normal day requests per second, value: about 50, kind: illustrative }
+    sourceRefs: [wa-load-test]
+
+  - id: hard-parts
+    title: The two hard parts
+    tag: { label: What's next, tone: info }
+    keyIdea: "A sudden spike, and many buyers wanting the same few seats."
+    changes:
+      - { text: A sudden spike at opening time, tone: warn }
+      - { text: Many buyers for the same seats, tone: warn }
+    body: >-
+      Two problems stand out. Traffic jumps from almost nothing to its peak in seconds, so there
+      is no time to grow slowly. And thousands of fans want the same best seats, so many requests
+      fight over the same few rows of data. Part 2 builds the simplest design that sells each
+      seat once. Part 3 makes it survive the spike.
+
+closing: >-
+  If the deadline moved up and you had to drop one requirement, which would you drop first, and
+  what would it cost fans and the business?

@@ -8,10 +8,11 @@ import { CourseRoute } from '../../src/components/home/CourseRoute';
 import { parseCourse } from '../../src/lib/course';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import { progressKey } from '../../src/lib/progress';
+import { fixtureSources, rawFixture } from '../helpers';
 
 const read = (p: string) => parse(readFileSync(resolve(process.cwd(), p), 'utf8'));
 const az = parseLesson(read('src/content/lessons/az-failure.yaml'), read('src/content/sources.yaml'));
-const course = parseCourse(read('src/content/course.yaml'), ['az-failure']);
+const course = parseCourse(read('src/content/course.yaml'), [{ slug: 'az-failure', pillar: 'Reliability' }]);
 const saveStep4 = () =>
   localStorage.setItem(progressKey('az-failure'), JSON.stringify({ v: 1, track: 'main', stepId: 'zone-a-down', savedAt: 1 }));
 
@@ -20,10 +21,10 @@ beforeEach(() => localStorage.clear());
 describe('CourseRoute', () => {
   test('shows each section and numbers the stops across them', () => {
     const { container } = render(<CourseRoute course={course} lessons={[az]} />);
-    for (const t of ['Foundations', 'Reliability', 'Performance and cost']) {
+    for (const t of ['Foundations', 'Reliability', 'Performance and cost', 'Real-world systems']) {
       expect(screen.getByRole('heading', { level: 2, name: t })).toBeInTheDocument();
     }
-    expect([...container.querySelectorAll('.stop')].map((s) => s.getAttribute('data-n'))).toEqual(['1', '2', '3']);
+    expect([...container.querySelectorAll('.stop')].map((s) => s.getAttribute('data-n'))).toEqual(['1', '2', '3', '4']);
   });
 
   test('only the ready lesson is a link, with its pills', () => {
@@ -35,7 +36,7 @@ describe('CourseRoute', () => {
     expect(card.getByText('Ready')).toBeInTheDocument();
     expect(card.getByText('7 steps')).toBeInTheDocument();
     expect(card.getByText('3 break-it scenarios')).toBeInTheDocument();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(3);
   });
 
   test('the ready stop shows a static diagram at the cover step; coming-soon stops do not', () => {
@@ -77,3 +78,64 @@ describe('ContinueButton', () => {
     expect(screen.getByRole('link')).toHaveTextContent('Continue: Surviving an Availability Zone failure, step 4 of 7');
   });
 });
+
+describe('CourseRoute with a system', () => {
+  const part = (() => {
+    const raw = rawFixture();
+    raw.slug = 'ts-2';
+    delete raw.pillar;
+    return parseLesson(raw, fixtureSources());
+  })();
+  const systemCourse = (ready: { slug: string; pillar?: string }[]) =>
+    parseCourse(
+      {
+        sections: [
+          { title: 'Reliability', icon: 'shield', lessons: [{ slug: 'az-failure', title: 'AZ', blurb: 'AZ.' }] },
+          {
+            title: 'Real-world systems',
+            icon: 'blocks',
+            systems: [
+              {
+                slug: 'ts',
+                title: 'Ticket selling',
+                blurb: 'TS.',
+                parts: [
+                  { slug: 'ts-1', title: 'Requirements and estimates', blurb: 'P1.' },
+                  { slug: 'ts-2', title: 'v1 design', blurb: 'P2.' },
+                  { slug: 'ts-3', title: 'Scale it', blurb: 'P3.' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      ready,
+    );
+
+  test('shows a system as one card linking to its first ready part', () => {
+    const course = systemCourse([{ slug: 'az-failure', pillar: 'Reliability' }, { slug: 'ts-2' }]);
+    render(<CourseRoute course={course} lessons={[az, part]} />);
+    const card = screen.getByRole('link', { name: /Ticket selling/ });
+    expect(card).toHaveAttribute('href', '/lessons/ts-2/');
+    expect(card).toHaveAttribute('data-n', '2');
+    expect(within(card).getByText('1 of 3 parts ready')).toBeInTheDocument();
+  });
+
+  test('shows a system with no ready part as coming soon', () => {
+    const course = systemCourse([{ slug: 'az-failure', pillar: 'Reliability' }]);
+    const { container } = render(<CourseRoute course={course} lessons={[az]} />);
+    expect(screen.queryByRole('link', { name: /Ticket selling/ })).toBeNull();
+    const card = container.querySelector('.stop[data-n="2"]') as HTMLElement;
+    expect(within(card).getByText('Ticket selling')).toBeInTheDocument();
+    expect(within(card).getByText('Coming soon')).toBeInTheDocument();
+  });
+
+  test('marks the system card here when a part has the latest progress', () => {
+    saveStep4();
+    localStorage.setItem(progressKey('ts-2'), JSON.stringify({ v: 1, track: 'main', stepId: 's1', savedAt: 2 }));
+    const course = systemCourse([{ slug: 'az-failure', pillar: 'Reliability' }, { slug: 'ts-2' }]);
+    render(<CourseRoute course={course} lessons={[az, part]} />);
+    expect(screen.getByRole('link', { name: /Ticket selling/ })).toHaveClass('here');
+  });
+});
+

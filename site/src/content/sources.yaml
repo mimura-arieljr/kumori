@@ -82,3 +82,27 @@ wa-retries:
   guide: Well-Architected Reliability Pillar
   title: REL05-BP03 Control and limit retry calls
   url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp03.html
+wa-idempotent:
+  guide: Well-Architected Reliability Pillar
+  title: REL04-BP04 Make mutating operations idempotent
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel04-bp04.html
+wa-load-test:
+  guide: Well-Architected Reliability Pillar
+  title: REL07-BP04 Load test your workload
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp04.html
+db-choose:
+  guide: AWS Decision Guides
+  title: Choosing an AWS database service
+  url: https://docs.aws.amazon.com/databases-on-aws-how-to-choose/
+dynamodb-conditional:
+  guide: DynamoDB Developer Guide
+  title: Working with items and attributes in DynamoDB
+  url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html
+dynamodb-intro:
+  guide: DynamoDB Developer Guide
+  title: What is Amazon DynamoDB?
+  url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html
+compute-choose:
+  guide: AWS Decision Guides
+  title: Choosing an AWS compute service
+  url: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html

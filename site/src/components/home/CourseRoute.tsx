@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import type { Course, CourseEntry } from '../../lib/course';
+import { firstReadyPart, type Course, type CourseEntry, type CourseSystem } from '../../lib/course';
 import type { Lesson } from '../../lib/lesson-schema';
 import { progressFor } from '../../lib/progress';
 import { Diagram } from '../player/Diagram';
@@ -27,10 +27,16 @@ export function CourseRoute({ course, lessons }: Props) {
     setSaved(next);
   }, [lessons]);
 
-  const entries = course.sections.flatMap((s) => s.entries);
+  // Lessons and systems in route order; a system covers all its parts' slugs.
+  const stops = course.sections
+    .flatMap((s) => [
+      ...s.entries.map((e) => ({ number: e.number, slugs: [e.slug] })),
+      ...s.systems.map((sys) => ({ number: sys.number, slugs: sys.parts.map((p) => p.slug) })),
+    ])
+    .sort((a, b) => a.number - b.number);
   const here = Object.entries(saved).sort((a, b) => b[1].savedAt - a[1].savedAt)[0]?.[0];
-  const hereIndex = here ? entries.findIndex((e) => e.slug === here) : -1;
-  const reach = entries.length > 1 && hereIndex > 0 ? (hereIndex / (entries.length - 1)) * 100 : 0;
+  const hereIndex = here ? stops.findIndex((st) => st.slugs.includes(here)) : -1;
+  const reach = stops.length > 1 && hereIndex > 0 ? (hereIndex / (stops.length - 1)) * 100 : 0;
 
   const stop = (e: CourseEntry) => {
     const lesson = e.ready ? bySlug.get(e.slug) : undefined;
@@ -76,12 +82,52 @@ export function CourseRoute({ course, lessons }: Props) {
     );
   };
 
+  // Minimal for now (the home page is due a redesign): one card, linking to the first ready part.
+  const systemStop = (sys: CourseSystem) => {
+    const first = firstReadyPart(sys);
+    const lesson = first ? bySlug.get(first.slug) : undefined;
+    if (!first || !lesson) {
+      return (
+        <div key={sys.slug} className="stop soon" data-n={sys.number}>
+          <div className="thumb thumb--soon" aria-hidden="true" />
+          <div>
+            <h3>{sys.title}</h3>
+            <p>{sys.blurb}</p>
+            <div className="meta">
+              <span className="pill">Coming soon</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    const cover = lesson.steps.find((s) => s.id === lesson.cover) ?? lesson.steps[0];
+    const ready = sys.parts.filter((p) => p.ready).length;
+    const isHere = !!here && sys.parts.some((p) => p.slug === here);
+    return (
+      <a key={sys.slug} className={`stop ready${isHere ? ' here' : ''}`} data-n={sys.number} href={`/lessons/${first.slug}/`}>
+        <div className="thumb">
+          <Diagram lesson={lesson} step={cover} mode="static" animate={false} paused replayNonce={0} />
+        </div>
+        <div>
+          <h3>{sys.title}</h3>
+          <p>{sys.blurb}</p>
+          <div className="meta">
+            <span className="pill ready">
+              {ready} of {sys.parts.length} parts ready
+            </span>
+          </div>
+        </div>
+      </a>
+    );
+  };
+
   return (
     <div className="route" style={{ '--reach': `${reach}%` } as CSSProperties}>
       {course.sections.map((s) => (
         <section key={s.title} className="leg">
           <h2>{s.title}</h2>
           {s.entries.map(stop)}
+          {s.systems.map(systemStop)}
         </section>
       ))}
     </div>

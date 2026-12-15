@@ -10,7 +10,7 @@ import { loadLessons } from '../lib/load-lessons';
 import '../styles/home.css';
 
 const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
-const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
+const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map(({ slug, pillar }) => ({ slug, pillar })));
 const first = course.sections.flatMap((s) => s.entries).find((e) => e.ready)!;
 const sub =
   'Step through how an architecture works, break it on purpose, then learn the fix the AWS Well-Architected Framework recommends.';

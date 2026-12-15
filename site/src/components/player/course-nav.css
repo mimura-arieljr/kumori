@@ -137,11 +137,65 @@ a.cn-item[aria-current] {
   font-size: 11px;
   opacity: 0.75;
 }
+/* A real-world system: a toggle row whose parts fold open one level deeper. */
+.cn-sys {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 8px 40px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+.cn-row[data-open] > .cn-sys {
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cn-sys:hover {
+    color: var(--ink);
+  }
+}
+.cn-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--cn-ease);
+}
+.cn-row[data-open] > .cn-sub {
+  grid-template-rows: 1fr;
+}
+.cn-sub ul {
+  margin: 0 0 4px 46px;
+  border-left: 1.5px solid var(--line);
+}
+.cn-part {
+  position: relative;
+}
+/* A short tick from the line to each part. */
+.cn-part::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 8px;
+  border-top: 1.5px solid var(--line);
+}
+.cn-part[data-current]::before {
+  border-color: var(--accent);
+}
+.cn-part .cn-item {
+  padding-left: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cn-marker {
     transition: none;
   }
   .cn-body,
+  .cn-sub,
   .cn-reach {
     transition: none;
   }

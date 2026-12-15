@@ -19,7 +19,7 @@ const course = parseCourse(
       { title: 'Performance and cost', icon: 'gauge', lessons: [{ slug: 'caching', title: 'Caching lesson', blurb: 'Four.' }] },
     ],
   },
-  ['az-failure', 'caching'],
+  [{ slug: 'az-failure', pillar: 'Reliability' }, { slug: 'caching', pillar: 'Reliability' }],
 );
 
 const draw = () => render(<CourseNav course={course} slug="az-failure" />);
@@ -92,5 +92,63 @@ describe('CourseNav', () => {
     for (const p of reach.filter((r) => r !== current)) {
       expect(p.style.strokeDashoffset).toBe(p.style.strokeDasharray);
     }
+  });
+});
+
+const systemsCourse = parseCourse(
+  {
+    sections: [
+      { title: 'Foundations', icon: 'layers', lessons: [{ slug: 'a', title: 'Lesson A', blurb: 'A.' }] },
+      {
+        title: 'Real-world systems',
+        icon: 'blocks',
+        systems: [
+          {
+            slug: 'ts',
+            title: 'Ticket selling',
+            blurb: 'TS.',
+            parts: [
+              { slug: 'ts-1', title: 'Requirements and estimates', blurb: 'P1.' },
+              { slug: 'ts-2', title: 'v1 design', blurb: 'P2.' },
+            ],
+          },
+          { slug: 'pu', title: 'Photo upload pipeline', blurb: 'PU.', parts: [{ slug: 'pu-1', title: 'Requirements', blurb: 'Q1.' }] },
+        ],
+      },
+    ],
+  },
+  [{ slug: 'a', pillar: 'Reliability' }, { slug: 'ts-2' }],
+);
+const toggle = (name: string) => screen.getByRole('button', { name });
+
+describe('CourseNav with systems', () => {
+  test("opens the current part's section and system", () => {
+    render(<CourseNav course={systemsCourse} slug="ts-2" />);
+    expect(toggle('Real-world systems')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Ticket selling')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'v1 design' })).toHaveAttribute('aria-current', 'page');
+    const soon = screen.getByText('Requirements and estimates').closest('.cn-item')!;
+    expect(soon.tagName).toBe('SPAN');
+    expect(within(soon as HTMLElement).getByText('soon')).toBeInTheDocument();
+  });
+
+  test('starts other systems closed', () => {
+    render(<CourseNav course={systemsCourse} slug="ts-2" />);
+    const other = toggle('Photo upload pipeline');
+    expect(other).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(other.getAttribute('aria-controls')!)).toHaveAttribute('inert');
+  });
+
+  test('toggles a system', () => {
+    render(<CourseNav course={systemsCourse} slug="ts-2" />);
+    const other = toggle('Photo upload pipeline');
+    fireEvent.click(other);
+    expect(other).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(other.getAttribute('aria-controls')!)).not.toHaveAttribute('inert');
+  });
+
+  test('keeps the systems section closed on a lesson page', () => {
+    render(<CourseNav course={systemsCourse} slug="a" />);
+    expect(toggle('Real-world systems')).toHaveAttribute('aria-expanded', 'false');
   });
 });

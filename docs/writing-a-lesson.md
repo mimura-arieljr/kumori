@@ -4,7 +4,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 
 ## Shape
 
-- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
+- `slug`, `title`, `intro`, `pillar` (Well-Architected pillar; required for a course lesson, left out for a part of a real-world system), `lastChecked` (`YYYY-MM-DD`; the footer's "as of" month is the newest one across lessons).
 - Sources are not listed in the lesson. Every AWS page any lesson relies on lives once in `site/src/content/sources.yaml`, as `<id>: { guide, title, url, service? }`. `guide` is the guide or site ("RDS User Guide"), `title` the page title in it. `service` is the icon name of the service the page covers (it sets the dot color under the lesson); leave it out for general guidance such as the Builders' Library or Well-Architected. A lesson cites ids in `sourceRefs`, `numbers[].source` and `fix` rows; its source list (and the numbers shown under the lesson) is built from first use, main track first, then each scenario. Reuse an existing id when another lesson already cites the same page.
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
@@ -22,6 +22,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
+  - `tradeoff`: "why this and not that", as `{ question, options }`, with 2 or 3 options `{ name, pro, con, chosen? }` and exactly one `chosen: true`. Shown in the step panel after the change list. Its claims follow the sourcing rules like `body`: back them with the step's `sourceRefs`.
   - `fix`: only on a scenario's last step. Three rows, `detect`, `recover` and `prevent`, each `{ text, source }`: one sentence and the Well-Architected best practice behind it. Each row's `source` must also be in the step's `sourceRefs`.
 - `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved. Each scenario ends with a "Fix it" step that has `fix` (tag `{ label: Fix, tone: good }`, title starting "Fix it: ").
 - `closing`: the "what would you change?" question shown on the last main step.
@@ -46,7 +47,9 @@ Hidden nodes count, since they appear later. The error names the parts, so you k
 
 ## Adding a course
 
-A course is a section in `site/src/content/course.yaml`, with a `title`, an `icon` and its `lessons`. The icon shows beside the course name in the sidebar. It must be one of the names in `site/src/components/player/CourseIcon.tsx`; to add one, draw a simple 24 x 24 line icon there (paths only, no fill), not an AWS service icon.
+A course is a section in `site/src/content/course.yaml`, with a `title`, an `icon` and either its `lessons` or its `systems`.
+
+The Real-world systems course holds `systems`: `{ slug, title, blurb, parts }`, where `parts` is a list of `{ slug, title, blurb }` in order. Each part is an ordinary lesson file without a `pillar`; its page shows the system and "Part N of M" instead. A part without a file shows as "soon". Lessons and systems share one numbering on the home page; parts are numbered within their system. The icon shows beside the course name in the sidebar. It must be one of the names in `site/src/components/player/CourseIcon.tsx`; to add one, draw a simple 24 x 24 line icon there (paths only, no fill), not an AWS service icon.
 
 ## Adding a service
 
@@ -69,6 +72,7 @@ A diagram part needs an icon and a short description. To add one:
 1. Look every AWS fact up first with the AWS MCP Server (`search_documentation`, `read_documentation`) and the matching AWS skill.
 2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
-4. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
-5. Update `lastChecked` whenever you re-check the sources.
-6. No em dashes anywhere (the build rejects them).
+4. Prefer AWS documentation. Cite an AWS blog post only when no docs page covers the fact, with `guide: "AWS blog: <blog name>"` (the build checks the label).
+5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
+6. Update `lastChecked` whenever you re-check the sources.
+7. No em dashes anywhere (the build rejects them).

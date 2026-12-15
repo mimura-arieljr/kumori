@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 
 const { lesson } = Astro.props as { lesson: Lesson };
 const lessons = await loadLessons(resolve('src/content/lessons'), resolve('src/content/sources.yaml'));
-const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map((l) => l.slug));
+const course = await loadCourse(resolve('src/content/course.yaml'), lessons.map(({ slug, pillar }) => ({ slug, pillar })));
 const services = await loadServices(resolve('src/content/services.yaml'));
 ---
 <Base title={`${lesson.title} | kumori`} description={lesson.intro}>
