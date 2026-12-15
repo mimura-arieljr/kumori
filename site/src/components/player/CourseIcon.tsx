@@ -6,7 +6,7 @@ export const COURSE_ICONS = {
   // Shield with a tick: staying up.
   shield: ['M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z', 'm9 12 2 2 4-4'],
   // Gauge: speed and spend.
-  gauge: ['M4 17a8 8 0 1 1 16 0', 'm12 17 4-5'],
+  gauge: ['M3 16a9 9 0 0 1 18 0', 'm12 16 4.5-5', 'M5 20h14'],
 } as const;
 
 export type CourseIconName = keyof typeof COURSE_ICONS;
