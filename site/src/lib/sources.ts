@@ -44,3 +44,11 @@ export async function loadSources(file: string): Promise<SourceMap> {
     throw new Error(`${basename(file)}: ${(e as Error).message}`);
   }
 }
+
+// Shared sources no lesson cites; listed so the build can fail on them.
+export function unusedSourceIssues(sources: SourceMap, lessons: { sources: Source[] }[]): string[] {
+  const cited = new Set(lessons.flatMap((l) => l.sources.map((s) => s.id)));
+  return Object.keys(sources)
+    .filter((id) => !cited.has(id))
+    .map((id) => `source "${id}" is not cited by any lesson`);
+}

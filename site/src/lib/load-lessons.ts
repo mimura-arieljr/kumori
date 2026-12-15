@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parse } from 'yaml';
 import { parseLesson, type Lesson } from './lesson-schema';
-import { loadSources } from './sources';
+import { loadSources, unusedSourceIssues } from './sources';
 
 export async function loadLessons(dir: string, sourcesFile: string): Promise<Lesson[]> {
   const sources = await loadSources(sourcesFile);
@@ -21,5 +21,7 @@ export async function loadLessons(dir: string, sourcesFile: string): Promise<Les
     }
     lessons.push(lesson);
   }
+  const unused = unusedSourceIssues(sources, lessons);
+  if (unused.length) throw new Error(`${basename(sourcesFile)}:\n- ${unused.join('\n- ')}`);
   return lessons.sort((a, b) => a.slug.localeCompare(b.slug));
 }
