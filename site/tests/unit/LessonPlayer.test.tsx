@@ -12,9 +12,9 @@ const lesson = parseLesson(rawFixture());
 const course = parseCourse(
   {
     sections: [
-      { title: 'Foundations', lessons: [{ slug: 'first', title: 'First lesson', blurb: 'One.' }] },
-      { title: 'Reliability', lessons: [{ slug: 'valid-lesson', title: 'Sample lesson', blurb: 'Two.' }] },
-      { title: 'Later', lessons: [{ slug: 'third', title: 'Third lesson', blurb: 'Three.' }] },
+      { title: 'Foundations', icon: 'layers', lessons: [{ slug: 'first', title: 'First lesson', blurb: 'One.' }] },
+      { title: 'Reliability', icon: 'shield', lessons: [{ slug: 'valid-lesson', title: 'Sample lesson', blurb: 'Two.' }] },
+      { title: 'Later', icon: 'gauge', lessons: [{ slug: 'third', title: 'Third lesson', blurb: 'Three.' }] },
     ],
   },
   ['valid-lesson'],

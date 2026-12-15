@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { COURSE_ICON_NAMES, type CourseIconName } from '../components/player/CourseIcon';
 
 export interface CourseEntry {
   slug: string;
@@ -11,6 +12,7 @@ export interface CourseEntry {
 }
 export interface CourseSection {
   title: string;
+  icon: CourseIconName;
   entries: CourseEntry[];
 }
 export interface Course {
@@ -22,6 +24,7 @@ const schema = z.object({
     .array(
       z.object({
         title: z.string().min(1),
+        icon: z.enum(COURSE_ICON_NAMES),
         lessons: z
           .array(z.object({ slug: z.string().regex(/^[a-z0-9-]+$/), title: z.string().min(1), blurb: z.string().min(1) }))
           .min(1),
@@ -41,6 +44,7 @@ export function parseCourse(raw: unknown, lessonSlugs: string[]): Course {
   let number = 0;
   const sections = result.data.sections.map((s) => ({
     title: s.title,
+    icon: s.icon,
     entries: s.lessons.map((l) => {
       if (seen.has(l.slug)) issues.push(`duplicate lesson slug "${l.slug}"`);
       seen.add(l.slug);
