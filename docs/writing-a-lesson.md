@@ -31,7 +31,7 @@ All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique withi
 
 ## Source link check
 
-Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold.
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold. A Well-Architected practice page can also fail as "renumbered": the URL still loads but lands on the framework home, because that practice was renumbered or removed. Find the practice's current id in the framework and update the source.
 
 ## Diagram layout checks
 
@@ -73,6 +73,6 @@ A diagram part needs an icon and a short description. To add one:
 2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
 4. Prefer AWS documentation. Cite an AWS blog post only when no docs page covers the fact, with `guide: "AWS blog: <blog name>"` (the build checks the label).
-5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
+5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, any part of the framework: `ops`, `sec`, `rel`, `perf`, `cost`, `sus` or `fnd`; guide named for its pillar, such as "Well-Architected Security Pillar"; title as the page heading). Read the page first: the framework is revised from time to time and practices get new ids. If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
 6. Update `lastChecked` whenever you re-check the sources.
 7. No em dashes anywhere (the build rejects them).

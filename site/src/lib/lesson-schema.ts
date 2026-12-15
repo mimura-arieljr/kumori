@@ -157,7 +157,8 @@ function duplicateIssues(kind: string, ids: string[]): string[] {
   return issues;
 }
 
-export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/rel\d{2}-bp\d{2}\.html$/;
+// A best practice page in any part of the framework (ops, sec, rel, perf, cost, sus, fnd).
+export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/(ops|sec|rel|perf|cost|sus|fnd)\d{2}-bp\d{2}\.html$/;
 const DAY_MS = 86_400_000;
 
 // Rules every lesson follows; today is the build date (UTC, YYYY-MM-DD).

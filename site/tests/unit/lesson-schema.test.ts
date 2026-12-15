@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { LessonValidationError, parseLesson } from '../../src/lib/lesson-schema';
+import { LessonValidationError, parseLesson, WA_PRACTICE_URL } from '../../src/lib/lesson-schema';
 import { KNOWN_ISSUES, knownIssueProblems } from '../../src/lib/diagram-lint';
 import { fixtureSources, rawFixture } from '../helpers';
 
@@ -310,6 +310,17 @@ describe('content rules', () => {
     const raw = rawFixture();
     raw.scenarios[0].steps[0].fix.detect.source = 'src-a';
     expect(issuesFor(raw).join('\n')).toContain('scenario "kill-app" step "k1": fix detect must cite a Well-Architected best practice page');
+  });
+
+  test('a fix row may cite a practice from any part of the framework', () => {
+    const base = 'https://docs.aws.amazon.com/wellarchitected/latest/framework/';
+    for (const id of ['rel11-bp01', 'sec05-bp02', 'ops04-bp01', 'perf02-bp03', 'cost07-bp01', 'sus02-bp01', 'fnd05-bp01']) {
+      expect(WA_PRACTICE_URL.test(`${base}${id}.html`), id).toBe(true);
+    }
+    // A question page or a pillar's own page is not a best practice.
+    for (const url of [`${base}sec05.html`, 'https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_network.html', `${base}abc05-bp01.html`]) {
+      expect(WA_PRACTICE_URL.test(url), url).toBe(false);
+    }
   });
 
   test('allows lastChecked one day ahead of UTC (Sydney time)', () => {

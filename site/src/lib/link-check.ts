@@ -1,7 +1,8 @@
-import type { Lesson } from './lesson-schema';
+import { WA_PRACTICE_URL, type Lesson } from './lesson-schema';
 import type { Services } from './services';
 
-export type LinkResult = { url: string; ok: boolean; status: number | 'error' };
+// - "renumbered": a Well-Architected practice page that loads but no longer shows that practice.
+export type LinkResult = { url: string; ok: boolean; status: number | 'error' | 'renumbered' };
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 // Every source and service url, once each.
@@ -10,6 +11,20 @@ export function collectUrls(lessons: Lesson[], services: Services): string[] {
   for (const l of lessons) for (const s of l.sources) urls.add(s.url);
   for (const s of Object.values(services)) if (s.url) urls.add(s.url);
   return [...urls].sort();
+}
+
+// "SEC05-BP01" for a practice page url, else null.
+export function practiceId(url: string): string | null {
+  if (!WA_PRACTICE_URL.test(url)) return null;
+  return url.slice(url.lastIndexOf('/') + 1, -'.html'.length).toUpperCase();
+}
+
+// - A removed practice's url still loads, then redirects to the framework home.
+// - So the page's title must still start with the practice id.
+export function practiceHeadingOk(url: string, html: string): boolean {
+  const id = practiceId(url);
+  const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1].trim().toUpperCase() ?? '';
+  return id !== null && title.startsWith(`${id} `);
 }
 
 // GET the page; one retry after a network error, a 5xx or a 429.
@@ -24,6 +39,7 @@ export async function checkUrl(url: string, fetcher: Fetcher = fetch, { retryDel
         signal: AbortSignal.timeout(timeoutMs),
       });
       status = res.status;
+      if (res.ok && practiceId(url) && !practiceHeadingOk(url, await res.text())) return { url, ok: false, status: 'renumbered' };
       if (res.ok) return { url, ok: true, status };
       if (status < 500 && status !== 429) break;
     } catch {

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { checkUrl, collectUrls } from '../../src/lib/link-check';
+import { checkUrl, collectUrls, practiceHeadingOk, practiceId } from '../../src/lib/link-check';
 import { parseLesson } from '../../src/lib/lesson-schema';
 import type { Services } from '../../src/lib/services';
 import { fixtureSources, rawFixture } from '../helpers';
@@ -56,5 +56,31 @@ describe('checkUrl', () => {
     expect(new Headers(init.headers).get('user-agent')).toBe('kumori-link-check');
     expect(init.redirect).toBe('follow');
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('renumbered Well-Architected practices', () => {
+  const url = 'https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html';
+
+  test('practiceId reads the id from a practice url', () => {
+    expect(practiceId(url)).toBe('SEC05-BP01');
+    expect(practiceId('https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html')).toBeNull();
+  });
+
+  test('a practice page passes only when its title starts with its id', () => {
+    expect(practiceHeadingOk(url, '<title>SEC05-BP01 Create network layers - AWS Well-Architected Framework</title>')).toBe(true);
+    // A removed practice: the page still loads, then sends you to the framework home.
+    expect(practiceHeadingOk(url, '<title>AWS Well-Architected Framework</title><meta http-equiv="refresh" content="0;URL=framework.html">')).toBe(false);
+  });
+
+  test('checkUrl flags a renumbered practice', async () => {
+    const fetcher = async () => new Response('<title>AWS Well-Architected Framework</title>', { status: 200 });
+    const gone = 'https://docs.aws.amazon.com/wellarchitected/latest/framework/sec04-bp04.html';
+    expect(await checkUrl(gone, fetcher, noWait)).toEqual({ url: gone, ok: false, status: 'renumbered' });
+  });
+
+  test('checkUrl passes a practice whose title still matches', async () => {
+    const fetcher = async () => new Response('<title>SEC05-BP01 Create network layers - AWS Well-Architected Framework</title>', { status: 200 });
+    expect(await checkUrl(url, fetcher, noWait)).toEqual({ url, ok: true, status: 200 });
   });
 });
