@@ -123,15 +123,17 @@ steps:
     changes:
       - { text: The app calls the payment provider }
       - { text: "Same payment id on every retry", tone: warn }
-      - { text: No answer before the hold ends? The seat goes back }
+      - { text: "No answer is not a no: check before reselling", tone: warn }
     metrics:
       seat: { value: Held, tone: warn }
     badges: { app-a: { text: calling payment provider, tone: warn } }
     body: >-
       The fan pays. The payment provider is another company, outside AWS, so it is not in the
       diagram: the app calls it over the internet. The app sends the same payment id on every
-      retry, so a retried request cannot charge twice. If payment fails, or no answer arrives
-      before the hold ends, the seat goes back on sale.
+      retry, so a provider that supports idempotency keys charges only once. If payment fails,
+      the seat goes back on sale. No answer is different: the charge may still have gone
+      through, so the app must check with the provider before reselling the seat. Part 4
+      breaks this on purpose.
     highlight: [fans-lb, lb-app-a]
     sourceRefs: [wa-idempotent]
 
@@ -160,7 +162,7 @@ steps:
     metrics:
       seat: { value: Sold, tone: good }
     body: >-
-      AWS's compute guide starts from one question: how much do you want to control? v1 runs
+      AWS's compute guide starts by asking how you want to build and operate the app. v1 runs
       the app on EC2 servers in an Auto Scaling group across both zones. Lambda would be the
       better pick for a team that would rather not manage servers at all.
     highlight: [lb-app-a, lb-app-b]
@@ -172,8 +174,8 @@ steps:
           con: You size and look after the servers yourself.
           chosen: true
         - name: AWS Lambda
-          pro: No servers to manage. You write the code and Lambda runs it for each request.
-          con: The app becomes functions, with their own limits to plan around.
+          pro: Runs your code with no servers to manage.
+          con: Its own limits to plan around, and less control over the runtime than servers or containers.
     sourceRefs: [compute-choose, asg-az]
 
 closing: >-
