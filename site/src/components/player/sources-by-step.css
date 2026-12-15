@@ -301,6 +301,18 @@
   opacity: 0;
   transform: translateY(12px);
 }
+/* The jump link's arrival: one ring pulse on the step's number. */
+.rail-step[data-arrived] .rail-node {
+  animation: kumori-arrive 600ms ease-out;
+}
+@keyframes kumori-arrive {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
 /* Steps take focus from the jump link; show the ring for keyboard focus only. */
 .rail-step:focus {
   outline: none;
@@ -316,6 +328,9 @@
   .lesson-sources .rail-step,
   .lesson-sources .src-cards > li {
     transition: none;
+  }
+  .rail-step[data-arrived] .rail-node {
+    animation: none;
   }
 }
 

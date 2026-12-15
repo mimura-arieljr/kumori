@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 const STEP = '.rail-step';
 const reveal = (el: Element) => el.setAttribute('data-revealed', '');
@@ -45,7 +45,8 @@ export function useReveal(root: RefObject<HTMLElement | null>, revealAll: boolea
     };
   }, [root]);
 
-  useEffect(() => {
+  // Layout effect: a jump reveals before it scrolls (it renders with flushSync first).
+  useLayoutEffect(() => {
     if (revealAll) root.current?.querySelectorAll(STEP).forEach(reveal);
   }, [root, revealAll]);
 

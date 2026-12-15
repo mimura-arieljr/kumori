@@ -253,3 +253,34 @@ test('reduced motion: sources are visible without scrolling', async ({ page }) =
   await expect(page.locator('.lesson-sources')).not.toHaveClass(/reveal-ready/);
   expect(await card.evaluate((el) => getComputedStyle(el.closest('.rail-step')!).opacity)).toBe('1');
 });
+
+test('the jump glides and pulses the target', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await page.keyboard.press('ArrowRight');
+  const start = await page.evaluate(() => window.scrollY);
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  await page.waitForTimeout(100);
+  const mid = await page.evaluate(() => window.scrollY);
+  const target = page.locator('#sources-main-normal-traffic');
+  await expect(target).toHaveAttribute('data-arrived', '');
+  await expect(target).toBeInViewport();
+  const end = await page.evaluate(() => window.scrollY);
+  expect(mid).toBeGreaterThan(start);
+  expect(mid).toBeLessThan(end);
+  expect(await target.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  await expect(target).toBeFocused();
+});
+
+test('reduced motion: the jump is instant', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await page.keyboard.press('ArrowRight');
+  await panel(page).getByRole('link', { name: /Sources for this step/ }).click();
+  const right = await page.evaluate(() => window.scrollY);
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => window.scrollY)).toBe(right);
+  await expect(page.locator('#sources-main-normal-traffic')).toBeInViewport();
+  await expect(page.locator('#sources-main-normal-traffic')).not.toHaveAttribute('data-arrived');
+});
