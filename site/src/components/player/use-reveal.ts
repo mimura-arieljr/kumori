@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-const STEP = '.rail-step';
+// Rail steps, plus the heading, the lesson label and the Break it card around them.
+const STEP = '.rail-step, .sources-head, .lane-lesson > .eyebrow, .lane-break';
 // - "scroll": reached the screen while scrolling, so it animates in.
 // - "now": shown as is (on screen at load, deep link, or after a jump).
 type How = 'scroll' | 'now';
 const reveal = (el: Element, how: How) => el.setAttribute('data-revealed', how);
 
-// - Marks each rail step `data-revealed` the first time it reaches the screen.
+// - Marks each rail step (and the parts around the rail) `data-revealed` the first time it reaches the screen.
 // - Returns true once that is running; CSS hides unrevealed steps only then.
 // - Off under reduced motion or without IntersectionObserver: everything stays shown.
 export function useReveal(root: RefObject<HTMLElement | null>, revealAll: boolean): boolean {
@@ -33,7 +34,7 @@ export function useReveal(root: RefObject<HTMLElement | null>, revealAll: boolea
     );
     // New steps appear when a Break it scenario opens, so scan on every change.
     const scan = () => {
-      for (const s of el.querySelectorAll(`${STEP}:not([data-revealed])`)) {
+      for (const s of el.querySelectorAll(`:is(${STEP}):not([data-revealed])`)) {
         if (all.current || deepLink) reveal(s, 'now');
         else io.observe(s);
       }
@@ -55,7 +56,7 @@ export function useReveal(root: RefObject<HTMLElement | null>, revealAll: boolea
 
   // Layout effect: a jump reveals before it scrolls (it renders with flushSync first).
   useLayoutEffect(() => {
-    if (revealAll) root.current?.querySelectorAll(`${STEP}:not([data-revealed])`).forEach((s) => reveal(s, 'now'));
+    if (revealAll) root.current?.querySelectorAll(`:is(${STEP}):not([data-revealed])`).forEach((s) => reveal(s, 'now'));
   }, [root, revealAll]);
 
   return ready;

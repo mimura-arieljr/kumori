@@ -197,6 +197,32 @@ describe('SourcesByStep scroll reveal', () => {
     expect(FakeIO.all.some((io) => io.unobserve.mock.calls.some(([el]) => el === first))).toBe(true);
   });
 
+  test('the heading, the lesson label and the Break it card reveal like steps', () => {
+    withIO();
+    renderRail();
+    const parts = ['.sources-head', '.lane-lesson > .eyebrow', '.lane-break'].map((q) => document.querySelector(q)!);
+    for (const el of parts) {
+      expect(el).not.toHaveAttribute('data-revealed');
+      FakeIO.trigger(el);
+      expect(el).toHaveAttribute('data-revealed', 'scroll');
+    }
+  });
+
+  test('revealAll also shows the heading and the Break it card', () => {
+    withIO();
+    const { rerender } = render(<Harness stepIndex={1} initial="kill-app" />);
+    rerender(<Harness stepIndex={1} initial="kill-app" revealAll />);
+    for (const q of ['.sources-head', '.lane-lesson > .eyebrow', '.lane-break']) expect(document.querySelector(q)).toHaveAttribute('data-revealed', 'now');
+  });
+
+  test('Break it rows get a stagger index', () => {
+    withIO();
+    renderRail();
+    const rows = [...document.querySelectorAll<HTMLElement>('.lane-break .scenario')];
+    expect(rows.length).toBeGreaterThan(1);
+    rows.forEach((r, i) => expect(r.style.getPropertyValue('--i')).toBe(String(Math.min(i, 6))));
+  });
+
   test('revealAll reveals every step', () => {
     withIO();
     const { rerender } = render(<Harness stepIndex={1} initial="kill-app" />);

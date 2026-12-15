@@ -84,7 +84,7 @@ export function SourcesByStep({ groups, services, open, onOpenChange, revealAll 
 
   return (
     <section ref={root} className={`lesson-sources${ready ? ' reveal-ready' : ''}${revealAll ? ' reveal-all' : ''}`} aria-labelledby="sources-h">
-      <header>
+      <header className="sources-head">
         <h2 id="sources-h">Sources</h2>
         <p className="sub">AWS references. Each step lists the pages it relies on.</p>
       </header>
@@ -105,12 +105,12 @@ export function SourcesByStep({ groups, services, open, onOpenChange, revealAll 
               </h3>
               <p className="hint">Open a scenario to see its steps.</p>
             </div>
-            {scenarios.map((g) => {
+            {scenarios.map((g, i) => {
               const isOpen = g.id === open;
               const panel = `sources-scn-${g.id}`;
               const refs = [...new Set(g.steps.flatMap((s) => s.sources.map((x) => x.ref)))].sort((a, b) => a - b);
               return (
-                <div key={g.id} className="scenario">
+                <div key={g.id} className="scenario" style={{ '--i': Math.min(i, 6) } as CSSProperties}>
                   <h4>
                     <button
                       type="button"
