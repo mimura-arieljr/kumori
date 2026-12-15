@@ -43,6 +43,16 @@ const stepSchema = z.object({
   sourceRefs: z.array(id).default([]),
   // Only on a scenario's last step: how to detect, recover from and prevent the failure.
   fix: z.object({ detect: fixRow, recover: fixRow, prevent: fixRow }).optional(),
+  // "Why this and not that": two or three options, exactly one chosen.
+  tradeoff: z
+    .object({
+      question: z.string().min(1),
+      options: z
+        .array(z.object({ name: z.string().min(1), pro: z.string().min(1), con: z.string().min(1), chosen: z.boolean().default(false) }))
+        .min(2)
+        .max(3),
+    })
+    .optional(),
 });
 
 const scenarioSchema = z.object({ id: anchorId, label: z.string().min(1), steps: z.array(stepSchema).min(1) });
@@ -113,6 +123,7 @@ export type Step = z.infer<typeof stepSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
 export type FixRow = z.infer<typeof fixRow>;
 export type Fix = NonNullable<Step['fix']>;
+export type Tradeoff = NonNullable<Step['tradeoff']>;
 export type Frame = z.infer<typeof frameSchema>;
 export type DiagramNode = z.infer<typeof nodeSchema>;
 export type Edge = z.infer<typeof edgeSchema>;
@@ -204,6 +215,9 @@ function crossReferenceIssues(lesson: Lesson, known: Set<string>): string[] {
     if (isScenario && last && !last.fix) issues.push(`${track}: last step "${last.id}" needs a fix`);
     for (const step of steps) {
       const where = `${track} step "${step.id}"`;
+      if (step.tradeoff && step.tradeoff.options.filter((o) => o.chosen).length !== 1) {
+        issues.push(`${where}: a trade-off needs exactly one chosen option`);
+      }
       if (step.fix) {
         if (!isScenario || step !== last) issues.push(`${where}: fix belongs only on a scenario's last step`);
         for (const phase of FIX_PHASES) {

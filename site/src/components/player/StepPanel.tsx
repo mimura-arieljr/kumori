@@ -103,6 +103,33 @@ export function StepPanel(p: Props) {
           </div>
         )}
 
+        {step.tradeoff && (
+          <div className="tradeoff">
+            <h3>Trade-off</h3>
+            <p className="tradeoff-q">{step.tradeoff.question}</p>
+            <ul aria-label="Options">
+              {step.tradeoff.options.map((o) => (
+                <li key={o.name} data-chosen={o.chosen ? '' : undefined}>
+                  <p className="tradeoff-name">
+                    <b>{o.name}</b>
+                    {o.chosen && (
+                      <span className="tag" data-tone="good">
+                        Chosen
+                      </span>
+                    )}
+                  </p>
+                  <p>
+                    <span className="tradeoff-label">Pro:</span> {o.pro}
+                  </p>
+                  <p>
+                    <span className="tradeoff-label">Con:</span> {o.con}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {step.numbers.length > 0 && (
           <div>
             <h3>Numbers</h3>

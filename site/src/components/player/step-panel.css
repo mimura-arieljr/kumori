@@ -262,3 +262,43 @@ kbd {
     animation: none;
   }
 }
+
+/* Trade-off: one card per option; the chosen one has an accent edge. */
+.step-panel .tradeoff-q {
+  margin: 0 0 8px;
+  font-size: var(--fs-secondary);
+  line-height: 1.5;
+}
+.step-panel .tradeoff ul {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step-panel .tradeoff li {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-secondary);
+  line-height: 1.45;
+}
+.step-panel .tradeoff li[data-chosen] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.step-panel .tradeoff li p {
+  margin: 0;
+}
+.step-panel .tradeoff li .tradeoff-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.step-panel .tradeoff-label {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+

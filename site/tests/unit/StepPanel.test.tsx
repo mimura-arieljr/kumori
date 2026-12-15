@@ -204,3 +204,29 @@ describe('StepPanel parts', () => {
   });
 });
 
+describe('StepPanel trade-off', () => {
+  test('shows a trade-off', () => {
+    const step = {
+      ...s2,
+      tradeoff: {
+        question: 'Where do seat holds live?',
+        options: [
+          { name: 'RDS', pro: 'Transactions.', con: 'Instances to size.', chosen: true },
+          { name: 'DynamoDB', pro: 'Scales on its own.', con: 'New data model.', chosen: false },
+        ],
+      },
+    };
+    panel({ step });
+    expect(screen.getByRole('heading', { name: 'Trade-off' })).toBeInTheDocument();
+    expect(screen.getByText('Where do seat holds live?')).toBeInTheDocument();
+    const items = within(screen.getByRole('list', { name: 'Options' })).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveAttribute('data-chosen');
+    expect(within(items[0]).getByText('Chosen')).toBeInTheDocument();
+    expect(within(items[0]).getByText('RDS')).toBeInTheDocument();
+    expect(items[0]).toHaveTextContent('Pro: Transactions.');
+    expect(items[0]).toHaveTextContent('Con: Instances to size.');
+    expect(items[1]).not.toHaveAttribute('data-chosen');
+    expect(within(items[1]).queryByText('Chosen')).toBeNull();
+  });
+});

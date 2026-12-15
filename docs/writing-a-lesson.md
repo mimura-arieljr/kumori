@@ -22,6 +22,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
+  - `tradeoff`: "why this and not that", as `{ question, options }`, with 2 or 3 options `{ name, pro, con, chosen? }` and exactly one `chosen: true`. Shown in the step panel after the change list. Its claims follow the sourcing rules like `body`: back them with the step's `sourceRefs`.
   - `fix`: only on a scenario's last step. Three rows, `detect`, `recover` and `prevent`, each `{ text, source }`: one sentence and the Well-Architected best practice behind it. Each row's `source` must also be in the step's `sourceRefs`.
 - `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved. Each scenario ends with a "Fix it" step that has `fix` (tag `{ label: Fix, tone: good }`, title starting "Fix it: ").
 - `closing`: the "what would you change?" question shown on the last main step.
