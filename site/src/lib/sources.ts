@@ -4,6 +4,8 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { ICON_NAMES } from '../assets/aws-icons';
 
+const EM_DASH = String.fromCharCode(0x2014);
+
 export const AWS_URL = /^https:\/\/(docs\.)?aws\.amazon\.com\//;
 
 const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
@@ -30,6 +32,9 @@ export function parseSources(raw: unknown): SourceMap {
   if (result.success) {
     for (const [id, s] of Object.entries(result.data)) {
       if (!AWS_URL.test(s.url)) issues.push(`source "${id}": url must be on aws.amazon.com or docs.aws.amazon.com`);
+      for (const [field, value] of Object.entries(s)) {
+        if (value.includes(EM_DASH)) issues.push(`em dash in sources.${id}.${field}`);
+      }
     }
   }
   if (issues.length || !result.success) throw new Error(`Invalid sources.yaml:\n- ${issues.join('\n- ')}`);

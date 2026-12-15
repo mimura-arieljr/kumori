@@ -33,6 +33,12 @@ describe('parseSources', () => {
     expect(messageOf(() => parseSources(raw))).toContain('sources.src-a.service');
   });
 
+  test('rejects an em dash in a record', () => {
+    const raw = fixtureSources();
+    raw['src-a'].guide = `Guide ${String.fromCharCode(0x2014)} A`;
+    expect(messageOf(() => parseSources(raw))).toContain('em dash in sources.src-a.guide');
+  });
+
   test('rejects a url outside aws.amazon.com', () => {
     const raw = fixtureSources();
     raw['src-a'].url = 'https://example.com/x';
