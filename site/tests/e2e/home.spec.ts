@@ -1,13 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { LESSON, expectStep, hydrated, next, open } from './helpers';
 
-test('home shows the course sections and links the ready lesson', async ({ page }) => {
+test('home shows the course sections and links the ready lessons', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: 'Design AWS systems the Well-Architected way.' })).toBeVisible();
   for (const name of ['Foundations', 'Reliability', 'Performance and cost']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
-  await expect(page.getByRole('link', { name: 'Start: Surviving an Availability Zone failure' })).toBeVisible();
+  // With no progress, Start opens the course's first lesson.
+  await expect(page.getByRole('link', { name: 'Start: A request through AWS' })).toBeVisible();
+  await expect(page.locator('a.stop[href="/lessons/request-through-aws/"]')).toBeVisible();
   await page.locator('a.stop[href="/lessons/az-failure/"]').click();
   await expect(page).toHaveURL(LESSON);
 });

@@ -1,0 +1,174 @@
+slug: request-through-aws
+title: A request through AWS
+intro: >-
+  Follow one request from a browser to the database and back, and see where each part lives in
+  the network: what faces the internet, what stays private, and who is allowed to talk to whom.
+pillar: Security
+lastChecked: "2026-12-15"
+
+metrics:
+  - { id: hop, label: Where the request is, short: Hop }
+  - { id: elapsed, label: Time so far (illustrative), short: Time }
+cover: query-db
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 270, y: 12, w: 676, h: 516 } }
+    - { id: vpc, kind: vpc, label: VPC, rect: { x: 290, y: 40, w: 636, h: 474 }, role: The app's own isolated network in this Region. }
+    - id: public
+      kind: public-subnet
+      label: Public subnets (one per Availability Zone)
+      rect: { x: 310, y: 72, w: 596, h: 150 }
+      role: Hold the load balancer. Their route table sends internet traffic to an internet gateway.
+    - id: private
+      kind: private-subnet
+      label: Private subnets (one per Availability Zone)
+      rect: { x: 310, y: 250, w: 596, h: 250 }
+      # Bottom right: the top left is crossed by the line from the load balancer.
+      labelAt: { x: 600, y: 487 }
+      role: Hold the app servers and the database. No route to the internet.
+  nodes:
+    - { id: users, label: You, icon: users, at: { x: 70, y: 270 }, role: A browser asking for the site. }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 175, y: 110 }, role: Answers the name lookup with the load balancer's addresses. }
+    - { id: alb, label: Load balancer, icon: alb, at: { x: 520, y: 150 }, role: The only part that faces the internet. Forwards each request to a healthy app server. }
+    - { id: app1, label: App 1, icon: ec2, at: { x: 400, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
+    - { id: app2, label: App 2, icon: ec2, at: { x: 640, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
+    - { id: db, label: Database, icon: rds, at: { x: 520, y: 445 }, role: Stores the app's data. Accepts connections only from the app servers. }
+    - { id: internet, label: Anyone on the internet, icon: users, at: { x: 150, y: 445 }, defaultState: hidden, role: Anyone who finds the database's address. }
+  edges:
+    - { id: users-dns, from: users, to: dns }
+    - { id: users-alb, from: users, to: alb }
+    - { id: alb-app1, from: alb, to: app1 }
+    - { id: alb-app2, from: alb, to: app2 }
+    - { id: app1-db, from: app1, to: db }
+    - { id: app2-db, from: app2, to: db }
+    - { id: internet-db, from: internet, to: db }
+
+steps:
+  - id: dns
+    title: The browser asks DNS
+    tag: { label: DNS, tone: info }
+    keyIdea: "Before any request, the browser looks up the name and gets the load balancer's addresses."
+    changes:
+      - { text: You type the site's name }
+      - { text: Route 53 answers with the load balancer's addresses }
+    badges: { dns: { text: alias record } }
+    metrics:
+      hop: { value: DNS }
+      elapsed: { value: "about 20 ms" }
+    body: >-
+      You type the site's name. Before sending anything, the browser asks DNS where that name
+      lives. The domain is served by Route 53, which holds an alias record for it. An alias record
+      points at the load balancer itself rather than at fixed addresses, and it works for the bare
+      domain too, such as example.com, where a CNAME record is not allowed. Route 53 answers with
+      the load balancer's addresses, which can change over time as the load balancer scales.
+    highlight: [users-dns]
+    sourceRefs: [route53-elb, route53-faq]
+
+  - id: into-vpc
+    title: Into the VPC
+    tag: { label: Public, tone: info }
+    keyIdea: "Only the load balancer sits where the internet can reach it."
+    changes:
+      - { text: The browser connects to the load balancer }
+      - { text: It lives in public subnets in two or more zones }
+    badges: { alb: { text: public addresses } }
+    metrics:
+      hop: { value: Load balancer }
+      elapsed: { value: "about 25 ms" }
+    body: >-
+      The browser connects to one of those addresses. They belong to an internet-facing
+      Application Load Balancer inside the app's VPC, its own isolated network in AWS. The load
+      balancer sits in public subnets: a subnet is public when its route table sends internet
+      traffic to an internet gateway. An Application Load Balancer needs subnets in at least two
+      Availability Zones and runs a node in each, which is why each band in the diagram stands for
+      one subnet per zone.
+    highlight: [users-alb]
+    sourceRefs: [elb-how-it-works, vpc-igw]
+
+  - id: pick-server
+    title: Pick a server
+    tag: { label: Private, tone: info }
+    keyIdea: "The servers have no public address. Only the load balancer can reach them."
+    changes:
+      - { text: The load balancer forwards to a healthy server }
+      - { text: "Servers: private subnets, private addresses" }
+    badges: { app1: { text: picked, tone: good }, app2: { text: healthy, tone: good } }
+    metrics:
+      hop: { value: App server }
+      elapsed: { value: "about 30 ms" }
+    body: >-
+      The load balancer forwards the request to a healthy app server. The servers live in private
+      subnets, whose route table has no route to an internet gateway, so nothing on the internet
+      can reach them directly. They don't need public addresses either: a load balancer always
+      talks to its targets over private addresses inside the VPC. Here the servers' security group
+      allows traffic only from the load balancer's security group.
+    highlight: [users-alb, alb-app1]
+    sourceRefs: [alb-health, elb-how-it-works, vpc-igw, vpc-sg-rules]
+
+  - id: query-db
+    title: Query the database
+    tag: { label: Data, tone: info }
+    keyIdea: "The database lets in the app servers' security group and nothing else."
+    changes:
+      - { text: The server queries the database }
+      - { text: Public access is off; private address only }
+      - { text: "One inbound rule: from the app servers' group" }
+    badges: { db: { text: private only } }
+    metrics:
+      hop: { value: Database }
+      elapsed: { value: "about 45 ms" }
+    body: >-
+      To build the page, the server queries the database, an Amazon RDS instance that also sits
+      in the private subnets. Two settings keep it reachable only from the app. Its Public access
+      setting is off, so it has only a private address. And its security group has one inbound
+      rule: allow the database port from the app servers' security group. Naming a security group
+      as the source lets every server in that group connect over private addresses, and nothing
+      else.
+    highlight: [users-alb, alb-app1, app1-db]
+    sourceRefs: [rds-vpc-scenarios, rds-vpc-working, vpc-sg-rules]
+
+  - id: answer-back
+    title: The answer goes back
+    tag: { label: Response, tone: good }
+    keyIdea: "Responses need no extra rules: security groups remember the request they answer."
+    changes:
+      - { text: "Database to server to load balancer to you" }
+      - { text: No outbound rules needed for replies }
+    badges: { users: { text: page loaded, tone: good } }
+    metrics:
+      hop: { value: Back to you, tone: good }
+      elapsed: { value: "about 60 ms" }
+    body: >-
+      The database replies, the server builds the page, and the response travels back the way it
+      came: server, load balancer, browser. No extra rules are needed for the way back. Security
+      groups are stateful: they track each allowed connection, so the response to a request that
+      was let in is let out, whatever the outbound rules say.
+    highlight: [users-alb, alb-app1, app1-db]
+    sourceRefs: [sg-tracking]
+
+  - id: recap
+    title: Who can reach whom
+    tag: { label: Recap, tone: info }
+    keyIdea: "Each layer can reach only the next one in."
+    changes:
+      - { text: "Internet: the load balancer only" }
+      - { text: "Load balancer: the app servers" }
+      - { text: "App servers: the database" }
+    metrics:
+      hop: { value: Done, tone: good }
+      elapsed: { value: "about 60 ms" }
+    body: >-
+      From the internet, only the load balancer can be reached: it sits in public subnets, has
+      public addresses, and its security group lets the world in. The app servers accept traffic
+      only from the load balancer, and the database only from the app servers. Each layer reaches
+      only the next one in. The Well-Architected Framework calls this creating network layers:
+      keep the parts that must face the internet apart from the parts, like databases, that never
+      should.
+    highlight: [users-dns, users-alb, alb-app1, alb-app2, app1-db, app2-db]
+    numbers:
+      - { label: Whole trip, value: about 60 ms, kind: illustrative }
+    sourceRefs: [wa-sec05-bp01, vpc-sg-rules]
+
+closing: >-
+  Your team wants a reporting tool in the office to read from the database. What would you add so
+  it can, without turning on Public access or opening the database to the internet?

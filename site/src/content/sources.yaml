@@ -106,3 +106,40 @@ compute-choose:
   guide: AWS Decision Guides
   title: Choosing an AWS compute service
   url: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+route53-faq:
+  guide: Route 53 FAQs
+  title: Amazon Route 53 FAQs
+  service: route53
+  url: https://aws.amazon.com/route53/faqs/
+elb-how-it-works:
+  guide: ELB User Guide
+  title: How Elastic Load Balancing works
+  service: alb
+  url: https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html
+vpc-igw:
+  guide: VPC User Guide
+  title: Enable internet access for a VPC using an internet gateway
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
+vpc-sg-rules:
+  guide: VPC User Guide
+  title: Security group rules
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+rds-vpc-scenarios:
+  guide: RDS User Guide
+  title: Scenarios for accessing a DB instance in a VPC
+  service: rds
+  url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.Scenarios.html
+rds-vpc-working:
+  guide: RDS User Guide
+  title: Working with a DB instance in a VPC
+  service: rds
+  url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html
+sg-tracking:
+  guide: EC2 User Guide
+  title: Amazon EC2 security group connection tracking
+  service: ec2
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html
+wa-sec05-bp01:
+  guide: Well-Architected Security Pillar
+  title: SEC05-BP01 Create network layers
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html
