@@ -21,6 +21,7 @@ function panel(over: Partial<ComponentProps<typeof StepPanel>> = {}) {
     nextTitle: 'Zone B carries everything',
     closing: null,
     pillar: 'Reliability',
+    nextPart: null,
     canBack: true,
     canNext: true,
     onBack: vi.fn(),
@@ -127,6 +128,12 @@ describe('StepPanel', () => {
   test('at the end of a scenario Next reads End of scenario', () => {
     panel({ scenarioLabel: 'Kill App 1', nextTitle: null, canNext: false });
     expect(screen.getByRole('button', { name: 'End of scenario' })).toBeDisabled();
+  });
+
+  test('hides the pillar line when pillar is null', () => {
+    panel({ closing: 'What now?', pillar: null });
+    expect(screen.getByText('What now?')).toBeInTheDocument();
+    expect(screen.queryByText(/Pillar:/)).toBeNull();
   });
 
   test('shows the closing prompt and pillar only when closing is set', () => {

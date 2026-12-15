@@ -384,3 +384,58 @@ describe('LessonPlayer sources jump', () => {
   });
 });
 
+
+describe('LessonPlayer on a part of a system', () => {
+  const partLesson = (() => {
+    const raw = rawFixture();
+    raw.slug = 'ts-1';
+    delete raw.pillar;
+    return parseLesson(raw, fixtureSources());
+  })();
+  const partCourse = (nextReady: boolean) =>
+    parseCourse(
+      {
+        sections: [
+          {
+            title: 'Real-world systems',
+            icon: 'blocks',
+            systems: [
+              {
+                slug: 'ts',
+                title: 'Ticket selling',
+                blurb: 'TS.',
+                parts: [
+                  { slug: 'ts-1', title: 'Requirements and estimates', blurb: 'P1.' },
+                  { slug: 'ts-2', title: 'v1 design', blurb: 'P2.' },
+                  { slug: 'ts-3', title: 'Scale it', blurb: 'P3.' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      nextReady ? [{ slug: 'ts-1' }, { slug: 'ts-2' }] : [{ slug: 'ts-1' }],
+    );
+  const renderPart = (nextReady: boolean) =>
+    render(<LessonPlayer lesson={partLesson} services={services} course={partCourse(nextReady)} />);
+
+  test('shows the system crumb on a part', () => {
+    renderPart(true);
+    expect(screen.getByText('Real-world systems / Ticket selling / Part 1 of 3')).toBeInTheDocument();
+  });
+
+  test('links the next part on the last main step when it is ready', () => {
+    renderPart(true);
+    expect(panel().queryByRole('link', { name: /Next: Part 2/ })).toBeNull();
+    next();
+    counter('Step 2 of 2');
+    expect(panel().getByRole('link', { name: 'Next: Part 2, v1 design' })).toHaveAttribute('href', '/lessons/ts-2/');
+  });
+
+  test('shows no next link when the next part is not ready', () => {
+    renderPart(false);
+    next();
+    counter('Step 2 of 2');
+    expect(panel().queryByRole('link', { name: /Next: Part 2/ })).toBeNull();
+  });
+});

@@ -161,6 +161,15 @@
   margin: 0;
   font-size: var(--fs-secondary);
 }
+/* The next part of a real-world system, shown at the end of a part. */
+.step-panel .next-part {
+  margin: 10px 0 0;
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+}
+.step-panel .next-part a {
+  color: var(--accent);
+}
 .step-panel .nums {
   list-style: none;
   margin: 0;

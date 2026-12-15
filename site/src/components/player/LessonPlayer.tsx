@@ -127,7 +127,14 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   const scenarioLabel = lesson.scenarios.find((s) => s.id === scenarioId)?.label ?? null;
   const mainIndex = state.track.kind === 'main' ? state.stepIndex : state.track.returnTo;
   const where = locate(course, lesson.slug);
-  const { n, total: lessonCount } = where.kind === 'lesson' ? where : { n: 0, total: 0 };
+  const crumb =
+    where.kind === 'lesson'
+      ? `${lesson.pillar} / Lesson ${where.n} of ${where.total}`
+      : `${where.section} / ${where.system.title} / Part ${where.part.part} of ${where.system.parts.length}`;
+  const nextPart =
+    where.kind === 'part' && where.next?.ready
+      ? { href: `/lessons/${where.next.slug}/`, part: where.next.part, title: where.next.title }
+      : null;
   const stepLabel = scenarioLabel ? `${scenarioLabel}, step ${state.stepIndex + 1}` : `step ${state.stepIndex + 1}`;
 
   const onPart = (e: PartEvent) => {
@@ -160,9 +167,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
             <a href="/" className="crumb-home">
               All lessons
             </a>
-            <span>
-              {lesson.pillar} / Lesson {n} of {lessonCount}
-            </span>
+            <span>{crumb}</span>
           </p>
           <h1>{lesson.title}</h1>
           <p className="intro">{lesson.intro}</p>
@@ -281,7 +286,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         }}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
-        pillar={lesson.pillar ?? ''}
+        pillar={lesson.pillar ?? null}
+        nextPart={nextPart}
         canBack={state.stepIndex > 0}
         canNext={state.stepIndex < total - 1}
         onBack={() => dispatch({ type: 'back' })}
