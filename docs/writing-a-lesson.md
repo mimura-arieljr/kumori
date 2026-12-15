@@ -72,6 +72,7 @@ A diagram part needs an icon and a short description. To add one:
 1. Look every AWS fact up first with the AWS MCP Server (`search_documentation`, `read_documentation`) and the matching AWS skill.
 2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
-4. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
-5. Update `lastChecked` whenever you re-check the sources.
-6. No em dashes anywhere (the build rejects them).
+4. Prefer AWS documentation. Cite an AWS blog post only when no docs page covers the fact, with `guide: "AWS blog: <blog name>"` (the build checks the label).
+5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
+6. Update `lastChecked` whenever you re-check the sources.
+7. No em dashes anywhere (the build rejects them).

@@ -39,6 +39,18 @@ describe('parseSources', () => {
     expect(messageOf(() => parseSources(raw))).toContain('em dash in sources.src-a.guide');
   });
 
+  test('rejects a blog source without an AWS blog guide', () => {
+    const raw = fixtureSources();
+    raw['src-a'] = { guide: 'Networking', title: 'A post', url: 'https://aws.amazon.com/blogs/networking-and-content-delivery/x/' };
+    expect(messageOf(() => parseSources(raw))).toContain('source "src-a": an AWS blog source needs a guide starting "AWS blog"');
+  });
+
+  test('accepts a labelled blog source', () => {
+    const raw = fixtureSources();
+    raw['src-a'] = { guide: 'AWS blog: Networking & Content Delivery', title: 'A post', url: 'https://aws.amazon.com/blogs/networking-and-content-delivery/x/' };
+    expect(parseSources(raw)['src-a'].guide).toBe('AWS blog: Networking & Content Delivery');
+  });
+
   test('rejects a url outside aws.amazon.com', () => {
     const raw = fixtureSources();
     raw['src-a'].url = 'https://example.com/x';
