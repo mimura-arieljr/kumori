@@ -342,3 +342,45 @@ describe('LessonPlayer on a phone', () => {
     expect(document.getElementById('sources-kill-app-k1')).toHaveTextContent('App 1 dies');
   });
 });
+
+describe('LessonPlayer sources jump', () => {
+  class NoopIO {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  // Earlier jumps leave a #sources- hash, which reads as a deep link.
+  beforeEach(() => window.history.replaceState(null, '', window.location.pathname));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  test('the jump link prevents the instant jump and reveals the sources', () => {
+    vi.stubGlobal('IntersectionObserver', NoopIO);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderPlayer();
+    next();
+    expect(document.querySelectorAll('.rail-step[data-revealed]')).toHaveLength(0);
+    const link = panel().getByRole('link', { name: /Sources for this step/ });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(scroll.mock.contexts[0]).toBe(document.getElementById('sources-main-s2'));
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    for (const el of document.querySelectorAll('.rail-step')) expect(el).toHaveAttribute('data-revealed');
+    expect(window.location.hash).toBe('#sources-main-s2');
+  });
+
+  test('reduced motion: the jump is instant', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderPlayer();
+    next();
+    fireEvent.click(panel().getByRole('link', { name: /Sources for this step/ }));
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+  });
+});
+

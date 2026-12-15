@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { FIX_PHASES, type Source, type Step } from '../../lib/lesson-schema';
 import './step-panel.css';
 
@@ -9,7 +10,7 @@ interface Props {
   sources: Source[];
   // Element id of this step in the Sources rail below the player.
   sourcesAnchor: string;
-  onSourcesJump?(): void;
+  onSourcesJump?(e: MouseEvent<HTMLAnchorElement>): void;
   nextTitle: string | null;
   closing: string | null;
   pillar: string;

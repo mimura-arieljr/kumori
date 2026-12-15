@@ -7,6 +7,7 @@ import { partInfo, type PartRef } from '../../lib/part-info';
 import { currentStep, initialState, isLastMainStep, playerReducer, stepsFor } from '../../lib/player-state';
 import { restoreProgress, saveProgress } from '../../lib/progress';
 import { railAnchor, sourceRail } from '../../lib/source-rail';
+import { jumpTo } from '../../lib/scroll-jump';
 import type { Services } from '../../lib/services';
 import { ThemeToggle } from '../ThemeToggle';
 import { Diagram, type PartEvent } from './Diagram';
@@ -114,6 +115,8 @@ export function LessonPlayer({ lesson, services, course }: Props) {
   // Sources accordion: opens the scenario being played; otherwise the user's choice.
   // The effect covers restored progress; picking a scenario sets it directly.
   const [openScenario, setOpenScenario] = useState<string | null>(lesson.scenarios[0]?.id ?? null);
+  // Set by the jump link, so the glide passes and lands on sources that are already shown.
+  const [revealAll, setRevealAll] = useState(false);
   const rail = useMemo(() => sourceRail(lesson, state.track, state.stepIndex), [lesson, state.track, state.stepIndex]);
   const steps = stepsFor(lesson, state.track);
   const total = steps.length;
@@ -263,8 +266,18 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         scenarioLabel={scenarioLabel}
         sources={lesson.sources}
         sourcesAnchor={railAnchor(trackKey, step.id)}
-        // Open the scenario before the browser follows the link, so its target exists.
-        onSourcesJump={() => scenarioId && flushSync(() => setOpenScenario(scenarioId))}
+        onSourcesJump={(e) => {
+          e.preventDefault();
+          // Open the scenario and show every source first, so the target exists and is visible.
+          flushSync(() => {
+            if (scenarioId) setOpenScenario(scenarioId);
+            setRevealAll(true);
+          });
+          const anchor = railAnchor(trackKey, step.id);
+          const el = document.getElementById(anchor);
+          if (el) jumpTo(el, { smooth: !prefersReducedMotion() });
+          else window.location.hash = anchor;
+        }}
         nextTitle={steps[state.stepIndex + 1]?.title ?? null}
         closing={isLastMainStep(lesson, state) ? lesson.closing : null}
         pillar={lesson.pillar}
@@ -281,7 +294,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         onClose={() => setSelected(null)}
       />
     </div>
-    <SourcesByStep groups={rail} services={services} open={openScenario} onOpenChange={setOpenScenario} />
+    <SourcesByStep groups={rail} services={services} open={openScenario} onOpenChange={setOpenScenario} revealAll={revealAll} />
     </>
   );
 }
