@@ -3,6 +3,8 @@ import { LESSON, expectStep, hydrated, next, open, panel, breakIt } from './help
 
 // The parts of a Sources step that the scroll reveal animates.
 const PARTS = '.rail-node, .rail-title, .src-cards > li, .rail-empty';
+// The parts around the rail that reveal too.
+const FRAME = '.sources-head > *, .lane-lesson > .eyebrow, .lane-break, .lane-break .lane-head, .lane-break .scenario';
 
 test('steps through the main story and shows the closing prompt', async ({ page }) => {
   await open(page, LESSON);
@@ -255,6 +257,22 @@ test('the rail draws itself when scrolled to', async ({ page }) => {
   await expect.poll(look, { timeout: 4000 }).toEqual({ node: '1', card: '1', cardX: 0, line: 1 });
 });
 
+test('the heading and the Break it card come in when scrolled to', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, LESSON);
+  await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
+  const look = () =>
+    page.evaluate(() => {
+      const op = (q: string) => getComputedStyle(document.querySelector(q)!).opacity;
+      const lane = document.querySelector('.lane-break')!;
+      return { title: op('.sources-head h2'), sub: op('.sources-head .sub'), label: op('.lane-lesson > .eyebrow'), card: op('.lane-break'), cardX: new DOMMatrix(getComputedStyle(lane).transform).m41, row: op('.lane-break .scenario') };
+    });
+  // Before: all waiting, the card off to the right.
+  expect(await look()).toEqual({ title: '0', sub: '0', label: '0', card: '0', cardX: 28, row: '0' });
+  await page.locator('.sources-head').scrollIntoViewIfNeeded();
+  await expect.poll(look, { timeout: 4000 }).toEqual({ title: '1', sub: '1', label: '1', card: '1', cardX: 0, row: '1' });
+});
+
 test('reduced motion: sources are visible without scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -317,6 +335,12 @@ test('sources already on screen at load do not blink', async ({ page }) => {
             // A line that is already drawn must not redraw either.
             min = Math.min(min, new DOMMatrix(getComputedStyle(el, '::before').transform).d);
           }
+          // Nor the heading, the lesson label or the Break it card.
+          for (const el of document.querySelectorAll<HTMLElement>('.sources-head > *, .lane-lesson > .eyebrow, .lane-break')) {
+            const r = el.getBoundingClientRect();
+            if (r.bottom <= 0 || r.top >= innerHeight) continue;
+            min = Math.min(min, Number(getComputedStyle(el).opacity));
+          }
           if (performance.now() - t0 < 500) requestAnimationFrame(tick);
           else done(min);
         };
@@ -332,7 +356,7 @@ test('printing shows every source', async ({ page }) => {
   await open(page, LESSON);
   await expect(page.locator('.lesson-sources')).toHaveClass(/reveal-ready/);
   await page.emulateMedia({ media: 'print' });
-  const hidden = await page.locator(PARTS).evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1' || getComputedStyle(e).transform !== 'none').length);
+  const hidden = await page.locator(`${PARTS}, ${FRAME}`).evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1' || getComputedStyle(e).transform !== 'none').length);
   expect(hidden).toBe(0);
 });
 

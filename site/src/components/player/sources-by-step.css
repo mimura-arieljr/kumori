@@ -306,6 +306,23 @@
     opacity: 0;
     transform: translateX(28px);
   }
+  .lesson-sources.reveal-ready .sources-head:not([data-revealed]) > * {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .lesson-sources.reveal-ready .lane-lesson > .eyebrow:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .lesson-sources.reveal-ready .lane-break:not([data-revealed]) {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  .lesson-sources.reveal-ready .lane-break:not([data-revealed]) .lane-head,
+  .lesson-sources.reveal-ready .lane-break:not([data-revealed]) .scenario {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .rail-step::before {
   transform-origin: top;
@@ -317,6 +334,34 @@
 /* The sticky lane scrolls itself, so the section's clip doesn't reach inside it. */
 .lesson-sources .lane-break {
   overflow-x: hidden;
+}
+/* - The heading, then its subline and the lesson label.
+   - The Break it card about 200 ms later, then its rows one by one. */
+.lesson-sources.reveal-ready .sources-head[data-revealed='scroll'] > *,
+.lesson-sources.reveal-ready .lane-lesson > .eyebrow[data-revealed='scroll'] {
+  transition:
+    opacity 600ms ease-out,
+    transform 700ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.lesson-sources.reveal-ready .sources-head[data-revealed='scroll'] > .sub {
+  transition-delay: 120ms;
+}
+.lesson-sources.reveal-ready .lane-lesson > .eyebrow[data-revealed='scroll'] {
+  transition-delay: 240ms;
+}
+.lesson-sources.reveal-ready .lane-break[data-revealed='scroll'] {
+  transition:
+    opacity 600ms ease-out 200ms,
+    transform 750ms cubic-bezier(0.2, 0.9, 0.25, 1) 200ms;
+}
+.lesson-sources.reveal-ready .lane-break[data-revealed='scroll'] .lane-head,
+.lesson-sources.reveal-ready .lane-break[data-revealed='scroll'] .scenario {
+  transition:
+    opacity 500ms ease-out 350ms,
+    transform 600ms cubic-bezier(0.2, 0.9, 0.25, 1) 350ms;
+}
+.lesson-sources.reveal-ready .lane-break[data-revealed='scroll'] .scenario {
+  transition-delay: calc(440ms + var(--row, 0) * 90ms);
 }
 /* Only steps that scroll into view animate; "now" steps just show. */
 .lesson-sources.reveal-ready .rail-step[data-revealed='scroll'] .rail-node {
@@ -369,6 +414,14 @@
 .lesson-sources.reveal-all .rail-step[data-revealed]::before {
   animation: none;
 }
+/* !important: the reveal timings above are more specific. */
+.lesson-sources.reveal-all .sources-head[data-revealed] > *,
+.lesson-sources.reveal-all .lane-lesson > .eyebrow[data-revealed],
+.lesson-sources.reveal-all .lane-break[data-revealed],
+.lesson-sources.reveal-all .lane-break[data-revealed] .lane-head,
+.lesson-sources.reveal-all .lane-break[data-revealed] .scenario {
+  transition: none !important;
+}
 /* The jump link's arrival: one ring pulse on the step's number. */
 .lesson-sources .rail-step[data-arrived] .rail-node {
   animation: kumori-arrive 600ms ease-out;
@@ -400,7 +453,12 @@
   .lesson-sources.reveal-ready .rail-step[data-revealed]::before,
   .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-title,
   .lesson-sources.reveal-ready .rail-step[data-revealed] .src-cards > li,
-  .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-empty {
+  .lesson-sources.reveal-ready .rail-step[data-revealed] .rail-empty,
+  .lesson-sources.reveal-ready .sources-head[data-revealed] > *,
+  .lesson-sources.reveal-ready .lane-lesson > .eyebrow[data-revealed],
+  .lesson-sources.reveal-ready .lane-break[data-revealed],
+  .lesson-sources.reveal-ready .lane-break[data-revealed] .lane-head,
+  .lesson-sources.reveal-ready .lane-break[data-revealed] .scenario {
     /* !important: the reveal ring's selector is more specific. */
     transition: none !important;
     animation: none !important;
