@@ -11,3 +11,10 @@ export function rawFixture(): any {
 }
 
 export const fixtureText = () => readFileSync(fixturePath, 'utf8');
+
+const sourcesPath = resolve(process.cwd(), 'tests/fixtures/sources.yaml');
+
+// Fresh, mutable copy of the fixture's shared sources.
+export function fixtureSources(): any {
+  return parse(readFileSync(sourcesPath, 'utf8'));
+}

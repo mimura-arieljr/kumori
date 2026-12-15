@@ -1,0 +1,124 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`az-failure lesson > keeps its sources, in this order, with the same records 1`] = `
+[
+  {
+    "guide": "Route 53 Developer Guide",
+    "id": "route53-elb",
+    "service": "route53",
+    "title": "Routing traffic to an ELB load balancer",
+    "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html",
+  },
+  {
+    "guide": "RDS User Guide",
+    "id": "rds-multiaz",
+    "service": "rds",
+    "title": "Multi-AZ DB instance deployments",
+    "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+  },
+  {
+    "guide": "ELB User Guide",
+    "id": "alb-crosszone",
+    "service": "alb",
+    "title": "Cross-zone load balancing for target groups",
+    "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html",
+  },
+  {
+    "guide": "ELB User Guide",
+    "id": "alb-health",
+    "service": "alb",
+    "title": "Health checks for Application Load Balancer target groups",
+    "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+  },
+  {
+    "guide": "Amazon Builders' Library",
+    "id": "static-stability",
+    "title": "Static stability using Availability Zones",
+    "url": "https://aws.amazon.com/builders-library/static-stability-using-availability-zones/",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-static-stability",
+    "title": "REL11-BP05 Use static stability",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html",
+  },
+  {
+    "guide": "RDS User Guide",
+    "id": "rds-failover",
+    "service": "rds",
+    "title": "Failing over a Multi-AZ DB instance",
+    "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html",
+  },
+  {
+    "guide": "EC2 Auto Scaling User Guide",
+    "id": "asg-az",
+    "service": "auto-scaling",
+    "title": "Add an Availability Zone",
+    "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-az-console.html",
+  },
+  {
+    "guide": "EC2 Auto Scaling User Guide",
+    "id": "asg-elb-health",
+    "service": "auto-scaling",
+    "title": "Health checks for your Auto Scaling group",
+    "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html",
+  },
+  {
+    "guide": "ELB User Guide",
+    "id": "elb-metrics",
+    "service": "alb",
+    "title": "CloudWatch metrics for your Application Load Balancer",
+    "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-monitor",
+    "title": "REL11-BP01 Monitor all components of the workload to detect failures",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp01.html",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-auto-heal",
+    "title": "REL11-BP03 Automate healing on all layers",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp03.html",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-chaos",
+    "title": "REL12-BP04 Test resilience using chaos engineering",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel12-bp04.html",
+  },
+  {
+    "guide": "AWS FIS User Guide",
+    "id": "fis-actions",
+    "title": "AWS FIS Actions reference",
+    "url": "https://docs.aws.amazon.com/fis/latest/userguide/fis-actions-reference.html",
+  },
+  {
+    "guide": "Amazon RDS FAQs",
+    "id": "rds-faq",
+    "service": "rds",
+    "title": "Multi-AZ failover",
+    "url": "https://aws.amazon.com/rds/faqs/",
+  },
+  {
+    "guide": "RDS User Guide",
+    "id": "rds-events",
+    "service": "rds",
+    "title": "Overview of Amazon RDS event notification",
+    "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Events.overview.html",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-failover",
+    "title": "REL11-BP02 Fail over to healthy resources",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp02.html",
+  },
+  {
+    "guide": "Well-Architected Reliability Pillar",
+    "id": "wa-retries",
+    "title": "REL05-BP03 Control and limit retry calls",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp03.html",
+  },
+]
+`;
