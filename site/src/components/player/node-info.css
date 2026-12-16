@@ -80,7 +80,7 @@
   border-radius: 8px;
   flex: none;
 }
-:root[data-theme='dark'] .node-dialog header img[src*='users'] {
+:root[data-theme='dark'] .node-dialog header img[data-general] {
   filter: invert(0.9);
 }
 .node-dialog h2 {

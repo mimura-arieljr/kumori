@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { ICON_NAMES, type IconName } from '../assets/aws-icons';
+import { ICON_NAMES, isGeneralIcon, type IconName } from '../assets/aws-icons';
 
 // AWS Architecture Icons categories in use; each needs a colour in sources-by-step.css.
 export const CATEGORIES = ['networking', 'compute', 'database'] as const;
@@ -34,10 +34,10 @@ export function parseServices(raw: unknown): Services {
   const issues: string[] = [];
   for (const k of SERVICE_KEYS) {
     const s = services[k];
-    // Every AWS part links its AWS page; only "users" is not an AWS service.
-    if (k !== 'users' && !s.url) issues.push(`services.${k}: url is required`);
+    // Every AWS part links its AWS page; general icons are not AWS services.
+    if (!isGeneralIcon(k) && !s.url) issues.push(`services.${k}: url is required`);
     // Icon services set the dot colour of their sources.
-    if (k !== 'users' && (ICON_NAMES as readonly string[]).includes(k) && !s.category) issues.push(`services.${k}: category is required`);
+    if (!isGeneralIcon(k) && (ICON_NAMES as readonly string[]).includes(k) && !s.category) issues.push(`services.${k}: category is required`);
     for (const [field, value] of Object.entries(s)) {
       if (typeof value === 'string' && value.includes(EM_DASH)) issues.push(`em dash in services.${k}.${field}`);
     }

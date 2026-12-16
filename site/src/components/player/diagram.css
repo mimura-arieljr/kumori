@@ -106,7 +106,7 @@
   stroke-width: 1;
   transition: stroke 0.4s, fill 0.4s;
 }
-:root[data-theme='dark'] .node[data-icon='users'] image {
+:root[data-theme='dark'] .node[data-general] image {
   filter: invert(0.9);
 }
 .node--down {

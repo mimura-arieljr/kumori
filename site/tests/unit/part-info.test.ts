@@ -18,6 +18,7 @@ const svc = (name: string, kind: string, url?: string) => ({
 });
 const services: Services = {
   users: svc('Users', 'People using the app'),
+  'office-building': svc('Outside company', 'Not part of AWS'),
   route53: svc('Amazon Route 53', 'DNS service', 'https://docs.aws.amazon.com/r53'),
   alb: svc('Application Load Balancer', 'Elastic Load Balancing', 'https://docs.aws.amazon.com/alb'),
   ec2: svc('Amazon EC2 instance', 'Virtual server', 'https://docs.aws.amazon.com/ec2'),
@@ -90,6 +91,11 @@ describe('partInfo', () => {
     expect(info.title).toBe('Zone A');
     expect(info.kind).toBe('Availability Zone');
     expect(info.url).toBe('https://docs.aws.amazon.com/az');
+  });
+
+  test('marks a general icon for the dialog', () => {
+    expect(partInfo(lesson, services, base, { kind: 'node', id: 'users' }).general).toBe(true);
+    expect(partInfo(lesson, services, base, { kind: 'node', id: 'lb' }).general).toBeUndefined();
   });
 
   test('users have no docs link', () => {

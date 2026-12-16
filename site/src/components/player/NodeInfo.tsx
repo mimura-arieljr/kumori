@@ -72,7 +72,7 @@ function OpenDialog({ info, stepLabel, onClose }: DialogProps & { info: PartInfo
     >
       <div className="node-dialog-inner">
         <header>
-          {info.icon && <img src={info.icon} alt="" width={40} height={40} />}
+          {info.icon && <img src={info.icon} alt="" width={40} height={40} data-general={info.general ? '' : undefined} />}
           <div>
             <h2 id={titleId}>{info.title}</h2>
             <p className="kind">{info.kind}</p>

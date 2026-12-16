@@ -21,13 +21,14 @@ diagram:
       labelAt: { x: 478, y: 268 }
       role: Keeps the app servers running in both zones and replaces ones that fail.
   nodes:
-    - { id: fans, label: Fans, icon: users, at: { x: 70, y: 270 }, role: They look up the site name, then send requests to the load balancer. }
+    - { id: fans, label: Fans, icon: users, at: { x: 70, y: 270 }, role: "They look up the site name, then send requests to the load balancer." }
     - { id: dns, label: Route 53, icon: route53, at: { x: 175, y: 112 }, role: Answers the site name with the load balancer. }
     - { id: lb, label: Load balancer, icon: alb, at: { x: 332, y: 270 }, role: Receives every request and sends it to a healthy app server. }
     - { id: app-a, label: App A, icon: ec2, at: { x: 586, y: 144 }, badgeSide: below, role: Runs one copy of the ticket app in zone A. }
     - { id: app-b, label: App B, icon: ec2, at: { x: 586, y: 400 }, role: Runs one copy of the ticket app in zone B. }
-    - { id: db, label: Database (primary), icon: rds, at: { x: 820, y: 144 }, badgeSide: below, role: Holds seats, orders and tickets. Every read and write goes here. }
-    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 400 }, badgeSide: below, role: A copy in zone B, kept in sync and ready to take over. }
+    - { id: db, label: Database (primary), icon: rds, at: { x: 820, y: 144 }, badgeSide: below, role: "Holds seats, orders and tickets. Every read and write goes here." }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 400 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
+    - { id: payment, label: Payment provider, icon: office-building, at: { x: 175, y: 430 }, badgeSide: below, role: "Charges the fan's card. Another company runs it, outside AWS, and the app calls it over the internet." }
   edges:
     - { id: fans-dns, from: fans, to: dns }
     - { id: fans-lb, from: fans, to: lb }
@@ -36,6 +37,7 @@ diagram:
     - { id: app-a-db, from: app-a, to: db }
     - { id: app-b-db, from: app-b, to: db }
     - { id: db-sync, from: db, to: db-standby, style: sync }
+    - { id: app-b-payment, from: app-b, to: payment }
 
 steps:
   - id: the-v1
@@ -50,10 +52,11 @@ steps:
     body: >-
       Route 53 points the site name at a load balancer. The load balancer spreads requests over
       two app servers in two Availability Zones, kept running by an Auto Scaling group. One
-      database holds every seat, with a standby copy in the second zone. Starting this simple
+      database holds every seat, with a standby copy in the second zone. Payments go to an
+      outside provider. Starting this simple
       makes it easy to check the design sells each seat once, and gives Part 3 something to
       measure.
-    highlight: [fans-dns, fans-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync]
+    highlight: [fans-dns, fans-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync, app-b-payment]
     sourceRefs: [route53-elb, asg-az, rds-multiaz]
 
   - id: seat-map
@@ -121,20 +124,21 @@ steps:
     tag: { label: Request, tone: warn }
     keyIdea: "The payment provider is outside AWS, so plan for it to fail or be slow."
     changes:
-      - { text: The app calls the payment provider }
+      - { text: App B calls the payment provider }
       - { text: "Same payment id on every retry", tone: warn }
       - { text: "No answer is not a no: check before reselling", tone: warn }
     metrics:
       seat: { value: Held, tone: warn }
-    badges: { app-a: { text: calling payment provider, tone: warn } }
+    badges: { payment: { text: charging the card, tone: warn } }
     body: >-
-      The fan pays. The payment provider is another company, outside AWS, so it is not in the
-      diagram: the app calls it over the internet. The app sends the same payment id on every
+      The fan pays. This time the load balancer sends the request to App B: either server can
+      take any step, because the hold lives in the database. The payment provider is another
+      company, outside AWS, and App B calls it over the internet. It sends the same payment id on every
       retry, so a provider that supports idempotency keys charges only once. If payment fails,
       the seat goes back on sale. No answer is different: the charge may still have gone
       through, so the app must check with the provider before reselling the seat. Part 4
       breaks this on purpose.
-    highlight: [fans-lb, lb-app-a]
+    highlight: [fans-lb, lb-app-b, app-b-payment]
     sourceRefs: [wa-idempotent]
 
   - id: confirm

@@ -1,4 +1,4 @@
-import { iconSrc, type IconName } from '../assets/aws-icons';
+import { iconSrc, isGeneralIcon, type IconName } from '../assets/aws-icons';
 import type { Lesson, NodeState, Step, Tone } from './lesson-schema';
 import type { ServiceKey, Services } from './services';
 
@@ -7,6 +7,8 @@ export type NowTone = Tone | 'neutral';
 
 export interface PartInfo {
   icon?: string;
+  // A general icon (dark lines), lightened in dark mode.
+  general?: true;
   title: string;
   kind: string;
   // Tooltip heading, e.g. "App 1 (Amazon EC2 instance)".
@@ -19,7 +21,8 @@ export interface PartInfo {
 }
 
 // Parts that are one of many (servers, databases) are named by their label.
-const INSTANCE_ICONS = new Set<IconName>(['ec2', 'rds']);
+// Nodes named after the thing itself ("App 1", "Payment provider"), not the service.
+const INSTANCE_ICONS = new Set<IconName>(['ec2', 'rds', 'office-building']);
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -62,6 +65,7 @@ export function partInfo(lesson: Lesson, services: Services, step: Step, part: P
     const instance = INSTANCE_ICONS.has(node.icon);
     return {
       icon: iconSrc[node.icon],
+      ...(isGeneralIcon(node.icon) ? { general: true as const } : {}),
       title: instance ? node.label : svc.name,
       kind: instance ? svc.name : svc.kind,
       label: instance ? `${node.label} (${svc.name})` : svc.name,
