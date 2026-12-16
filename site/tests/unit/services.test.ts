@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { ICON_NAMES } from '../../src/assets/aws-icons';
+import { GENERAL_ICONS, ICON_NAMES } from '../../src/assets/aws-icons';
 import { CATEGORIES, SERVICE_KEYS, loadServices, parseServices } from '../../src/lib/services';
 
 const file = resolve(process.cwd(), 'src/content/services.yaml');
@@ -9,10 +9,10 @@ const file = resolve(process.cwd(), 'src/content/services.yaml');
 function entry(extra: Record<string, unknown> = {}) {
   return { name: 'X', kind: 'Y', what: 'Z.', url: 'https://docs.aws.amazon.com/x', lastChecked: '2026-12-12', ...extra };
 }
-// Icon services need a category; users, region and availability-zone do not.
+// Icon services need a category; general icons, region and availability-zone do not.
 function allEntries() {
   return Object.fromEntries(
-    SERVICE_KEYS.map((k) => [k, entry((ICON_NAMES as readonly string[]).includes(k) && k !== 'users' ? { category: 'compute' } : {})]),
+    SERVICE_KEYS.map((k) => [k, entry((ICON_NAMES as readonly string[]).includes(k) && !(GENERAL_ICONS as readonly string[]).includes(k) ? { category: 'compute' } : {})]),
   );
 }
 
@@ -21,7 +21,7 @@ describe('services glossary', () => {
     const services = await loadServices(file);
     expect(Object.keys(services).sort()).toEqual([...SERVICE_KEYS].sort());
     for (const k of SERVICE_KEYS) {
-      if (k === 'users') continue;
+      if ((GENERAL_ICONS as readonly string[]).includes(k)) continue;
       expect(services[k].url, k).toMatch(/^https:\/\/docs\.aws\.amazon\.com\//);
     }
     expect(services.users.url).toBeUndefined();
@@ -49,6 +49,14 @@ describe('services glossary', () => {
     const raw = allEntries();
     delete (raw.rds as Record<string, unknown>).category;
     expect(() => parseServices(raw)).toThrow('services.rds: category is required');
+  });
+
+  test('a general icon needs no url or category', () => {
+    const raw: Record<string, unknown> = allEntries();
+    raw['office-building'] = { name: 'Outside company', kind: 'Not part of AWS', what: 'Z.', lastChecked: '2026-12-16' };
+    const services = parseServices(raw);
+    expect(services['office-building'].url).toBeUndefined();
+    expect(services['office-building'].category).toBeUndefined();
   });
 
   test('users needs no category', () => {

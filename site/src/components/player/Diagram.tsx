@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { iconSrc } from '../../assets/aws-icons';
+import { iconSrc, isGeneralIcon } from '../../assets/aws-icons';
 import type { DiagramNode, Frame, Lesson, NodeState, Step } from '../../lib/lesson-schema';
 import { TILE, VIEW, edgePath } from './geometry';
 import { FULL, type View } from './zoom';
@@ -203,7 +203,14 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
             const { x, y } = n.at;
             const props = state === 'hidden' ? { 'aria-hidden': true } : partProps({ kind: 'node', id: n.id }, n.label, n.at);
             return (
-              <g key={n.id} data-node={n.id} data-icon={n.icon} className={`node node--${state}`} {...props}>
+              <g
+                key={n.id}
+                data-node={n.id}
+                data-icon={n.icon}
+                data-general={isGeneralIcon(n.icon) ? '' : undefined}
+                className={`node node--${state}`}
+                {...props}
+              >
                 <rect className="halo" x={x - TILE / 2} y={y - TILE / 2} width={TILE} height={TILE} rx={14} />
                 <image href={iconSrc[n.icon]} x={x - ICON / 2} y={y - ICON / 2} width={ICON} height={ICON} />
                 <text className="node-label" x={x} y={y + TILE / 2 + 18} textAnchor="middle">

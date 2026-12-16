@@ -376,3 +376,18 @@ describe('trade-offs', () => {
     );
   });
 });
+
+describe('diagram entries', () => {
+  // An unquoted comma in a one-line YAML entry turns the rest of the text into a stray key.
+  test('rejects a node with an unknown key', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes[0]['then send requests to the load balancer.'] = null;
+    expect(issuesFor(raw).join('\n')).toMatch(/diagram\.nodes\.0.*then send requests/s);
+  });
+
+  test('rejects a frame or edge with an unknown key', () => {
+    const raw = rawFixture();
+    raw.diagram.edges[0].colour = 'red';
+    expect(issuesFor(raw).join('\n')).toMatch(/diagram\.edges\.0.*colour/s);
+  });
+});

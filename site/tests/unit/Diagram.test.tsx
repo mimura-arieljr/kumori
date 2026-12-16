@@ -158,6 +158,12 @@ describe('Diagram', () => {
     expect(users.querySelector('image')!.getAttribute('href')).toBeTruthy();
   });
 
+  test('marks general icons so dark mode can lighten them', () => {
+    const { container: c } = draw();
+    expect(c.querySelector('[data-node="users"]')).toHaveAttribute('data-general');
+    expect(c.querySelector('[data-node="lb"]')).not.toHaveAttribute('data-general');
+  });
+
   test('static mode: no dots, no badges, nothing focusable', () => {
     const { container: c } = draw({ mode: 'static', step: s2 });
     expect(c.querySelectorAll('.packet')).toHaveLength(0);

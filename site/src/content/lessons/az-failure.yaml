@@ -25,7 +25,7 @@ diagram:
       labelAt: { x: 478, y: 268 }
       role: Keeps the app servers running across both zones and replaces ones that fail.
   nodes:
-    - { id: users, label: Users, icon: users, at: { x: 70, y: 270 }, role: They look up the site name, then send requests to the load balancer. }
+    - { id: users, label: Users, icon: users, at: { x: 70, y: 270 }, role: "They look up the site name, then send requests to the load balancer." }
     - { id: route53, label: Route 53, icon: route53, at: { x: 175, y: 112 }, role: Answers the name lookup and points users at the load balancer. }
     - { id: alb, label: Load balancer, icon: alb, at: { x: 332, y: 270 }, role: Receives every request and sends it to a healthy app server. }
     - { id: app1, label: App 1, icon: ec2, at: { x: 520, y: 100 }, role: Runs one copy of the app in zone A. }
@@ -34,7 +34,7 @@ diagram:
     - { id: app4, label: App 4, icon: ec2, at: { x: 520, y: 450 }, role: Runs one copy of the app in zone B. }
     - { id: app5, label: New server, icon: ec2, at: { x: 648, y: 405 }, defaultState: hidden, role: The replacement server Auto Scaling launches in zone B. }
     - { id: db-primary, label: Database (primary), icon: rds, at: { x: 820, y: 145 }, badgeSide: below, role: Takes the app's reads and writes. It lives in zone A. }
-    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 405 }, badgeSide: below, role: A copy in zone B, kept in sync and ready to take over. }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 820, y: 405 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
   edges:
     - { id: users-route53, from: users, to: route53 }
     - { id: users-alb, from: users, to: alb }

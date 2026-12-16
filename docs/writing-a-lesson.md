@@ -59,6 +59,8 @@ A diagram part needs an icon and a short description. To add one:
 2. Add `<name>` to `ICON_NAMES` in `site/src/assets/aws-icons/index.ts`. The file is found by its name.
 3. Add a `<name>` entry to `site/src/content/services.yaml` with `name`, `kind`, `what`, `url`, `lastChecked` and `category` (its AWS Architecture Icons category, such as `networking`). A new category also needs its colour in `site/src/components/player/sources-by-step.css` and a place in `CATEGORIES` in `site/src/lib/services.ts`; a test checks the two match.
 
+A part that is not an AWS service (people, another company) uses a general icon from the package's `Resource-Icons/Res_General-Icons/Res_48_Light/` folder. List it in `GENERAL_ICONS` in `index.ts` as well: its `services.yaml` entry then needs no `url` or `category`, and dark mode lightens its dark lines.
+
 ## Number labels
 
 | kind | Use it when | Needs a source |

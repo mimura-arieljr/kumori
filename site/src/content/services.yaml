@@ -6,6 +6,13 @@ users:
   what: >-
     People opening the site in a web browser. Every request in the diagram starts with them.
   lastChecked: "2026-12-12"
+office-building:
+  name: Outside company
+  kind: Not part of AWS
+  what: >-
+    A service another company runs, such as a payment provider. Your app calls it over the
+    internet, so it can be slow or fail in ways AWS cannot fix for you.
+  lastChecked: "2026-12-16"
 route53:
   name: Amazon Route 53
   kind: DNS service

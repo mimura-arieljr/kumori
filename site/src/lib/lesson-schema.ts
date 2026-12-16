@@ -59,7 +59,8 @@ const scenarioSchema = z.object({ id: anchorId, label: z.string().min(1), steps:
 
 const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.input)}"` });
 
-const frameSchema = z.object({
+// Strict: an unquoted comma in a one-line YAML entry becomes a stray key, so fail instead of cutting the text.
+const frameSchema = z.strictObject({
   id,
   kind: z.enum(['region', 'zone', 'group']),
   label: z.string().min(1),
@@ -74,7 +75,7 @@ const frameSchema = z.object({
   role: z.string().min(1).optional(),
 });
 
-const nodeSchema = z.object({
+const nodeSchema = z.strictObject({
   id,
   label: z.string().min(1),
   icon: iconName,
@@ -86,7 +87,7 @@ const nodeSchema = z.object({
   defaultState: nodeState.default('normal'),
 });
 
-const edgeSchema = z.object({
+const edgeSchema = z.strictObject({
   id,
   from: id,
   to: id,
