@@ -189,26 +189,25 @@ scenarios:
           security group. Security groups have allow rules only, and a change applies to everything
           that uses the group, so the database now lets nothing in. Connections the servers
           already had open are tracked and keep working for a while; every new one is dropped.
-        state: { db: down }
         highlight: [users-alb, alb-app1, app1-db]
         sourceRefs: [vpc-sg-rules, sg-tracking]
       - id: pages-fail
-        title: Pages fail, servers look fine
+        title: Pages start failing, servers look fine
         tag: { label: Impact, tone: bad }
         keyIdea: "Healthy servers can still serve broken pages."
         changes:
-          - { text: Every page that needs data fails, tone: bad }
+          - { text: Pages that need a new database connection fail, tone: bad }
           - { text: Servers still pass their health checks, tone: warn }
         badges: { users: { text: page fails, tone: bad }, app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good } }
         metrics:
           hop: { value: Page fails, tone: bad }
           elapsed: { value: "waits, then fails", tone: bad }
         body: >-
-          Every page that needs data now fails. The servers themselves are fine, so if their
+          As the open connections time out, pages that need a new database connection fail. The
+          servers themselves are fine, so if their
           health check page doesn't touch the database, they keep passing it and the load
           balancer keeps them in service. Its count of unhealthy servers stays at zero. The only
           sign is in the error counts: the responses the app sends back.
-        state: { db: down }
         highlight: [users-alb, alb-app1, alb-app2]
         sourceRefs: [alb-health, elb-metrics]
       - id: rule-fix
@@ -311,7 +310,7 @@ scenarios:
         keyIdea: "No single switch did it. Three changes together put the database on the internet."
         changes:
           - { text: Public access turned on, tone: bad }
-          - { text: Subnets with a route to the internet, tone: bad }
+          - { text: Its subnets now route to the internet, tone: bad }
           - { text: "Database port open to anyone", tone: bad }
         badges: { db: { text: Public, tone: bad } }
         state: { internet: normal }
@@ -320,9 +319,10 @@ scenarios:
           elapsed: { value: "about 60 ms" }
         body: >-
           A reporting tool outside AWS needs to read the database, so someone opens a path. They
-          turn on the database's Public access setting, which gives it a public address. They
-          move its subnet group to subnets with a route to the internet gateway. And they add a
-          rule that allows the database port from any address. RDS needs all three for the
+          turn on the database's Public access setting, which gives it a public address. They add
+          a route to the internet gateway in the route table of the database's subnets, which
+          makes those subnets public. And they add a rule that allows the database port from any
+          address. RDS needs all three for the
           database to be reachable from the internet, and now it is.
         highlight: [internet-db]
         sourceRefs: [rds-vpc-working, vpc-igw, vpc-sg-rules]

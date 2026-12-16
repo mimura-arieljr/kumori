@@ -127,6 +127,24 @@ describe('A request through AWS', () => {
       }
     });
 
+    test('the database is made public by routing its own subnets to the internet, not by moving it', async () => {
+      const step = (await scenario('db-public')).steps.find((x) => x.id === 'made-public')!;
+      const text = [step.body, ...step.changes.map((c) => c.text)].join(' ');
+      expect(text).not.toMatch(/move/i);
+      expect(step.body).toMatch(/route table/);
+    });
+
+    test('a removed rule leaves the database itself running', async () => {
+      for (const st of (await scenario('db-rule-removed')).steps) expect(st.state.db, st.id).not.toBe('down');
+    });
+
+    test('pages fail only on new database connections, matching the step before', async () => {
+      const step = (await scenario('db-rule-removed')).steps.find((x) => x.id === 'pages-fail')!;
+      const text = [step.body, ...step.changes.map((c) => c.text)].join(' ');
+      expect(text).not.toMatch(/every page/i);
+      expect(text).toMatch(/new (database )?connection/i);
+    });
+
     test('the public database scenario cites the RDS VPC page and the AWS Config rule', async () => {
       const refs = (await scenario('db-public')).steps.flatMap((x) => x.sourceRefs);
       expect(refs).toEqual(expect.arrayContaining(['rds-vpc-working', 'config-rds-public']));

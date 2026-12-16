@@ -79,6 +79,19 @@ describe('renumbered Well-Architected practices', () => {
     expect(await checkUrl(gone, fetcher, noWait)).toEqual({ url: gone, ok: false, status: 'renumbered' });
   });
 
+  test('a reused id fails when the page now shows a different practice', () => {
+    const page = '<title>SEC05-BP01 Create network layers - AWS Well-Architected Framework</title>';
+    expect(practiceHeadingOk(url, page, 'SEC05-BP01 Create network layers')).toBe(true);
+    expect(practiceHeadingOk(url, page, 'sec05-bp01  create NETWORK layers')).toBe(true);
+    // The same id now names another practice, like OPS06-BP03 after the 2026-11-16 revision.
+    expect(practiceHeadingOk(url, page, 'SEC05-BP01 Implement threat detection')).toBe(false);
+  });
+
+  test('checkUrl flags a reused id when given the expected title', async () => {
+    const fetcher = async () => new Response('<title>SEC05-BP01 Create network layers - AWS Well-Architected Framework</title>', { status: 200 });
+    expect(await checkUrl(url, fetcher, { ...noWait, title: 'SEC05-BP01 Something else' })).toEqual({ url, ok: false, status: 'renumbered' });
+  });
+
   test('checkUrl passes a practice whose title still matches', async () => {
     const fetcher = async () => new Response('<title>SEC05-BP01 Create network layers - AWS Well-Architected Framework</title>', { status: 200 });
     expect(await checkUrl(url, fetcher, noWait)).toEqual({ url, ok: true, status: 200 });

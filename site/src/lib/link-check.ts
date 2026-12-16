@@ -19,16 +19,25 @@ export function practiceId(url: string): string | null {
   return url.slice(url.lastIndexOf('/') + 1, -'.html'.length).toUpperCase();
 }
 
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toUpperCase();
+
 // - A removed practice's url still loads, then redirects to the framework home.
 // - So the page's title must still start with the practice id.
-export function practiceHeadingOk(url: string, html: string): boolean {
+// - A reused id loads a different practice: given the source's title, the page must match it.
+export function practiceHeadingOk(url: string, html: string, expectedTitle?: string): boolean {
   const id = practiceId(url);
-  const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1].trim().toUpperCase() ?? '';
-  return id !== null && title.startsWith(`${id} `);
+  const title = norm(/<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? '');
+  if (id === null || !title.startsWith(`${id} `)) return false;
+  return expectedTitle === undefined || title.replace(/ - AWS WELL-ARCHITECTED FRAMEWORK$/, '') === norm(expectedTitle);
 }
 
 // GET the page; one retry after a network error, a 5xx or a 429.
-export async function checkUrl(url: string, fetcher: Fetcher = fetch, { retryDelayMs = 2000, timeoutMs = 15000 } = {}): Promise<LinkResult> {
+// - `title`: the source's title, to catch a practice id reused for another practice.
+export async function checkUrl(
+  url: string,
+  fetcher: Fetcher = fetch,
+  { retryDelayMs = 2000, timeoutMs = 15000, title }: { retryDelayMs?: number; timeoutMs?: number; title?: string } = {},
+): Promise<LinkResult> {
   let status: number | 'error' = 'error';
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, retryDelayMs));
@@ -39,7 +48,7 @@ export async function checkUrl(url: string, fetcher: Fetcher = fetch, { retryDel
         signal: AbortSignal.timeout(timeoutMs),
       });
       status = res.status;
-      if (res.ok && practiceId(url) && !practiceHeadingOk(url, await res.text())) return { url, ok: false, status: 'renumbered' };
+      if (res.ok && practiceId(url) && !practiceHeadingOk(url, await res.text(), title)) return { url, ok: false, status: 'renumbered' };
       if (res.ok) return { url, ok: true, status };
       if (status < 500 && status !== 429) break;
     } catch {

@@ -31,7 +31,7 @@ All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique withi
 
 ## Source link check
 
-Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold. A Well-Architected practice page can also fail as "renumbered": the URL still loads but lands on the framework home, because that practice was renumbered or removed. Find the practice's current id in the framework and update the source.
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold. A Well-Architected practice page can also fail as "renumbered": the URL still loads but lands on the framework home, or its title no longer matches the source's `title`, because that practice was renumbered, removed or its id reused for another practice. Find the practice's current id in the framework and update the source.
 
 ## Diagram layout checks
 
