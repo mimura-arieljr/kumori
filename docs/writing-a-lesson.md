@@ -9,7 +9,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
 - `metrics` (optional): the status line above the diagram, as `{ id, label, short? }`. `short` is the name shown in the line (the full `label` is read to screen readers). When set, every step in every track must give each one a value.
 - `cover` (optional): the main step id drawn as the lesson's thumbnail on the home page. Default: the first step.
 - `diagram` (coordinates are in a fixed 960 x 540 canvas):
-  - `frames`: boxes drawn behind the nodes, `{ id, kind, label, rect: { x, y, w, h } }`. `kind` is `region`, `zone` (Availability Zone) or `group` (such as an Auto Scaling group). A group can have an `icon`, a `labelAt: { x, y }` and a `role`.
+  - `frames`: boxes drawn behind the nodes, `{ id, kind, label, rect: { x, y, w, h } }`. `kind` is `region`, `zone` (Availability Zone), `vpc`, `public-subnet`, `private-subnet` or `group` (such as an Auto Scaling group). Public and private subnets are drawn differently (accent tint and solid line, or neutral tint and dashed line); a subnet sits in one Availability Zone, so a band labelled "one per Availability Zone" can stand for several. Each kind except `group` has a glossary entry in `services.yaml` for its info popup. A group can have an `icon`, a `labelAt: { x, y }` and a `role`.
   - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`), `at: { x, y }` (the icon's centre) and `role` (one sentence: what this part does in this lesson). Set `defaultState: hidden` for a node that only appears later. Optional `badgeSide: left | right | below` moves its badge when it would cover another node (default: right, or left near the right edge).
   - `edges`: `{ id, from, to }` between nodes. Optional `style: sync` (a dashed line with no moving requests, such as database replication; default `flow`) and `bend: above | below` to curve around other nodes.
 - `steps`: the main story. Each step has `id`, `title`, `body`, and optionally:
@@ -31,7 +31,7 @@ All ids (nodes, edges, frames, scenarios, sources, metrics) must be unique withi
 
 ## Source link check
 
-Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold.
+Every Monday morning (Sydney) a GitHub Actions job (`.github/workflows/links.yml`) opens every source URL (from `sources.yaml`, through the lessons) and service URL and fails if one no longer loads. Run it yourself with `npm run test:links` in `site/`, or from the Actions tab (Run workflow). A failure lists each broken URL with its status: find the page's new address on the AWS docs site, update the URL in `sources.yaml` (once, for every lesson), and check the facts it backs still hold. A Well-Architected practice page can also fail as "renumbered": the URL still loads but lands on the framework home, or its title no longer matches the source's `title`, because that practice was renumbered, removed or its id reused for another practice. Find the practice's current id in the framework and update the source.
 
 ## Diagram layout checks
 
@@ -75,6 +75,6 @@ A part that is not an AWS service (people, another company) uses a general icon 
 2. If a fact cannot be confirmed in an AWS source, label it `illustrative` or leave it out. Tags, key ideas, changes and badges restate the step's body; they add no new AWS claims.
 3. Explain in your own words and link the page. Never copy AWS text.
 4. Prefer AWS documentation. Cite an AWS blog post only when no docs page covers the fact, with `guide: "AWS blog: <blog name>"` (the build checks the label).
-5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, guide "Well-Architected Reliability Pillar", title as the page heading). If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
+5. A `fix` row's source is the best practice's page in the Well-Architected Framework (`https://docs.aws.amazon.com/wellarchitected/latest/framework/<id>.html`, any part of the framework: `ops`, `sec`, `rel`, `perf`, `cost`, `sus` or `fnd`; guide named for its pillar, such as "Well-Architected Security Pillar"; title as the page heading). Read the page first: the framework is revised from time to time and practices get new ids. If the sentence relies on a service detail, cite that service page in `sourceRefs` too.
 6. Update `lastChecked` whenever you re-check the sources.
 7. No em dashes anywhere (the build rejects them).

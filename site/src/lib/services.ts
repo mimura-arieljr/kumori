@@ -7,8 +7,10 @@ import { ICON_NAMES, isGeneralIcon, type IconName } from '../assets/aws-icons';
 export const CATEGORIES = ['networking', 'compute', 'database'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type ServiceKey = IconName | 'region' | 'availability-zone';
-export const SERVICE_KEYS: readonly ServiceKey[] = [...ICON_NAMES, 'region', 'availability-zone'];
+// Besides the icon services: glossary entries for the frames a diagram draws.
+export const FRAME_KEYS = ['region', 'availability-zone', 'vpc', 'public-subnet', 'private-subnet'] as const;
+export type ServiceKey = IconName | (typeof FRAME_KEYS)[number];
+export const SERVICE_KEYS: readonly ServiceKey[] = [...ICON_NAMES, ...FRAME_KEYS];
 
 const entry = z.object({
   name: z.string().min(1),

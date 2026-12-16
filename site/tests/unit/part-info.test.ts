@@ -26,6 +26,9 @@ const services: Services = {
   'auto-scaling': svc('Amazon EC2 Auto Scaling', 'Scaling service', 'https://docs.aws.amazon.com/as'),
   region: svc('AWS Region', 'Geographic area', 'https://docs.aws.amazon.com/reg'),
   'availability-zone': svc('Availability Zone', 'Isolated location', 'https://docs.aws.amazon.com/az'),
+  vpc: svc('Amazon VPC', 'Your own private network', 'https://docs.aws.amazon.com/vpc'),
+  'public-subnet': svc('Public subnet', 'Subnet with a route to the internet', 'https://docs.aws.amazon.com/pub'),
+  'private-subnet': svc('Private subnet', 'Subnet with no route to the internet', 'https://docs.aws.amazon.com/priv'),
 };
 
 describe('rightNow', () => {
@@ -84,6 +87,18 @@ describe('partInfo', () => {
     expect(info.title).toBe('Application Load Balancer');
     expect(info.kind).toBe('Elastic Load Balancing');
     expect(info.label).toBe('Application Load Balancer');
+  });
+
+  test('VPC and subnet frames use their own glossary entries', () => {
+    const raw = rawFixture();
+    raw.diagram.frames.push(
+      { id: 'vpc', kind: 'vpc', label: 'VPC', rect: { x: 2, y: 2, w: 950, h: 530 } },
+      { id: 'priv', kind: 'private-subnet', label: 'Private subnets', rect: { x: 900, y: 60, w: 40, h: 40 } },
+    );
+    const l = parseLesson(raw, fixtureSources());
+    const info = partInfo(l, services, l.steps[0], { kind: 'frame', id: 'priv' });
+    expect(info).toMatchObject({ title: 'Private subnets', kind: 'Private subnet', url: 'https://docs.aws.amazon.com/priv' });
+    expect(partInfo(l, services, l.steps[0], { kind: 'frame', id: 'vpc' }).kind).toBe('Amazon VPC');
   });
 
   test('a zone frame uses the zone glossary entry', () => {

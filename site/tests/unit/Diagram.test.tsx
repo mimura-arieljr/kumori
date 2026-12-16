@@ -47,6 +47,19 @@ describe('Diagram', () => {
     expect(b).toHaveTextContent('unreachable');
   });
 
+  test('VPC and subnet frames get their own classes', () => {
+    const raw = rawFixture();
+    raw.diagram.frames.push(
+      { id: 'vpc', kind: 'vpc', label: 'VPC', rect: { x: 2, y: 2, w: 950, h: 530 } },
+      { id: 'pub', kind: 'public-subnet', label: 'Public subnets', rect: { x: 900, y: 10, w: 40, h: 40 } },
+      { id: 'priv', kind: 'private-subnet', label: 'Private subnets', rect: { x: 900, y: 60, w: 40, h: 40 } },
+    );
+    const { container: c } = draw({ l: parseLesson(raw, fixtureSources()) });
+    expect(c.querySelector('[data-frame="vpc"]')).toHaveClass('frame--vpc');
+    expect(c.querySelector('[data-frame="pub"]')).toHaveClass('frame--public-subnet');
+    expect(c.querySelector('[data-frame="priv"]')).toHaveClass('frame--private-subnet');
+  });
+
   test('draws one group per frame, node and edge', () => {
     const { container: c } = draw();
     expect(c.querySelectorAll('[data-frame]')).toHaveLength(3);

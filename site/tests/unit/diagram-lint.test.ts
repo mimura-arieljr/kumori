@@ -2,13 +2,13 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { edgeCurve, edgePath } from '../../src/components/player/geometry';
 import { KNOWN_ISSUES, diagramIssues } from '../../src/lib/diagram-lint';
-import type { Lesson } from '../../src/lib/lesson-schema';
+import type { Frame, Lesson } from '../../src/lib/lesson-schema';
 import { loadLessons } from '../../src/lib/load-lessons';
 
 type Diagram = Lesson['diagram'];
 const node = (id: string, x: number, y: number, extra = {}) =>
   ({ id, label: id, icon: 'ec2', at: { x, y }, role: 'r', defaultState: 'normal', ...extra }) as Diagram['nodes'][number];
-const frame = (id: string, kind: 'region' | 'zone' | 'group', x: number, y: number, w: number, h: number) =>
+const frame = (id: string, kind: Frame['kind'], x: number, y: number, w: number, h: number) =>
   ({ id, kind, label: id, rect: { x, y, w, h } }) as Diagram['frames'][number];
 const edge = (id: string, from: string, to: string) => ({ id, from, to, style: 'flow' }) as Diagram['edges'][number];
 const lint = (d: Partial<Diagram>) => diagramIssues({ frames: [], nodes: [], edges: [], ...d } as Diagram);
@@ -59,6 +59,20 @@ describe('diagram lint', () => {
         frame('g', 'group', 95, 95, 410, 210),
       ],
       edges: [edge('e', 'a', 'b')],
+    });
+    expect(issues).toEqual([]);
+  });
+
+  test('no false alarms: a VPC inside a Region, with public and private subnet bands inside it', () => {
+    const issues = lint({
+      nodes: [node('lb', 300, 140), node('db', 300, 330)],
+      frames: [
+        frame('r', 'region', 20, 20, 900, 500),
+        frame('v', 'vpc', 40, 50, 860, 450),
+        frame('pub', 'public-subnet', 60, 80, 820, 130),
+        frame('priv', 'private-subnet', 60, 240, 820, 240),
+      ],
+      edges: [edge('e', 'lb', 'db')],
     });
     expect(issues).toEqual([]);
   });

@@ -62,7 +62,7 @@ const iconName = z.enum(ICON_NAMES, { error: (i) => `unknown icon "${String(i.in
 // Strict: an unquoted comma in a one-line YAML entry becomes a stray key, so fail instead of cutting the text.
 const frameSchema = z.strictObject({
   id,
-  kind: z.enum(['region', 'zone', 'group']),
+  kind: z.enum(['region', 'zone', 'group', 'vpc', 'public-subnet', 'private-subnet']),
   label: z.string().min(1),
   rect: z.object({
     x: z.number().min(0).max(960),
@@ -158,7 +158,8 @@ function duplicateIssues(kind: string, ids: string[]): string[] {
   return issues;
 }
 
-export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/rel\d{2}-bp\d{2}\.html$/;
+// A best practice page in any part of the framework (ops, sec, rel, perf, cost, sus, fnd).
+export const WA_PRACTICE_URL = /^https:\/\/docs\.aws\.amazon\.com\/wellarchitected\/latest\/framework\/(ops|sec|rel|perf|cost|sus|fnd)\d{2}-bp\d{2}\.html$/;
 const DAY_MS = 86_400_000;
 
 // Rules every lesson follows; today is the build date (UTC, YYYY-MM-DD).

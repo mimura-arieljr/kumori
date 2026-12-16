@@ -78,3 +78,33 @@ availability-zone:
     Availability Zone protects your app if a single location fails.
   url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
   lastChecked: "2026-12-12"
+vpc:
+  name: Amazon VPC
+  kind: Your own private network in AWS
+  category: networking
+  what: >-
+    A logically isolated virtual network you define in a Region, much like a network in your own
+    data center. You divide it into subnets and launch resources such as servers and databases in
+    them.
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html
+  lastChecked: "2026-12-15"
+public-subnet:
+  name: Public subnet
+  kind: Subnet with a route to the internet
+  category: networking
+  what: >-
+    A range of addresses in your VPC, inside one Availability Zone, whose route table sends
+    internet traffic to an internet gateway. Resources here can be reached from the internet if
+    they have a public address and their security group allows it.
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
+  lastChecked: "2026-12-15"
+private-subnet:
+  name: Private subnet
+  kind: Subnet with no route to the internet
+  category: networking
+  what: >-
+    A range of addresses in your VPC, inside one Availability Zone, with no direct route to an
+    internet gateway. Resources here can't be reached from the internet, even with a public
+    address.
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
+  lastChecked: "2026-12-15"
