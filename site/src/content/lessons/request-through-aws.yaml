@@ -1,0 +1,375 @@
+slug: request-through-aws
+title: A request through AWS
+intro: >-
+  Follow one request from a browser to the database and back, and see where each part lives in
+  the network: what faces the internet, what stays private, and who is allowed to talk to whom.
+pillar: Security
+lastChecked: "2026-12-15"
+
+metrics:
+  - { id: hop, label: Where the request is, short: Hop }
+  - { id: elapsed, label: Time so far (illustrative), short: Time }
+cover: query-db
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 270, y: 12, w: 676, h: 516 } }
+    - { id: vpc, kind: vpc, label: VPC, rect: { x: 290, y: 40, w: 636, h: 474 }, role: The app's own isolated network in this Region. }
+    - id: public
+      kind: public-subnet
+      label: Public subnets (one per Availability Zone)
+      rect: { x: 310, y: 72, w: 596, h: 150 }
+      role: Hold the load balancer. Their route table sends internet traffic to an internet gateway.
+    - id: private
+      kind: private-subnet
+      label: Private subnets (one per Availability Zone)
+      rect: { x: 310, y: 250, w: 596, h: 250 }
+      # Bottom right: the top left is crossed by the line from the load balancer.
+      labelAt: { x: 600, y: 487 }
+      role: Hold the app servers and the database. No route to the internet.
+  nodes:
+    - { id: users, label: You, icon: users, at: { x: 70, y: 270 }, role: A browser asking for the site. }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 175, y: 110 }, role: Answers the name lookup with the load balancer's addresses. }
+    - { id: alb, label: Load balancer, icon: alb, at: { x: 520, y: 150 }, role: The only part that faces the internet. Forwards each request to a healthy app server. }
+    - { id: app1, label: App 1, icon: ec2, at: { x: 400, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
+    - { id: app2, label: App 2, icon: ec2, at: { x: 640, y: 350 }, role: Runs the app. Accepts traffic only from the load balancer. }
+    - { id: db, label: Database, icon: rds, at: { x: 520, y: 445 }, role: Stores the app's data. Accepts connections only from the app servers. }
+    - { id: internet, label: Anyone on the internet, icon: users, at: { x: 150, y: 350 }, defaultState: hidden, role: Anyone who finds the database's address. }
+  edges:
+    - { id: users-dns, from: users, to: dns }
+    - { id: users-alb, from: users, to: alb }
+    - { id: alb-app1, from: alb, to: app1 }
+    - { id: alb-app2, from: alb, to: app2 }
+    - { id: app1-db, from: app1, to: db }
+    - { id: app2-db, from: app2, to: db }
+    - { id: internet-db, from: internet, to: db }
+
+steps:
+  - id: dns
+    title: The browser asks DNS
+    tag: { label: DNS, tone: info }
+    keyIdea: "Before any request, the browser looks up the name and gets the load balancer's addresses."
+    changes:
+      - { text: You type the site's name }
+      - { text: Route 53 answers with the load balancer's addresses }
+    badges: { dns: { text: alias record } }
+    metrics:
+      hop: { value: DNS }
+      elapsed: { value: "about 20 ms" }
+    body: >-
+      You type the site's name. Before sending anything, the browser asks DNS where that name
+      lives. The domain is served by Route 53, which holds an alias record for it. An alias record
+      points at the load balancer itself rather than at fixed addresses, and it works for the bare
+      domain too, such as example.com, where a CNAME record is not allowed. Route 53 answers with
+      the load balancer's addresses, which can change over time as the load balancer scales.
+    highlight: [users-dns]
+    sourceRefs: [route53-elb, route53-faq]
+
+  - id: into-vpc
+    title: Into the VPC
+    tag: { label: Public, tone: info }
+    keyIdea: "Only the load balancer sits where the internet can reach it."
+    changes:
+      - { text: The browser connects to the load balancer }
+      - { text: It lives in public subnets in two or more zones }
+    badges: { alb: { text: public addresses } }
+    metrics:
+      hop: { value: Load balancer }
+      elapsed: { value: "about 25 ms" }
+    body: >-
+      The browser connects to one of those addresses. They belong to an internet-facing
+      Application Load Balancer inside the app's VPC, its own isolated network in AWS. The load
+      balancer sits in public subnets: a subnet is public when its route table sends internet
+      traffic to an internet gateway. An Application Load Balancer needs subnets in at least two
+      Availability Zones and runs a node in each, which is why each band in the diagram stands for
+      one subnet per zone.
+    highlight: [users-alb]
+    sourceRefs: [elb-how-it-works, vpc-igw]
+
+  - id: pick-server
+    title: Pick a server
+    tag: { label: Private, tone: info }
+    keyIdea: "The servers have no public address. Only the load balancer can reach them."
+    changes:
+      - { text: The load balancer forwards to a healthy server }
+      - { text: "Servers: private subnets, private addresses" }
+    badges: { app1: { text: picked, tone: good }, app2: { text: healthy, tone: good } }
+    metrics:
+      hop: { value: App server }
+      elapsed: { value: "about 30 ms" }
+    body: >-
+      The load balancer forwards the request to a healthy app server. The servers live in private
+      subnets, whose route table has no route to an internet gateway, so nothing on the internet
+      can reach them directly. They don't need public addresses either: a load balancer always
+      talks to its targets over private addresses inside the VPC. Here the servers' security group
+      allows traffic only from the load balancer's security group.
+    highlight: [users-alb, alb-app1]
+    sourceRefs: [alb-health, elb-how-it-works, vpc-igw, vpc-sg-rules]
+
+  - id: query-db
+    title: Query the database
+    tag: { label: Data, tone: info }
+    keyIdea: "The database lets in the app servers' security group and nothing else."
+    changes:
+      - { text: The server queries the database }
+      - { text: Public access is off; private address only }
+      - { text: "One inbound rule: from the app servers' group" }
+    badges: { db: { text: private only } }
+    metrics:
+      hop: { value: Database }
+      elapsed: { value: "about 45 ms" }
+    body: >-
+      To build the page, the server queries the database, an Amazon RDS instance that also sits
+      in the private subnets. Two settings keep it reachable only from the app. Its Public access
+      setting is off, so it has only a private address. And its security group has one inbound
+      rule: allow the database port from the app servers' security group. Naming a security group
+      as the source lets every server in that group connect over private addresses, and nothing
+      else.
+    highlight: [users-alb, alb-app1, app1-db]
+    sourceRefs: [rds-vpc-scenarios, rds-vpc-working, vpc-sg-rules]
+
+  - id: answer-back
+    title: The answer goes back
+    tag: { label: Response, tone: good }
+    keyIdea: "Responses need no extra rules: security groups remember the request they answer."
+    changes:
+      - { text: "Database to server to load balancer to you" }
+      - { text: No outbound rules needed for replies }
+    badges: { users: { text: page loaded, tone: good } }
+    metrics:
+      hop: { value: Back to you, tone: good }
+      elapsed: { value: "about 60 ms" }
+    body: >-
+      The database replies, the server builds the page, and the response travels back the way it
+      came: server, load balancer, browser. No extra rules are needed for the way back. Security
+      groups are stateful: they track each allowed connection, so the response to a request that
+      was let in is let out, whatever the outbound rules say.
+    highlight: [users-alb, alb-app1, app1-db]
+    sourceRefs: [sg-tracking]
+
+  - id: recap
+    title: Who can reach whom
+    tag: { label: Recap, tone: info }
+    keyIdea: "Each layer can reach only the next one in."
+    changes:
+      - { text: "Internet: the load balancer only" }
+      - { text: "Load balancer: the app servers" }
+      - { text: "App servers: the database" }
+    metrics:
+      hop: { value: Done, tone: good }
+      elapsed: { value: "about 60 ms" }
+    body: >-
+      From the internet, only the load balancer can be reached: it sits in public subnets, has
+      public addresses, and its security group lets the world in. The app servers accept traffic
+      only from the load balancer, and the database only from the app servers. Each layer reaches
+      only the next one in. The Well-Architected Framework calls this creating network layers:
+      keep the parts that must face the internet apart from the parts, like databases, that never
+      should.
+    highlight: [users-dns, users-alb, alb-app1, alb-app2, app1-db, app2-db]
+    numbers:
+      - { label: Whole trip, value: about 60 ms, kind: illustrative }
+    sourceRefs: [wa-sec05-bp01, vpc-sg-rules]
+
+scenarios:
+  - id: db-rule-removed
+    label: Remove the database rule
+    steps:
+      - id: rule-deleted
+        title: The database rule is deleted
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A security group only allows. Delete the one rule and nothing gets in."
+        changes:
+          - { text: The database's only inbound rule is deleted, tone: bad }
+          - { text: New connections from the servers are dropped, tone: bad }
+        badges: { db: { text: no inbound rule, tone: bad } }
+        metrics:
+          hop: { value: Database, tone: bad }
+          elapsed: { value: "about 45 ms" }
+        body: >-
+          Cleaning up rules that look unused, someone deletes the inbound rule on the database's
+          security group. Security groups have allow rules only, and a change applies to everything
+          that uses the group, so the database now lets nothing in. Connections the servers
+          already had open are tracked and keep working for a while; every new one is dropped.
+        highlight: [users-alb, alb-app1, app1-db]
+        sourceRefs: [vpc-sg-rules, sg-tracking]
+      - id: pages-fail
+        title: Pages start failing, servers look fine
+        tag: { label: Impact, tone: bad }
+        keyIdea: "Healthy servers can still serve broken pages."
+        changes:
+          - { text: Pages that need a new database connection fail, tone: bad }
+          - { text: Servers still pass their health checks, tone: warn }
+        badges: { users: { text: page fails, tone: bad }, app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good } }
+        metrics:
+          hop: { value: Page fails, tone: bad }
+          elapsed: { value: "waits, then fails", tone: bad }
+        body: >-
+          As the open connections time out, pages that need a new database connection fail. The
+          servers themselves are fine, so if their
+          health check page doesn't touch the database, they keep passing it and the load
+          balancer keeps them in service. Its count of unhealthy servers stays at zero. The only
+          sign is in the error counts: the responses the app sends back.
+        highlight: [users-alb, alb-app1, alb-app2]
+        sourceRefs: [alb-health, elb-metrics]
+      - id: rule-fix
+        title: "Fix it: alarm on errors, redeploy, keep flows in code"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Watch what users get, not only whether servers are up, and keep network rules in code."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          Nothing crashed, which is why this one is easy to miss. These three habits come from
+          the Well-Architected Reliability and Security Pillars.
+        fix:
+          detect:
+            text: Alarm on the error counts the load balancer reports, not only on unhealthy servers. Here every server stayed healthy while pages failed.
+            source: wa-monitor
+          recover:
+            text: Put the rule back by deploying the infrastructure code again, not by hand, so the fix is the reviewed and tested version.
+            source: wa-rel08-bp05
+          prevent:
+            text: Allow only the flows each part needs, here the database port from the app servers' security group, and keep those rules in code so a deletion gets reviewed.
+            source: wa-sec05-bp02
+        highlight: [users-alb, alb-app1, alb-app2, app1-db, app2-db]
+        sourceRefs: [elb-metrics, wa-monitor, wa-rel08-bp05, wa-sec05-bp02, vpc-sg-rules]
+
+  - id: bad-release
+    label: Ship a bad release
+    steps:
+      - id: release-out
+        title: A bad release reaches every server
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A release that goes everywhere at once can fail everywhere at once."
+        changes:
+          - { text: The new version goes to both servers at once, tone: warn }
+          - { text: Both fail their health checks, tone: bad }
+        badges: { app1: { text: failed 2 checks, tone: bad }, app2: { text: failed 2 checks, tone: bad } }
+        metrics:
+          hop: { value: App servers, tone: bad }
+          elapsed: { value: "about 30 ms" }
+        body: >-
+          A new version of the app goes out to every server at once, and it has a bug: the
+          health check page now fails. After enough failed checks in a row, the load balancer
+          marks each server unhealthy. Soon no server is healthy.
+        state: { app1: down, app2: down }
+        highlight: [alb-app1, alb-app2]
+        numbers:
+          - { label: Failures before unhealthy (default), value: 2 in a row, kind: docs, source: alb-health }
+        sourceRefs: [alb-health]
+      - id: fail-open
+        title: The load balancer fails open
+        tag: { label: Impact, tone: bad }
+        keyIdea: "With no healthy server left, the load balancer tries them all anyway."
+        changes:
+          - { text: Requests still go to every server, tone: warn }
+          - { text: "Users get 502 or 504 errors, not 503", tone: bad }
+        badges: { users: { text: 502 or 504, tone: bad } }
+        metrics:
+          hop: { value: App servers, tone: bad }
+          elapsed: { value: "up to 10 s, then error", tone: bad }
+        body: >-
+          When every server in the group is unhealthy, the load balancer fails open: it sends
+          requests to all of them, healthy or not. Here none can answer.
+          A server that resets the connection gives users a 502. One that can't be reached within
+          the 10 second connection timeout gives a 504. Users do not get a 503 here: that is for
+          a group with no registered servers at all.
+        state: { app1: down, app2: down }
+        highlight: [users-alb, alb-app1, alb-app2]
+        numbers:
+          - { label: Connection timeout to a server, value: 10 s, kind: docs, source: elb-troubleshooting }
+        sourceRefs: [alb-health, elb-troubleshooting]
+      - id: release-fix
+        title: "Fix it: alarm, roll back, release in steps"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Ship to a few servers first, and let the pipeline undo a bad release."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          One release took every server down together. These three habits come from the
+          Well-Architected Reliability and Operational Excellence Pillars.
+        fix:
+          detect:
+            text: Alarm on the load balancer's count of unhealthy servers (its Minimum) and on its error counts, so a release that breaks servers pages someone at once.
+            source: wa-monitor
+          recover:
+            text: Roll back automatically to the last good version when health checks or error alarms fail during a release, without waiting for a person.
+            source: wa-ops04-bp02
+          prevent:
+            text: Release to a few servers first, check their health, then the rest, so a bad version reaches only some users before it's caught.
+            source: wa-ops04-bp01
+        highlight: [users-alb, alb-app1, alb-app2]
+        sourceRefs: [elb-metrics, wa-monitor, wa-ops04-bp02, wa-ops04-bp01]
+
+  - id: db-public
+    label: Make the database public
+    steps:
+      - id: made-public
+        title: Three changes to let a tool in
+        tag: { label: Break it, tone: bad }
+        keyIdea: "No single switch did it. Three changes together put the database on the internet."
+        changes:
+          - { text: Public access turned on, tone: bad }
+          - { text: Its subnets now route to the internet, tone: bad }
+          - { text: "Database port open to anyone", tone: bad }
+        badges: { db: { text: Public, tone: bad } }
+        state: { internet: normal }
+        metrics:
+          hop: { value: Database, tone: bad }
+          elapsed: { value: "about 60 ms" }
+        body: >-
+          A reporting tool outside AWS needs to read the database, so someone opens a path. They
+          turn on the database's Public access setting, which gives it a public address. They add
+          a route to the internet gateway in the route table of the database's subnets, which
+          makes those subnets public. And they add a rule that allows the database port from any
+          address. RDS needs all three for the
+          database to be reachable from the internet, and now it is.
+        highlight: [internet-db]
+        sourceRefs: [rds-vpc-working, vpc-igw, vpc-sg-rules]
+      - id: nothing-breaks
+        title: Nothing breaks
+        tag: { label: Impact, tone: warn }
+        keyIdea: "Some failures make no noise. A configuration check has to find them."
+        changes:
+          - { text: The site works as before }
+          - { text: Every error alarm stays quiet, tone: warn }
+          - { text: Anyone can reach the database port, tone: bad }
+        badges: { db: { text: reachable from internet, tone: bad }, users: { text: page loaded, tone: good } }
+        state: { internet: normal }
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms" }
+        body: >-
+          Requests flow as before and every page loads, so error alarms have nothing to report.
+          But the layers from the recap are gone: anyone on the internet can now reach the
+          database's port and try to sign in. AWS Config has a managed rule for exactly this,
+          rds-instance-public-access-check, which marks any database with Public access on as
+          non-compliant whenever its configuration changes.
+        highlight: [users-alb, alb-app1, app1-db, internet-db]
+        sourceRefs: [rds-vpc-scenarios, config-rds-public]
+      - id: public-fix
+        title: "Fix it: check settings, close it, keep layers"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Check configuration, not only errors, and keep the database in its own private layer."
+        metrics:
+          hop: { value: Back to you, tone: good }
+          elapsed: { value: "about 60 ms", tone: good }
+        body: >-
+          No error showed this, so the fixes watch settings instead. These habits come from the
+          Well-Architected Framework foundations and its Security Pillar.
+        fix:
+          detect:
+            text: Keep audit logs of every change to your resources, with alarms on risky ones such as a database's Public access turned on. The log also says who changed it, and when.
+            source: wa-fnd05-bp03
+          recover:
+            text: Turn Public access off and remove the open rule. The AWS Config rule rds-instance-public-access-check flags such a database, and a tested remediation can close it automatically.
+            source: wa-fnd05-bp06
+          prevent:
+            text: Keep data stores in their own network layer, in private subnets with no route to the internet, so one changed setting can't expose them.
+            source: wa-sec05-bp01
+        highlight: [users-alb, alb-app1, app1-db]
+        sourceRefs: [wa-fnd05-bp03, config-rds-public, wa-fnd05-bp06, rds-vpc-working, wa-sec05-bp01]
+
+closing: >-
+  Your team wants a reporting tool in the office to read from the database. What would you add so
+  it can, without turning on Public access or opening the database to the internet?

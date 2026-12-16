@@ -41,6 +41,9 @@ const DOT_INSET = TILE / 2 - 4;
 
 const frameCentre = (f: Frame) => ({ x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 });
 
+// Outer frames are rounder.
+const FRAME_RADIUS: Record<Frame['kind'], number> = { region: 16, vpc: 14, zone: 12, 'public-subnet': 11, 'private-subnet': 11, group: 10 };
+
 export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPart, view = FULL, badgeMode = 'text' }: Props) {
   const uid = useId().replace(/:/g, '');
   const wrap = useRef<HTMLDivElement>(null);
@@ -163,7 +166,7 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
                 y={r.y}
                 width={r.w}
                 height={r.h}
-                rx={f.kind === 'region' ? 16 : f.kind === 'zone' ? 12 : 10}
+                rx={FRAME_RADIUS[f.kind]}
                 style={state === 'down' ? { fill: `url(#${uid}-hatch)` } : undefined}
               />
               {text}
