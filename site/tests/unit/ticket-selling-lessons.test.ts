@@ -101,6 +101,18 @@ describe('Ticket selling, part 3', () => {
     expect(step.body).toMatch(/refus/i);
   });
 
+  test('the warm-up claim stays within the source', async () => {
+    const l = await lesson(slug);
+    expect(l.steps.find((s) => s.id === 'what-breaks')!.body).not.toMatch(/counts it/);
+  });
+
+  test('the cache step does not send map loads on to the database', async () => {
+    const l = await lesson(slug);
+    const highlight = l.steps.find((s) => s.id === 'cache-seat-map')!.highlight;
+    expect(highlight).not.toContain('app-a-db');
+    expect(highlight).not.toContain('cdn-lb');
+  });
+
   test('every number without a source is illustrative', async () => {
     const l = await lesson(slug);
     for (const n of l.steps.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');

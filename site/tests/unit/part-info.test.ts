@@ -74,6 +74,17 @@ describe('rightNow', () => {
   });
 });
 
+describe('rightNow for a new box', () => {
+  test('a new box that is not a server is "Just added", or shows its badge', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes.push({ id: 'q', label: 'Order queue', icon: 'sqs', at: { x: 680, y: 130 }, role: 'Holds work.' });
+    const l = parseLesson(raw, fixtureSources());
+    const q = { kind: 'node' as const, id: 'q' };
+    expect(rightNow(l, step({ state: { q: 'new' } }), q)).toEqual({ text: 'Just added', tone: 'good' });
+    expect(rightNow(l, step({ state: { q: 'new' }, badges: { q: { text: 'orders waiting' } } }), q)).toEqual({ text: 'Orders waiting', tone: 'good' });
+  });
+});
+
 describe('partInfo', () => {
   test('an app server is titled by its label, with the service name as its kind', () => {
     const info = partInfo(lesson, services, base, app1);

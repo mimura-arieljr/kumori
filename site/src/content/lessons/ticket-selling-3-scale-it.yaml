@@ -65,8 +65,8 @@ steps:
       Sales open and the fans arrive together. In v1, every seat map load goes through the load
       balancer to an app server, and every app server reads the database, so the one database
       takes the whole rush. Auto Scaling can add servers, but only once the load is already
-      there, and each new server needs a warm-up period before Auto Scaling counts it as
-      helping. By then the first minute is over.
+      there, and each new server needs time to start up and warm up before it takes its full
+      share of the load. By then the first minute is over.
     highlight: [fans-lb, lb-app-a, lb-app-b, app-a-db, app-b-db]
     numbers:
       - { label: Peak requests per second, value: "about 170,000", kind: illustrative }
@@ -133,7 +133,7 @@ steps:
       free a moment after another fan holds it. When this fan tries to hold it, the database
       write is refused and the fan picks again. The cache only shows seats; the hold decides who
       gets one.
-    highlight: [fans-cdn, cdn-lb, lb-app-a, app-a-db]
+    highlight: [fans-cdn]
     numbers:
       - { label: Seat map kept at CloudFront, value: 5 seconds, kind: illustrative }
     tradeoff:
