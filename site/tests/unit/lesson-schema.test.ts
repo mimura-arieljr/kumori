@@ -152,8 +152,8 @@ describe('parseLesson', () => {
 
 test('rejects an unknown icon name', () => {
   const raw = rawFixture();
-  raw.diagram.nodes[0].icon = 'lambda';
-  expect(issuesFor(raw).join('\n')).toContain('unknown icon "lambda"');
+  raw.diagram.nodes[0].icon = 'kinesis';
+  expect(issuesFor(raw).join('\n')).toContain('unknown icon "kinesis"');
 });
 
 describe('schema v2', () => {

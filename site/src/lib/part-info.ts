@@ -21,8 +21,8 @@ export interface PartInfo {
 }
 
 // Parts that are one of many (servers, databases) are named by their label.
-// Nodes named after the thing itself ("App 1", "Payment provider"), not the service.
-const INSTANCE_ICONS = new Set<IconName>(['ec2', 'rds', 'office-building']);
+// Nodes named after the thing itself ("App 1", "Order queue", "Waiting room"), not the service.
+const INSTANCE_ICONS = new Set<IconName>(['ec2', 'rds', 'office-building', 'cloudfront-functions', 'sqs', 'lambda']);
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

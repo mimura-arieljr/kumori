@@ -108,3 +108,42 @@ private-subnet:
     address.
   url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
   lastChecked: "2026-12-15"
+cloudfront:
+  name: Amazon CloudFront
+  kind: Content delivery network
+  category: networking
+  what: >-
+    Delivers your site's pages, images and other files from a worldwide network of edge
+    locations. A request goes to the nearest one: if it already holds a copy, it answers at
+    once; if not, it fetches the file from your origin, such as a load balancer.
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html
+  lastChecked: "2026-12-17"
+cloudfront-functions:
+  name: CloudFront Functions
+  kind: Code that runs at CloudFront
+  category: networking
+  what: >-
+    Small JavaScript functions that CloudFront runs at its edge locations on each request or
+    response. They can change a request, check who may pass, or answer straight from the edge,
+    and they scale to millions of requests per second.
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html
+  lastChecked: "2026-12-17"
+sqs:
+  name: Amazon SQS
+  kind: Message queue
+  category: app-integration
+  what: >-
+    A hosted queue that lets one part of a system hand work to another without waiting for it.
+    Senders put messages in; workers take them out when they are ready. Messages are stored on
+    several servers, and the queue scales with the load.
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html
+  lastChecked: "2026-12-17"
+lambda:
+  name: AWS Lambda
+  kind: Serverless compute
+  category: compute
+  what: >-
+    Runs your code when something happens, such as a new message in a queue, without servers
+    for you to run. AWS handles the capacity, scaling and patching.
+  url: https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+  lastChecked: "2026-12-17"

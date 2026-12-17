@@ -23,6 +23,10 @@ const services: Services = {
   alb: svc('Application Load Balancer', 'Elastic Load Balancing', 'https://docs.aws.amazon.com/alb'),
   ec2: svc('Amazon EC2 instance', 'Virtual server', 'https://docs.aws.amazon.com/ec2'),
   rds: svc('Amazon RDS', 'Managed relational database', 'https://docs.aws.amazon.com/rds'),
+  cloudfront: svc('Amazon CloudFront', 'Content delivery network', 'https://docs.aws.amazon.com/cf'),
+  'cloudfront-functions': svc('CloudFront Functions', 'Code at the edge', 'https://docs.aws.amazon.com/cff'),
+  sqs: svc('Amazon SQS', 'Message queue', 'https://docs.aws.amazon.com/sqs'),
+  lambda: svc('AWS Lambda', 'Serverless compute', 'https://docs.aws.amazon.com/lambda'),
   'auto-scaling': svc('Amazon EC2 Auto Scaling', 'Scaling service', 'https://docs.aws.amazon.com/as'),
   region: svc('AWS Region', 'Geographic area', 'https://docs.aws.amazon.com/reg'),
   'availability-zone': svc('Availability Zone', 'Isolated location', 'https://docs.aws.amazon.com/az'),
@@ -80,6 +84,22 @@ describe('partInfo', () => {
     expect(info.firstSentence).toBe('Amazon EC2 instance does one thing.');
     expect(info.url).toBe('https://docs.aws.amazon.com/ec2');
     expect(info.icon).toBeTruthy();
+  });
+
+  test('a queue, a worker and a waiting room are titled by their labels', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes.push(
+      { id: 'q', label: 'Order queue', icon: 'sqs', at: { x: 680, y: 130 }, role: 'Holds work.' },
+      { id: 'w', label: 'Ticket worker', icon: 'lambda', at: { x: 820, y: 130 }, role: 'Does work.' },
+      { id: 'wr', label: 'Waiting room', icon: 'cloudfront-functions', at: { x: 680, y: 400 }, role: 'Lets fans in.' },
+      { id: 'cdn', label: 'CloudFront', icon: 'cloudfront', at: { x: 820, y: 400 }, role: 'Serves pages.' },
+    );
+    const l = parseLesson(raw, fixtureSources());
+    const info = (id: string) => partInfo(l, services, l.steps[0], { kind: 'node', id });
+    expect(info('q')).toMatchObject({ title: 'Order queue', kind: 'Amazon SQS' });
+    expect(info('w')).toMatchObject({ title: 'Ticket worker', kind: 'AWS Lambda' });
+    expect(info('wr')).toMatchObject({ title: 'Waiting room', kind: 'CloudFront Functions' });
+    expect(info('cdn')).toMatchObject({ title: 'Amazon CloudFront', kind: 'Content delivery network' });
   });
 
   test('a service node is titled by the service name and kind', () => {
