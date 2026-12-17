@@ -83,6 +83,8 @@ for (const theme of ['light', 'dark'] as const) {
 for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720], [1600, 900], [2560, 900]] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`no overflow or crowding at ${width}x${height}, ${theme}`, async ({ page }) => {
+      // Every step of every lesson and scenario: slower than the default 30 s.
+      test.setTimeout(240_000);
       await page.setViewportSize({ width, height });
       // Motion on: the metric flash class is only added when animating.
       await page.emulateMedia({ colorScheme: theme });
@@ -97,15 +99,19 @@ for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720],
           expect(await crowded(page), `${lesson.slug} step ${s}`).toEqual([]);
           await page.keyboard.press('ArrowRight');
         }
-        // Each scenario's last step is its Fix it step, with the longest text in the panel.
+        // Walk every scenario step: badges sit mostly on the steps before Fix it.
         for (const label of lesson.scenarios) {
           await breakIt(page, label);
           const nextBtn = panel(page).locator('.nav-btns .next');
-          while ((await nextBtn.textContent()) !== 'End of scenario') await nextBtn.click();
-          await page.waitForTimeout(450);
+          for (let s = 1; ; s++) {
+            await page.waitForTimeout(450);
+            expect(await overflowing(page), `${lesson.slug} ${label} step ${s}`).toEqual([]);
+            expect(await crowded(page), `${lesson.slug} ${label} step ${s}`).toEqual([]);
+            if ((await nextBtn.textContent()) === 'End of scenario') break;
+            await nextBtn.click();
+          }
+          // The last step is Fix it, with the longest text in the panel.
           await expect(panel(page).locator('.fix-row')).toHaveCount(3);
-          expect(await overflowing(page), `${lesson.slug} ${label} fix`).toEqual([]);
-          expect(await crowded(page), `${lesson.slug} ${label} fix`).toEqual([]);
           await page.getByRole('button', { name: 'Back to the main story' }).click();
         }
       }

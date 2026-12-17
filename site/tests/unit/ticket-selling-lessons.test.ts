@@ -187,6 +187,33 @@ describe('Ticket selling, part 4', () => {
     expect(steps[0].state['bots-lb']).toBeUndefined();
   });
 
+  const step = async (sc: string, id: string) => (await lesson(slug)).scenarios.find((x) => x.id === sc)!.steps.find((x) => x.id === id)!;
+
+  test('the failover time is a docs number from the RDS failover page', async () => {
+    const s = await step('lose-zone', 'standby-takes-over');
+    const n = s.numbers.find((x) => /failover/i.test(x.label))!;
+    expect(n.kind).toBe('docs');
+    expect(n.source).toBe('rds-failover');
+  });
+
+  test('zone failure steps cite the services they rely on', async () => {
+    expect((await step('lose-zone', 'zone-a-dark')).sourceRefs).toEqual(expect.arrayContaining(['alb-health', 'rds-multiaz', 'rds-failover']));
+    expect((await step('lose-zone', 'lose-zone-fix')).sourceRefs).toEqual(expect.arrayContaining(['alb-health', 'rds-failover']));
+  });
+
+  test('the retry fix stays inside its practices', async () => {
+    const fix = (await step('retry-twice', 'retry-twice-fix')).fix!;
+    expect(fix.recover.text).not.toMatch(/refund/i);
+    expect(fix.recover.text).toMatch(/same (payment )?id/i);
+    // The ticket check must be one conditional write, not check-then-create.
+    expect(fix.prevent.text).toMatch(/one write/i);
+  });
+
+  test('the CAPTCHA makes scripts harder, not impossible', async () => {
+    const fix = (await step('skip-the-line', 'skip-the-line-fix')).fix!;
+    expect(fix.prevent.text).not.toMatch(/cannot/i);
+  });
+
   test('the lost zone loses no sales', async () => {
     const l = await lesson(slug);
     for (const s of l.scenarios.find((sc) => sc.id === 'lose-zone')!.steps) expect(s.metrics.seat.value, s.id).not.toMatch(/lost|free/i);

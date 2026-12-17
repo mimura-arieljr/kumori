@@ -32,7 +32,7 @@ diagram:
     - { id: app-b, label: App B, icon: ec2, at: { x: 505, y: 420 }, role: Runs one copy of the ticket app in zone B. }
     - { id: db, label: Database (primary), icon: rds, at: { x: 680, y: 144 }, badgeSide: below, role: "Holds seats, orders and tickets. Every hold is one write here." }
     - { id: db-standby, label: Database (standby), icon: rds, at: { x: 680, y: 420 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
-    - { id: worker, label: Ticket worker, icon: lambda, at: { x: 880, y: 144 }, role: "Creates each ticket and sends the confirmation, a few at a time." }
+    - { id: worker, label: Ticket worker, icon: lambda, at: { x: 880, y: 144 }, badgeSide: below, role: "Creates each ticket and sends the confirmation, a few at a time." }
     - { id: queue, label: Order queue, icon: sqs, at: { x: 750, y: 270 }, role: Holds paid orders until the ticket worker takes them. }
   edges:
     - { id: fans-dns, from: fans, to: dns }
@@ -106,7 +106,7 @@ scenarios:
         state: { app-b-standby: hidden }
         metrics:
           seat: { value: Held twice, tone: bad }
-        badges: { db: { text: two holds on 12F, tone: bad } }
+        badges: { app-a: { text: two holds on 12F, tone: bad } }
         body: >-
           A new release changes how a hold works. The app first reads 12F, and if it is free,
           writes the hold in a second step. Two fans press Hold at the same moment: both reads
@@ -125,7 +125,7 @@ scenarios:
         state: { app-b-standby: hidden }
         metrics:
           seat: { value: Sold twice, tone: bad }
-        badges: { worker: { text: two tickets for 12F, tone: bad } }
+        badges: { worker: { text: two tickets, tone: bad } }
         body: >-
           Both fans pay, and the ticket worker issues two tickets for 12F. Nothing looks broken:
           every request succeeded and every server is healthy. The problem only shows at the
@@ -214,10 +214,10 @@ scenarios:
             text: Bring the provider's charges, your orders and your tickets together, and alarm on any order with more than one charge or ticket.
             source: wa-rel06-bp02
           recover:
-            text: Refund the extra charge the check finds. While the provider is slow, retry fewer times with growing, randomised waits, so retries do not pile up on it.
+            text: Stop retrying the payment call until every retry sends the same id. Then retry only errors a retry can fix, with growing, randomised waits and a cap.
             source: wa-retries
           prevent:
-            text: Send the same payment id on every retry, so the provider charges once, and let the worker create a ticket only if the order has none yet.
+            text: Send the same payment id on every retry, so the provider charges once. Let the worker create a ticket with one write that only works if the order has no ticket yet, like the seat hold.
             source: wa-idempotent
         highlight: [app-b-payment, app-b-queue, queue-worker, worker-db]
         sourceRefs: [wa-rel06-bp02, wa-retries, wa-idempotent]
@@ -236,14 +236,13 @@ scenarios:
         state: { az-a: down, app-a: down, db: down, app-b-standby: hidden }
         metrics:
           seat: { value: Held, tone: warn }
-        badges: { db: { text: unreachable, tone: bad } }
+        badges: { app-a: { text: zone A down, tone: bad } }
         body: >-
           Mid-sale, Availability Zone A fails. App A stops answering health checks, so the load
           balancer sends every request to App B. The primary database was in zone A, so holds and
-          sales stop for a moment, and fans whose request was in flight get an error and try
-          again.
+          sales stop until the standby in zone B takes over.
         highlight: [fans-cdn, cdn-lb, lb-app-b]
-        sourceRefs: [alb-health]
+        sourceRefs: [alb-health, rds-multiaz, rds-failover]
 
       - id: standby-takes-over
         title: The standby takes over
@@ -261,11 +260,13 @@ scenarios:
           RDS fails over to the standby in zone B on its own and points the database's name at
           it, so App B reconnects to the same address. Every hold and sale written before the
           failure is there, because RDS copied each change to the standby before confirming it.
-          CloudFront and the waiting room run at edge locations, the queue keeps its messages on
-          several servers, and Lambda runs the worker in more than one zone, so they carry on.
+          CloudFront and the waiting room function run at edge locations, the queue keeps its
+          messages on several servers, and Lambda runs the worker in more than one zone (given
+          subnets in both), so they carry on. Paid orders wait safely in the queue until the
+          database is back.
         highlight: [fans-cdn, cdn-lb, lb-app-b, app-b-standby]
         numbers:
-          - { label: Sale paused for, value: about 1 to 2 minutes, kind: illustrative }
+          - { label: Database failover, value: typically 60 to 120 s, kind: docs, source: rds-failover }
         sourceRefs: [rds-failover, rds-multiaz, cf-intro, sqs-what, lambda-resilience]
 
       - id: lose-zone-fix
@@ -290,7 +291,7 @@ scenarios:
             text: Before the sale, run enough servers in each zone to carry the whole rush alone. Then losing a zone does not depend on launching servers at the worst moment.
             source: wa-rel11-bp05
         highlight: [fans-cdn, cdn-lb, lb-app-b, app-b-standby]
-        sourceRefs: [wa-monitor, wa-failover, wa-rel11-bp05]
+        sourceRefs: [wa-monitor, wa-failover, alb-health, rds-failover, wa-rel11-bp05]
 
   - id: skip-the-line
     label: Skip the waiting room
@@ -353,7 +354,7 @@ scenarios:
             text: Let the load balancer accept traffic only from CloudFront. Allow just CloudFront's managed prefix list in its security group, and forward only requests carrying a secret header that CloudFront adds.
             source: wa-sec05-bp02
           prevent:
-            text: Put AWS WAF in front at CloudFront, with a CAPTCHA before anyone can draw a ticket, so scripts cannot fill the line.
+            text: Put AWS WAF in front at CloudFront, with a CAPTCHA before anyone can draw a ticket, so it is much harder for scripts to fill the line.
             source: wa-sec05-bp03
         highlight: [fans-cdn, cdn-waiting-room, cdn-lb]
         sourceRefs: [wa-sec04-bp01, alb-access-logs, wa-sec05-bp02, cf-restrict-alb, wa-sec05-bp03, waf-captcha, cff-waiting-room]
