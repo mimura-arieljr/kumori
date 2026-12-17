@@ -5,6 +5,8 @@
   --cat-compute: #ed7100;
   --cat-database: #c925d1;
   --cat-app-integration: #e7157b;
+  /* Management and Governance: the official icon uses the same pink. */
+  --cat-management: #e7157b;
   max-width: 1360px;
   margin: 0 auto;
   padding: 40px 32px 48px;
@@ -248,6 +250,10 @@
 }
 .src-card[data-cat='app-integration'] .src-dot {
   background: var(--cat-app-integration);
+}
+
+.src-card[data-cat='management'] .src-dot {
+  background: var(--cat-management);
 }
 .src-text {
   flex: 1;

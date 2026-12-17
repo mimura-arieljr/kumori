@@ -25,6 +25,7 @@ const services: Services = {
   rds: svc('Amazon RDS', 'Managed relational database', 'https://docs.aws.amazon.com/rds'),
   cloudfront: svc('Amazon CloudFront', 'Content delivery network', 'https://docs.aws.amazon.com/cf'),
   'cloudfront-functions': svc('CloudFront Functions', 'Code at the edge', 'https://docs.aws.amazon.com/cff'),
+  cloudwatch: svc('Amazon CloudWatch', 'Monitoring and alarms', 'https://docs.aws.amazon.com/cw'),
   sqs: svc('Amazon SQS', 'Message queue', 'https://docs.aws.amazon.com/sqs'),
   lambda: svc('AWS Lambda', 'Serverless compute', 'https://docs.aws.amazon.com/lambda'),
   'auto-scaling': svc('Amazon EC2 Auto Scaling', 'Scaling service', 'https://docs.aws.amazon.com/as'),
@@ -95,6 +96,13 @@ describe('partInfo', () => {
     expect(info.firstSentence).toBe('Amazon EC2 instance does one thing.');
     expect(info.url).toBe('https://docs.aws.amazon.com/ec2');
     expect(info.icon).toBeTruthy();
+  });
+
+  test('CloudWatch is titled by its service name', () => {
+    const raw = rawFixture();
+    raw.diagram.nodes.push({ id: 'cw', label: 'CloudWatch', icon: 'cloudwatch', at: { x: 820, y: 400 }, role: 'Watches.' });
+    const l = parseLesson(raw, fixtureSources());
+    expect(partInfo(l, services, l.steps[0], { kind: 'node', id: 'cw' })).toMatchObject({ title: 'Amazon CloudWatch', kind: 'Monitoring and alarms' });
   });
 
   test('a queue, a worker and a waiting room are titled by their labels', () => {

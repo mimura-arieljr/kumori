@@ -88,6 +88,11 @@ describe('services glossary', () => {
     expect(services.lambda.category).toBe('compute');
   });
 
+  test('the Part 5 services sit in their AWS icon categories', async () => {
+    const services = await loadServices(file);
+    expect(services.cloudwatch.category).toBe('management');
+  });
+
   test('every category has a colour in the Sources rail', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/components/player/sources-by-step.css'), 'utf8');
     for (const c of CATEGORIES) {
