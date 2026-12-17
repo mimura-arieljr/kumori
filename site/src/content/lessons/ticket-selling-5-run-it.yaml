@@ -78,7 +78,7 @@ steps:
       - { text: "Found: the order queue grows first", tone: warn }
     metrics:
       alarms: { value: None yet, tone: warn }
-    badges: { fans: { text: simulated fans, tone: info }, queue: { text: grows first, tone: warn } }
+    badges: { fans: { text: test fans, tone: info }, queue: { text: grows first, tone: warn } }
     body: >-
       Weeks before, aim the Part 1 peak at a copy of the system that matches production.
       Distributed Load Testing on AWS runs the simulated fans, with no servers to manage. Hold the
