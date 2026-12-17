@@ -55,3 +55,54 @@ describe('Ticket selling, part 2', () => {
     expect(l.steps.find((s) => s.id === 'pay')!.highlight).toContain(edge.id);
   });
 });
+
+describe('Ticket selling, part 3', () => {
+  const slug = 'ticket-selling-3-scale-it';
+  const order = ['what-breaks', 'scale-early', 'cloudfront', 'cache-seat-map', 'waiting-room', 'hold-and-pay', 'queue-after-pay', 'the-scaled-design'];
+
+  test('is a part: no pillar, no scenarios, steps in the agreed order', async () => {
+    const l = await lesson(slug);
+    expect(l.pillar).toBeUndefined();
+    expect(l.scenarios).toEqual([]);
+    expect(l.steps.map((s) => s.id)).toEqual(order);
+  });
+
+  test('new boxes appear on their own step and stay', async () => {
+    const l = await lesson(slug);
+    const firstShown = { cdn: 'cloudfront', 'waiting-room': 'waiting-room', queue: 'queue-after-pay', worker: 'queue-after-pay' };
+    for (const [id, from] of Object.entries(firstShown)) {
+      const node = l.diagram.nodes.find((n) => n.id === id)!;
+      expect(node.defaultState, id).toBe('hidden');
+      l.steps.forEach((s, i) => {
+        const shown = (s.state[id] ?? node.defaultState) !== 'hidden';
+        expect(shown, `${id} on ${s.id}`).toBe(i >= order.indexOf(from));
+      });
+    }
+  });
+
+  test('the direct line to the load balancer goes once CloudFront is in front', async () => {
+    const l = await lesson(slug);
+    l.steps.forEach((s, i) => {
+      expect(s.state['fans-lb'] === 'hidden', s.id).toBe(i >= order.indexOf('cloudfront'));
+    });
+  });
+
+  test('picks a CloudFront cache and a queue in its trade-offs', async () => {
+    const l = await lesson(slug);
+    const chosen = (id: string) => l.steps.find((s) => s.id === id)?.tradeoff?.options.find((o) => o.chosen)?.name;
+    expect(chosen('cache-seat-map')).toMatch(/CloudFront/);
+    expect(chosen('queue-after-pay')).toMatch(/queue/i);
+  });
+
+  test('the cache does not decide the seat', async () => {
+    const l = await lesson(slug);
+    const step = l.steps.find((s) => s.id === 'cache-seat-map')!;
+    expect(step.metrics.seat.value).toBe('Free');
+    expect(step.body).toMatch(/refus/i);
+  });
+
+  test('every number without a source is illustrative', async () => {
+    const l = await lesson(slug);
+    for (const n of l.steps.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
+  });
+});

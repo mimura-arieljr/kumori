@@ -1,0 +1,251 @@
+slug: ticket-selling-3-scale-it
+title: "Ticket selling: scale it"
+intro: >-
+  Part 2's design sells each seat once, but not to a million fans in one minute. Find what
+  breaks first, then add the pieces that let it survive the rush.
+lastChecked: "2026-12-17"
+
+metrics:
+  - { id: seat, label: Seat 12F, short: 12F }
+cover: the-scaled-design
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 236, y: 12, w: 714, h: 518 } }
+    - { id: az-a, kind: zone, label: Availability Zone A, rect: { x: 356, y: 44, w: 434, h: 196 } }
+    - { id: az-b, kind: zone, label: Availability Zone B, rect: { x: 356, y: 330, w: 434, h: 184 } }
+    - id: asg
+      kind: group
+      label: Auto Scaling group
+      icon: auto-scaling
+      rect: { x: 410, y: 58, w: 190, h: 446 }
+      labelAt: { x: 422, y: 268 }
+      role: Keeps the app servers running in both zones, and adds servers when told to.
+  nodes:
+    - { id: fans, label: Fans, icon: users, at: { x: 60, y: 270 }, role: "They look up the site name, then send their requests to the site." }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 160, y: 100 }, role: Answers the site name. }
+    - { id: waiting-room, label: Waiting room, icon: cloudfront-functions, at: { x: 60, y: 400 }, defaultState: hidden, role: "A CloudFront function that lets fans in by number, at the rate the app can take." }
+    - { id: cdn, label: CloudFront, icon: cloudfront, at: { x: 160, y: 350 }, defaultState: hidden, role: "Serves pages and the seat map from the edge, and passes the rest to the load balancer." }
+    - { id: payment, label: Payment provider, icon: office-building, at: { x: 160, y: 450 }, badgeSide: below, role: "Charges the fan's card. Another company runs it, outside AWS, and the app calls it over the internet." }
+    - { id: lb, label: Load balancer, icon: alb, at: { x: 296, y: 270 }, role: Sends each request to a healthy app server. }
+    - { id: app-a, label: App A, icon: ec2, at: { x: 505, y: 144 }, badgeSide: below, role: Runs one copy of the ticket app in zone A. }
+    - { id: app-b, label: App B, icon: ec2, at: { x: 505, y: 420 }, role: Runs one copy of the ticket app in zone B. }
+    - { id: db, label: Database (primary), icon: rds, at: { x: 680, y: 144 }, badgeSide: below, role: "Holds seats, orders and tickets. Every hold is one write here." }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 680, y: 420 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
+    - { id: worker, label: Ticket worker, icon: lambda, at: { x: 880, y: 144 }, defaultState: hidden, role: "Creates each ticket and sends the confirmation, a few at a time." }
+    - { id: queue, label: Order queue, icon: sqs, at: { x: 750, y: 270 }, defaultState: hidden, role: Holds paid orders until the ticket worker takes them. }
+  edges:
+    - { id: fans-dns, from: fans, to: dns }
+    - { id: fans-lb, from: fans, to: lb }
+    - { id: fans-cdn, from: fans, to: cdn }
+    - { id: cdn-waiting-room, from: cdn, to: waiting-room }
+    - { id: cdn-lb, from: cdn, to: lb }
+    - { id: lb-app-a, from: lb, to: app-a }
+    - { id: lb-app-b, from: lb, to: app-b }
+    - { id: app-a-db, from: app-a, to: db }
+    - { id: app-b-db, from: app-b, to: db }
+    - { id: db-sync, from: db, to: db-standby, style: sync }
+    - { id: app-b-payment, from: app-b, to: payment }
+    - { id: app-b-queue, from: app-b, to: queue }
+    - { id: queue-worker, from: queue, to: worker }
+    - { id: worker-db, from: worker, to: db }
+
+steps:
+  - id: what-breaks
+    title: What breaks first
+    tag: { label: Problem, tone: bad }
+    keyIdea: "The rush arrives all at once. New servers need time before they help."
+    changes:
+      - { text: Every seat map load reaches the database, tone: bad }
+      - { text: Auto Scaling adds servers only after the load arrives, tone: warn }
+      - { text: New servers need time to warm up, tone: warn }
+    metrics:
+      seat: { value: Free }
+    badges: { db: { text: every request lands here, tone: bad } }
+    body: >-
+      Sales open and the fans arrive together. In v1, every seat map load goes through the load
+      balancer to an app server, and every app server reads the database, so the one database
+      takes the whole rush. Auto Scaling can add servers, but only once the load is already
+      there, and each new server needs a warm-up period before Auto Scaling counts it as
+      helping. By then the first minute is over.
+    highlight: [fans-lb, lb-app-a, lb-app-b, app-a-db, app-b-db]
+    numbers:
+      - { label: Peak requests per second, value: "about 170,000", kind: illustrative }
+    sourceRefs: [asg-warmup]
+
+  - id: scale-early
+    title: Scale out before the sale
+    tag: { label: Design, tone: info }
+    keyIdea: "The start time is known, so add the servers before it."
+    changes:
+      - { text: A scheduled action raises the group's capacity before sales open, tone: good }
+      - { text: The scaling policy can still add more }
+      - { text: A second scheduled action lowers it after the rush }
+    metrics:
+      seat: { value: Free }
+    body: >-
+      Nobody has to guess when the rush comes: the sale starts at a set time. A scheduled action
+      raises the Auto Scaling group's desired capacity shortly before that time, and another
+      lowers it again afterwards. The group's scaling policy keeps working on top, adding servers
+      if the load is higher than planned. The diagram still draws two servers; think of each as
+      many.
+    highlight: [lb-app-a, lb-app-b]
+    numbers:
+      - { label: App servers when sales open, value: "40", kind: illustrative }
+    sourceRefs: [asg-scheduled]
+
+  - id: cloudfront
+    title: CloudFront in front
+    tag: { label: Design, tone: info }
+    keyIdea: "Answer from the edge whatever does not need the app."
+    changes:
+      - { text: Fans now connect to CloudFront, tone: good }
+      - { text: "Pages, images and scripts come from the nearest edge location" }
+      - { text: CloudFront fetches anything it does not hold from the load balancer }
+    state: { cdn: new, fans-lb: hidden }
+    metrics:
+      seat: { value: Free }
+    badges: { cdn: { text: served from the edge, tone: good } }
+    body: >-
+      The site name now leads to CloudFront. Each fan's request goes to the nearest CloudFront
+      edge location. If that location already holds a copy of the file, such as the sale page,
+      its images and scripts, it answers at once. If not, it fetches the file from the load
+      balancer, which CloudFront calls the origin. The app servers stop sending the same files a
+      million times.
+    highlight: [fans-dns, fans-cdn, cdn-lb]
+    sourceRefs: [cf-intro]
+
+  - id: cache-seat-map
+    title: Cache the seat map for a few seconds
+    tag: { label: Trade-off, tone: info }
+    keyIdea: "A map a few seconds old is fine. The hold still decides who gets the seat."
+    changes:
+      - { text: CloudFront keeps the seat map for a few seconds, tone: good }
+      - { text: Most map loads never reach the app }
+      - { text: A seat can show as free just after it was taken, tone: warn }
+    state: { cdn: normal, fans-lb: hidden }
+    metrics:
+      seat: { value: Free, tone: warn }
+    badges: { cdn: { text: map a few seconds old, tone: warn }, db: { text: 12F already held, tone: bad } }
+    body: >-
+      The seat map changes all the time, but a map a few seconds old harms nobody. CloudFront
+      keeps a copy for a short time and answers map loads from it: a shorter time means fresher
+      data, a longer one means less load on the app. The catch is that 12F can still show as
+      free a moment after another fan holds it. When this fan tries to hold it, the database
+      write is refused and the fan picks again. The cache only shows seats; the hold decides who
+      gets one.
+    highlight: [fans-cdn, cdn-lb, lb-app-a, app-a-db]
+    numbers:
+      - { label: Seat map kept at CloudFront, value: 5 seconds, kind: illustrative }
+    tradeoff:
+      question: Where should the seat map be cached?
+      options:
+        - name: CloudFront, for a few seconds
+          pro: No new service, and most map loads never reach the app.
+          con: The map can be a few seconds behind the database.
+          chosen: true
+        - name: Amazon ElastiCache
+          pro: The app decides what to cache, and can update it when a seat changes.
+          con: One more service to run, and every map load still reaches the app servers.
+    sourceRefs: [cf-expiration, elasticache-strategies]
+
+  - id: waiting-room
+    title: The waiting room
+    tag: { label: Design, tone: info }
+    keyIdea: "Let fans in at the rate the app can take, in the order they came."
+    changes:
+      - { text: Each new fan draws a numbered ticket }
+      - { text: A job keeps raising the number now being served }
+      - { text: "Fans below it get a short pass; the rest see their place in line", tone: good }
+    state: { cdn: normal, waiting-room: new, fans-lb: hidden }
+    metrics:
+      seat: { value: Free }
+    badges: { cdn: { text: checks each ticket } }
+    body: >-
+      Even with the cache, a million fans trying to hold seats at once would swamp the database.
+      A small CloudFront function checks each request at the edge. A fan without a ticket draws
+      one: a number kept in a signed cookie. A separate job keeps raising the number now being
+      served, at the rate the app can handle. Fans whose number is below it get a short pass to
+      the sale; everyone else sees a waiting page with their place. Well-Architected calls this
+      throttling: accept requests up to the rate you can serve, and answer the rest with a clear
+      "not yet".
+    highlight: [fans-cdn, cdn-waiting-room]
+    numbers:
+      - { label: Fans let in per minute, value: "5,000", kind: illustrative }
+      - { label: Fans waiting, value: "about 900,000", kind: illustrative }
+    sourceRefs: [cff-waiting-room, wa-rel05-bp02]
+
+  - id: hold-and-pay
+    title: Hold and pay, unchanged
+    tag: { label: Request, tone: warn }
+    keyIdea: "Holds stay one direct write, so the fan gets an answer at once."
+    changes:
+      - { text: The fan's pass lets the request through }
+      - { text: "Hold 12F, only if it is free, as in Part 2", tone: warn }
+      - { text: App B calls the payment provider }
+    state: { cdn: normal, waiting-room: normal, fans-lb: hidden }
+    metrics:
+      seat: { value: Held, tone: warn }
+    badges: { db: { text: seat 12F held, tone: warn } }
+    body: >-
+      Once in, the fan holds and pays exactly as in Part 2. CloudFront sends these requests on
+      to the load balancer. The hold is still one database write that only works while the seat
+      is free, so the fan learns straight away whether 12F is theirs. The waiting room is what
+      keeps these writes to a rate the database can take.
+    highlight: [fans-cdn, cdn-lb, lb-app-b, app-b-db, app-b-payment]
+
+  - id: queue-after-pay
+    title: Queue the work after payment
+    tag: { label: Trade-off, tone: info }
+    keyIdea: "Do the slow work later, at a pace the database can take."
+    changes:
+      - { text: App B marks 12F sold and puts an order on the queue, tone: good }
+      - { text: A Lambda worker creates the ticket and sends the confirmation }
+      - { text: Maximum concurrency caps how many workers run at once }
+      - { text: A message can arrive more than once, tone: warn }
+    state: { cdn: normal, waiting-room: normal, queue: new, worker: new, fans-lb: hidden }
+    metrics:
+      seat: { value: Sold, tone: good }
+    badges: { queue: { text: orders waiting } }
+    body: >-
+      After payment, App B marks 12F as sold, puts a message on an SQS queue and answers the fan
+      at once. A Lambda function reads the queue, creates the ticket and sends the confirmation.
+      Its maximum concurrency setting caps how many copies run at the same time, so a burst of
+      sales becomes a steady stream of database writes. One catch: a standard queue delivers
+      each message at least once, and on rare occasions more than once. The worker must check
+      whether the ticket already exists before creating it. Part 4 tests this.
+    highlight: [app-b-db, app-b-queue, queue-worker, worker-db]
+    tradeoff:
+      question: Where does the work after payment run?
+      options:
+        - name: A queue and a worker
+          pro: The fan gets an answer at once, and the work runs at a steady pace even in the rush.
+          con: The ticket arrives a moment later, and the worker must cope with the same message twice.
+          chosen: true
+        - name: Inside the payment request
+          pro: Simpler, with one less service, and the ticket is ready on the spot.
+          con: Every sale does all its work during the rush, and one slow step keeps the fan waiting.
+    sourceRefs: [sqs-what, lambda-sqs-scaling, sqs-at-least-once]
+
+  - id: the-scaled-design
+    title: The scaled design
+    tag: { label: Design, tone: good }
+    keyIdea: "Each part of the rush now has somewhere to go."
+    changes:
+      - { text: Servers are added before the sale starts }
+      - { text: CloudFront answers pages and the seat map }
+      - { text: The waiting room lets fans in at a safe rate }
+      - { text: "Holds stay direct; slow work goes through the queue" }
+    state: { cdn: normal, waiting-room: normal, queue: normal, worker: normal, fans-lb: hidden }
+    metrics:
+      seat: { value: Sold, tone: good }
+    body: >-
+      Here is the whole design. Servers are added before the sale starts. CloudFront serves the
+      pages, and a seat map a few seconds old, from the edge. The waiting room lets fans in at a
+      rate the app can take, in the order they arrived. Holds stay one direct database write,
+      and the work after payment goes through a queue at a steady pace.
+    highlight: [fans-cdn, cdn-waiting-room, cdn-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync, app-b-payment, app-b-queue, queue-worker, worker-db]
+
+closing: >-
+  The rush is handled. Now break it: what happens when two fans reach for the same seat, a
+  payment is retried, a zone fails mid-sale, or someone skips the waiting room? Part 4 tries
+  each one.
