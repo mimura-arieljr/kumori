@@ -176,3 +176,51 @@ config-rds-public:
   guide: AWS Config Developer Guide
   title: rds-instance-public-access-check
   url: https://docs.aws.amazon.com/config/latest/developerguide/rds-instance-public-access-check.html
+asg-warmup:
+  guide: EC2 Auto Scaling User Guide
+  title: Set the default instance warmup for an Auto Scaling group
+  service: auto-scaling
+  url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html
+asg-scheduled:
+  guide: EC2 Auto Scaling User Guide
+  title: Scheduled scaling for Amazon EC2 Auto Scaling
+  service: auto-scaling
+  url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html
+cf-intro:
+  guide: CloudFront Developer Guide
+  title: What is Amazon CloudFront?
+  service: cloudfront
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html
+cf-expiration:
+  guide: CloudFront Developer Guide
+  title: Manage how long content stays in the cache (expiration)
+  service: cloudfront
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html
+elasticache-strategies:
+  guide: ElastiCache User Guide
+  title: Caching strategies for Memcached
+  url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+cff-waiting-room:
+  guide: CloudFront Developer Guide
+  title: Run a virtual waiting room with a network call in a CloudFront Functions viewer request event
+  service: cloudfront-functions
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/example_cloudfront_functions_network_call_waiting_room_section.html
+wa-rel05-bp02:
+  guide: Well-Architected Reliability Pillar
+  title: REL05-BP02 Throttle requests
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp02.html
+sqs-what:
+  guide: SQS Developer Guide
+  title: What is Amazon Simple Queue Service?
+  service: sqs
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html
+sqs-at-least-once:
+  guide: SQS Developer Guide
+  title: Amazon SQS at-least-once delivery
+  service: sqs
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html
+lambda-sqs-scaling:
+  guide: Lambda Developer Guide
+  title: Configuring scaling behavior for SQS event source mappings
+  service: lambda
+  url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html

@@ -94,6 +94,18 @@ describe('parseLesson', () => {
     expect(issuesFor(raw).join('\n')).toContain('unknown node or frame "mystery"');
   });
 
+  test('a step can hide a line', () => {
+    const raw = rawFixture();
+    raw.steps[1].state = { 'users-lb': 'hidden' };
+    expect(parseLesson(raw, fixtureSources()).steps[1].state['users-lb']).toBe('hidden');
+  });
+
+  test('a line can only be normal or hidden', () => {
+    const raw = rawFixture();
+    raw.steps[1].state = { 'users-lb': 'down' };
+    expect(issuesFor(raw).join('\n')).toContain('line "users-lb" can only be normal or hidden');
+  });
+
   test('accepts a state key that names a frame', () => {
     const lesson = parseLesson(rawFixture(), fixtureSources());
     expect(lesson.steps[1].state['zone-a']).toBe('down');
@@ -140,8 +152,8 @@ describe('parseLesson', () => {
 
 test('rejects an unknown icon name', () => {
   const raw = rawFixture();
-  raw.diagram.nodes[0].icon = 'lambda';
-  expect(issuesFor(raw).join('\n')).toContain('unknown icon "lambda"');
+  raw.diagram.nodes[0].icon = 'kinesis';
+  expect(issuesFor(raw).join('\n')).toContain('unknown icon "kinesis"');
 });
 
 describe('schema v2', () => {

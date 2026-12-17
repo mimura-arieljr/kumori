@@ -233,8 +233,10 @@ function crossReferenceIssues(lesson: Lesson, known: Set<string>): string[] {
       for (const h of step.highlight) {
         if (!edges.has(h)) issues.push(`${where}: unknown edge "${h}"`);
       }
-      for (const key of Object.keys(step.state)) {
-        if (!nodes.has(key) && !frames.has(key)) issues.push(`${where}: unknown node or frame "${key}"`);
+      for (const [key, value] of Object.entries(step.state)) {
+        if (edges.has(key)) {
+          if (value !== 'normal' && value !== 'hidden') issues.push(`${where}: line "${key}" can only be normal or hidden`);
+        } else if (!nodes.has(key) && !frames.has(key)) issues.push(`${where}: unknown node or frame "${key}"`);
       }
       for (const key of Object.keys(step.badges)) {
         if (!nodes.has(key)) issues.push(`${where}: badge on unknown node "${key}"`);

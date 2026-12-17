@@ -80,6 +80,14 @@ describe('services glossary', () => {
     ]);
   });
 
+  test('the Part 3 services sit in their AWS icon categories', async () => {
+    const services = await loadServices(file);
+    expect(services.sqs.category).toBe('app-integration');
+    expect(services.cloudfront.category).toBe('networking');
+    expect(services['cloudfront-functions'].category).toBe('networking');
+    expect(services.lambda.category).toBe('compute');
+  });
+
   test('every category has a colour in the Sources rail', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/components/player/sources-by-step.css'), 'utf8');
     for (const c of CATEGORIES) {

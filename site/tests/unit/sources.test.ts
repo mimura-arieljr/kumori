@@ -29,7 +29,7 @@ describe('parseSources', () => {
 
   test('rejects a service that is not an icon name', () => {
     const raw = fixtureSources();
-    raw['src-a'].service = 'lambda';
+    raw['src-a'].service = 'kinesis';
     expect(messageOf(() => parseSources(raw))).toContain('sources.src-a.service');
   });
 
@@ -69,6 +69,6 @@ describe('loadSources', () => {
 
   test('the real sources.yaml loads', async () => {
     const sources = await loadSources(resolve(process.cwd(), 'src/content/sources.yaml'));
-    expect(Object.keys(sources)).toHaveLength(40);
+    expect(Object.keys(sources)).toHaveLength(50);
   });
 });

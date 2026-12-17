@@ -97,6 +97,14 @@ describe('Diagram', () => {
     expect(shown.querySelector('[data-edge="lb-spare"]')).toHaveClass('edge--active');
   });
 
+  test('a hidden line is gone and gets no request dots', () => {
+    const step = { ...s1, state: { 'users-lb': 'hidden' as const }, highlight: ['users-lb'] };
+    const { container: c } = draw({ step });
+    expect(c.querySelector('[data-edge="users-lb"]')).toHaveClass('edge--gone');
+    expect(c.querySelector('[data-edge="users-lb"]')).not.toHaveClass('edge--active');
+    expect(c.querySelectorAll('circle.packet[data-edge="users-lb"]')).toHaveLength(0);
+  });
+
   test('highlighted edges are active; sync edges are marked', () => {
     const { container: c } = draw({ step: s2 });
     expect(c.querySelector('[data-edge="lb-app2"]')).toHaveClass('edge--active');

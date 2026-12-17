@@ -55,6 +55,8 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
   const stateOf = (id: string): NodeState => step.state[id] ?? nodesById.get(id)?.defaultState ?? 'normal';
   const active = new Set(step.highlight);
   const hidden = (id: string) => stateOf(id) === 'hidden';
+  // A line is gone when a step hides it, or when either end is hidden.
+  const edgeGone = (e: { id: string; from: string; to: string }) => step.state[e.id] === 'hidden' || hidden(e.from) || hidden(e.to);
 
   // Map a viewBox point to pixels in the container (falls back to plain scaling without layout, e.g. in tests).
   const toLocal = useCallback((x: number, y: number) => {
@@ -117,7 +119,7 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
   };
 
   let zoneIndex = 0;
-  const flowEdges = edges.filter((e) => e.style === 'flow' && active.has(e.id) && !hidden(e.from) && !hidden(e.to));
+  const flowEdges = edges.filter((e) => e.style === 'flow' && active.has(e.id) && !edgeGone(e));
   const showPackets = interactive && animate;
 
   return (
@@ -178,7 +180,7 @@ export function Diagram({ lesson, step, mode, animate, paused, replayNonce, onPa
           {edges.map((e) => {
             const from = nodesById.get(e.from)!;
             const to = nodesById.get(e.to)!;
-            const gone = hidden(e.from) || hidden(e.to);
+            const gone = edgeGone(e);
             const cls = ['edge', e.style === 'sync' && 'edge--sync', active.has(e.id) && !gone && 'edge--active', gone && 'edge--gone']
               .filter(Boolean)
               .join(' ');
