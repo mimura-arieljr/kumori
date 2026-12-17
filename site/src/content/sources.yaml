@@ -267,3 +267,61 @@ waf-captcha:
   guide: AWS WAF Developer Guide
   title: CAPTCHA and Challenge in AWS WAF
   url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge.html
+dlt-overview:
+  guide: Distributed Load Testing on AWS
+  title: Automate the testing of your software applications at scale
+  url: https://docs.aws.amazon.com/solutions/latest/distributed-load-testing-on-aws/solution-overview.html
+pricing-calculator:
+  guide: AWS Pricing Calculator User Guide
+  title: What is AWS Pricing Calculator?
+  url: https://docs.aws.amazon.com/pricing-calculator/latest/userguide/what-is-pricing-calculator.html
+budgets:
+  guide: AWS Cost Management User Guide
+  title: Managing your costs with AWS Budgets
+  url: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+wa-cost01-bp01:
+  guide: Well-Architected Cost Optimization Pillar
+  title: COST01-BP01 Establish cloud budgets and forecasts
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/cost01-bp01.html
+wa-cost02-bp03:
+  guide: Well-Architected Cost Optimization Pillar
+  title: COST02-BP03 Monitor cost proactively
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/cost02-bp03.html
+wa-ops05-bp01:
+  guide: Well-Architected Operational Excellence Pillar
+  title: OPS05-BP01 Develop and test runbooks to perform procedures
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/ops05-bp01.html
+wa-ops06-bp01:
+  guide: Well-Architected Operational Excellence Pillar
+  title: OPS06-BP01 Create actionable alerts
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/ops06-bp01.html
+cw-alarms:
+  guide: CloudWatch User Guide
+  title: Using Amazon CloudWatch alarms
+  service: cloudwatch
+  url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html
+cw-custom-metrics:
+  guide: CloudWatch User Guide
+  title: Publish custom metrics (PutMetricData / EMF)
+  service: cloudwatch
+  url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+alb-metrics:
+  guide: ELB User Guide
+  title: CloudWatch metrics for your Application Load Balancer
+  service: alb
+  url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html
+sqs-metrics:
+  guide: SQS Developer Guide
+  title: Available CloudWatch metrics for Amazon SQS
+  service: sqs
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html
+ec2-billing:
+  guide: EC2 User Guide
+  title: Amazon EC2 instance state changes
+  service: ec2
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html
+lambda-cost:
+  guide: Big Data Analytics Options on AWS (whitepaper)
+  title: AWS Lambda
+  service: lambda
+  url: https://docs.aws.amazon.com/whitepapers/latest/big-data-analytics-options/aws-lambda.html

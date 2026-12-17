@@ -147,3 +147,12 @@ lambda:
     for you to run. AWS handles the capacity, scaling and patching.
   url: https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
   lastChecked: "2026-12-17"
+cloudwatch:
+  name: Amazon CloudWatch
+  kind: Monitoring and alarms
+  category: management
+  what: >-
+    Collects metrics and logs from your AWS resources and your own app as they run. Alarms watch
+    a metric and notify someone, or take an action, when it crosses a line you set.
+  url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html
+  lastChecked: "2026-12-17"

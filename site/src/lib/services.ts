@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ICON_NAMES, isGeneralIcon, type IconName } from '../assets/aws-icons';
 
 // AWS Architecture Icons categories in use; each needs a colour in sources-by-step.css.
-export const CATEGORIES = ['networking', 'compute', 'database', 'app-integration'] as const;
+export const CATEGORIES = ['networking', 'compute', 'database', 'app-integration', 'management'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 // Besides the icon services: glossary entries for the frames a diagram draws.

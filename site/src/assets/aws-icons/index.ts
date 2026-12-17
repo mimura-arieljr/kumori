@@ -11,10 +11,11 @@
 // - cloudfront-functions.svg: Resource-Icons/Res_Networking-Content-Delivery/Res_Amazon-CloudFront_Functions_48.svg
 // - sqs.svg: Architecture-Service-Icons/Arch_Application-Integration/48/Arch_Amazon-Simple-Queue-Service_48.svg
 // - lambda.svg: Architecture-Service-Icons/Arch_Compute/48/Arch_AWS-Lambda_48.svg
+// - cloudwatch.svg: Architecture-Service-Icons/Arch_Management-Tools/48/Arch_Amazon-CloudWatch_48.svg
 // Icons are found by file name: <name>.svg for each name below.
 const files = import.meta.glob<string>('./*.svg', { eager: true, query: '?url', import: 'default' });
 
-export const ICON_NAMES = ['users', 'office-building', 'route53', 'alb', 'ec2', 'auto-scaling', 'rds', 'cloudfront', 'cloudfront-functions', 'sqs', 'lambda'] as const;
+export const ICON_NAMES = ['users', 'office-building', 'route53', 'alb', 'ec2', 'auto-scaling', 'rds', 'cloudfront', 'cloudfront-functions', 'sqs', 'lambda', 'cloudwatch'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
 // General resource icons: not AWS services (no docs link or category), drawn with dark lines.

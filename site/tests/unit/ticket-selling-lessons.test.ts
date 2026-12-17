@@ -225,3 +225,74 @@ describe('Ticket selling, part 4', () => {
     for (const n of all.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
   });
 });
+
+describe('Ticket selling, part 5', () => {
+  const slug = 'ticket-selling-5-run-it';
+  const tracks = async () => {
+    const l = await lesson(slug);
+    return [{ id: 'main', steps: l.steps }, ...l.scenarios];
+  };
+
+  test('is a part: no pillar, main steps in order', async () => {
+    const l = await lesson(slug);
+    expect(l.pillar).toBeUndefined();
+    expect(l.steps.map((s) => s.id)).toEqual(['sale-day', 'load-test', 'cost', 'alarms', 'runbook', 'the-whole-system']);
+  });
+
+  test('one scenario, ending with the agreed Fix it practices', async () => {
+    const l = await lesson(slug);
+    expect(l.scenarios.map((s) => s.id)).toEqual(['queue-falls-behind']);
+    const last = l.scenarios[0].steps.at(-1)!;
+    expect(last.title).toMatch(/^Fix it: /);
+    expect([last.fix!.detect.source, last.fix!.recover.source, last.fix!.prevent.source]).toEqual(['wa-ops06-bp01', 'wa-ops05-bp01', 'wa-load-test']);
+  });
+
+  test('states no prices', async () => {
+    for (const t of await tracks()) {
+      for (const s of t.steps) {
+        const text = [s.body, ...s.numbers.map((n) => n.value), ...(s.changes ?? []).map((c) => c.text), ...(s.fix ? [s.fix.detect.text, s.fix.recover.text, s.fix.prevent.text] : [])].join(' ');
+        expect(text, `${t.id}/${s.id}`).not.toMatch(/\$|USD|dollar/i);
+      }
+    }
+  });
+
+  test('CloudWatch has no lines and appears from the alarms step on', async () => {
+    const l = await lesson(slug);
+    expect(l.diagram.edges.filter((e) => e.from === 'cloudwatch' || e.to === 'cloudwatch')).toEqual([]);
+    const cw = l.diagram.nodes.find((n) => n.id === 'cloudwatch')!;
+    const shown = (s: { state: Record<string, string> }) => (s.state.cloudwatch ?? cw.defaultState) !== 'hidden';
+    const from = l.steps.findIndex((s) => s.id === 'alarms');
+    l.steps.forEach((s, i) => expect(shown(s), s.id).toBe(i >= from));
+    for (const s of l.scenarios[0].steps) expect(shown(s), s.id).toBe(true);
+  });
+
+  test('the cost step cites the calculator and the budget, and says budgets are not live', async () => {
+    const s = (await lesson(slug)).steps.find((x) => x.id === 'cost')!;
+    expect(s.sourceRefs).toEqual(expect.arrayContaining(['pricing-calculator', 'budgets', 'wa-cost01-bp01']));
+    expect(s.body).toMatch(/times a day/);
+  });
+
+  test('the cost step names the two cost drivers, from their pages', async () => {
+    const s = (await lesson(slug)).steps.find((x) => x.id === 'cost')!;
+    expect(s.sourceRefs).toEqual(expect.arrayContaining(['ec2-billing', 'lambda-cost']));
+    expect(s.body).toMatch(/while they run/);
+    expect(s.body).toMatch(/per request/);
+  });
+
+  test('alarms link to runbook steps; nothing claims they open them', async () => {
+    for (const t of await tracks()) for (const s of t.steps) {
+      const text = [s.body, ...(s.changes ?? []).map((c) => c.text)].join(' ');
+      expect(text, `${t.id}/${s.id}`).not.toMatch(/opens its runbook/);
+    }
+  });
+
+  test('the runbook step does not badge an original server as added', async () => {
+    const s = (await lesson(slug)).steps.find((x) => x.id === 'runbook')!;
+    expect(Object.keys(s.badges ?? {})).not.toEqual(expect.arrayContaining(['app-a']));
+    expect(Object.keys(s.badges ?? {})).not.toEqual(expect.arrayContaining(['app-b']));
+  });
+
+  test('every number without a source is illustrative', async () => {
+    for (const t of await tracks()) for (const n of t.steps.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
+  });
+});

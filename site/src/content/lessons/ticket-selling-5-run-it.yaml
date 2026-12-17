@@ -1,0 +1,252 @@
+slug: ticket-selling-5-run-it
+title: "Ticket selling: run it"
+intro: >-
+  The design is built and has survived its failures. Now plan the sale day itself: rehearse the
+  rush, know the cost, set alarms that each have an answer, and write the runbook.
+lastChecked: "2026-12-17"
+
+metrics:
+  - { id: alarms, label: Alarms, short: Alarms }
+cover: the-whole-system
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 236, y: 12, w: 714, h: 518 } }
+    - { id: az-a, kind: zone, label: Availability Zone A, rect: { x: 356, y: 44, w: 434, h: 196 } }
+    - { id: az-b, kind: zone, label: Availability Zone B, rect: { x: 356, y: 330, w: 434, h: 184 } }
+    - id: asg
+      kind: group
+      label: Auto Scaling group
+      icon: auto-scaling
+      rect: { x: 410, y: 58, w: 190, h: 446 }
+      labelAt: { x: 422, y: 484 }
+      role: "Keeps the app servers running in both zones. Scheduled actions add servers before the sale and remove them after."
+  nodes:
+    - { id: fans, label: Fans, icon: users, at: { x: 60, y: 270 }, role: "They open the site through CloudFront and wait their turn in the waiting room." }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 160, y: 100 }, role: Answers the site name. }
+    - { id: waiting-room, label: Waiting room, icon: cloudfront-functions, at: { x: 60, y: 400 }, role: "A CloudFront function that lets fans in by number, at the rate the app can take." }
+    - { id: cdn, label: CloudFront, icon: cloudfront, at: { x: 160, y: 350 }, role: "Serves pages and the seat map from the edge, and passes the rest to the load balancer." }
+    - { id: payment, label: Payment provider, icon: office-building, at: { x: 160, y: 450 }, badgeSide: below, role: "Charges the fan's card. Another company runs it, outside AWS, and the app calls it over the internet." }
+    - { id: lb, label: Load balancer, icon: alb, at: { x: 296, y: 270 }, badgeSide: below, role: "Sends each request to a healthy app server, and counts the errors the servers return." }
+    - { id: app-a, label: App A, icon: ec2, at: { x: 505, y: 144 }, badgeSide: below, role: Runs one copy of the ticket app in zone A. }
+    - { id: app-b, label: App B, icon: ec2, at: { x: 505, y: 420 }, role: Runs one copy of the ticket app in zone B. }
+    - { id: db, label: Database (primary), icon: rds, at: { x: 680, y: 144 }, badgeSide: below, role: "Holds seats, orders and tickets. Every hold is one write here." }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 680, y: 420 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
+    - { id: worker, label: Ticket worker, icon: lambda, at: { x: 880, y: 144 }, badgeSide: below, role: "Creates each ticket and sends the confirmation. Its maximum concurrency caps how many copies run at once." }
+    - { id: queue, label: Order queue, icon: sqs, at: { x: 750, y: 270 }, role: Holds paid orders until the ticket worker takes them. }
+    - { id: cloudwatch, label: CloudWatch, icon: cloudwatch, at: { x: 880, y: 420 }, defaultState: hidden, role: "Collects the metrics of every part, and runs the alarms that page the on-call." }
+  edges:
+    - { id: fans-dns, from: fans, to: dns }
+    - { id: fans-cdn, from: fans, to: cdn }
+    - { id: cdn-waiting-room, from: cdn, to: waiting-room }
+    - { id: cdn-lb, from: cdn, to: lb }
+    - { id: lb-app-a, from: lb, to: app-a }
+    - { id: lb-app-b, from: lb, to: app-b }
+    - { id: app-a-db, from: app-a, to: db }
+    - { id: app-b-db, from: app-b, to: db }
+    - { id: db-sync, from: db, to: db-standby, style: sync }
+    - { id: app-b-payment, from: app-b, to: payment }
+    - { id: app-b-queue, from: app-b, to: queue }
+    - { id: queue-worker, from: queue, to: worker }
+    - { id: worker-db, from: worker, to: db }
+
+steps:
+  - id: sale-day
+    title: Plan the sale day
+    tag: { label: Run it, tone: info }
+    keyIdea: "Running a system is part of its design."
+    changes:
+      - { text: "Parts 1 to 4 sized, designed, scaled and broke it" }
+      - { text: Part 5 plans the day itself }
+    metrics:
+      alarms: { value: None yet, tone: warn }
+    body: >-
+      The design from Parts 1 to 4 is built. On sale day a million fans reach for fifty thousand
+      seats in the first minute. Running that well takes four things done before the day:
+      rehearse the rush, know what it costs, set alarms that each have an answer, and write the
+      runbook the on-call follows.
+    numbers:
+      - { label: Fans in the first minute (Part 1), value: "1,000,000", kind: illustrative }
+      - { label: Seats (Part 1), value: "50,000", kind: illustrative }
+    highlight: [fans-cdn, cdn-waiting-room, cdn-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, app-b-payment, app-b-queue, queue-worker, worker-db]
+
+  - id: load-test
+    title: Rehearse the rush
+    tag: { label: Load test, tone: info }
+    keyIdea: "Find what breaks first, and which metric warned you, before fans do."
+    changes:
+      - { text: Simulated fans drive the Part 1 peak and beyond }
+      - { text: "Found: the order queue grows first", tone: warn }
+    metrics:
+      alarms: { value: None yet, tone: warn }
+    badges: { fans: { text: simulated fans, tone: info }, queue: { text: grows first, tone: warn } }
+    body: >-
+      Weeks before, aim the Part 1 peak at a copy of the system that matches production.
+      Distributed Load Testing on AWS runs the simulated fans, with no servers to manage. Hold the
+      load until queues build, then raise it until something gives, to learn which part fails
+      first and which metric warned you. Here, the order queue grows first.
+    numbers:
+      - { label: Target requests (Part 1 peak), value: "about 170,000 per second", kind: illustrative }
+    highlight: [fans-cdn, cdn-waiting-room, cdn-lb, lb-app-a, lb-app-b, app-b-queue, queue-worker]
+    sourceRefs: [dlt-overview, wa-load-test]
+
+  - id: cost
+    title: What one sale costs
+    tag: { label: Cost, tone: info }
+    keyIdea: "Estimate before the sale, get warned on forecast, review after."
+    changes:
+      - { text: An estimate in AWS Pricing Calculator }
+      - { text: A budget that alerts on forecast spend }
+      - { text: A cost review after the sale }
+    metrics:
+      alarms: { value: None yet, tone: warn }
+    body: >-
+      Two kinds of cost meet here. Servers are billed while they run, busy or not, so the extra
+      sale servers cost until they are removed. Lambda charges per request and for the time the
+      code runs, so the worker's cost follows the orders. Estimate each service in AWS Pricing
+      Calculator with the Part 1 and load test numbers. Then set an AWS Budgets alert on forecast
+      spend. Budgets updates only a few times a day, so it guards the month, not the rush: that
+      is the alarms' job.
+    numbers:
+      - { label: Budget data refreshes, value: up to three times a day, kind: docs, source: budgets }
+    highlight: []
+    sourceRefs: [ec2-billing, lambda-cost, pricing-calculator, budgets, wa-cost01-bp01, wa-cost02-bp03]
+
+  - id: alarms
+    title: Alarms that each have an answer
+    tag: { label: Alarms, tone: info }
+    keyIdea: "An alarm nobody knows how to answer is only noise."
+    changes:
+      - { text: Any seat sold more than once, tone: good }
+      - { text: Errors returned by the app servers, tone: good }
+      - { text: Age of the oldest order in the queue, tone: good }
+      - { text: "Each with an owner and a runbook step" }
+    state: { cloudwatch: new }
+    metrics:
+      alarms: { value: All OK, tone: good }
+    badges: { cloudwatch: { text: 3 alarms, tone: good }, lb: { text: server errors, tone: info }, queue: { text: oldest order age, tone: info } }
+    body: >-
+      CloudWatch already receives the load balancer's and the queue's metrics, and the app can
+      publish its own, such as seats sold more than once. Set three alarms: any seat sold twice
+      (the business result from Part 4); errors returned by the app servers, which the load
+      balancer counts as HTTPCode_Target_5XX_Count; and the age of the oldest order in the
+      queue, ApproximateAgeOfOldestMessage, which shows the worker falling behind. The load test
+      showed this last one moves first. Each alarm names an owner and links to the runbook step
+      that answers it.
+    highlight: []
+    sourceRefs: [cw-alarms, cw-custom-metrics, wa-rel06-bp01, alb-metrics, sqs-metrics, wa-ops06-bp01]
+
+  - id: runbook
+    title: The sale-day runbook
+    tag: { label: Runbook, tone: info }
+    keyIdea: "Write the steps down before the day, and rehearse them."
+    changes:
+      - { text: "Before: servers added on schedule, load test passed, alarms on" }
+      - { text: "During: each alarm links to its runbook step" }
+      - { text: "After: extra servers removed, cost and problems reviewed" }
+    state: { cloudwatch: normal }
+    metrics:
+      alarms: { value: All OK, tone: good }
+    body: >-
+      A runbook is a written procedure that gives the same result whoever follows it. Before the
+      sale, a scheduled action adds servers (Part 3), the load test has passed, and the on-call
+      knows every alarm. During the sale, each alarm that fires links to its runbook step: what to
+      check, and what to change. After it, another scheduled action removes the extra servers,
+      and the team reviews the cost and anything that went wrong. Rehearse the runbook during the
+      load test, so the day is not its first run.
+    highlight: []
+    sourceRefs: [wa-ops05-bp01, asg-scheduled]
+
+  - id: the-whole-system
+    title: "Ticket selling, the whole system"
+    tag: { label: Summary, tone: good }
+    keyIdea: "Size it, design it, scale it, break it, run it: the shape of any system design answer."
+    changes:
+      - { text: "Part 1: a million fans, fifty thousand seats" }
+      - { text: "Part 2: one write that cannot sell a seat twice" }
+      - { text: "Part 3: CloudFront, a waiting room, scheduled scaling, a queue" }
+      - { text: "Part 4: four failures, each with a fix" }
+      - { text: "Part 5: load test, cost, alarms, runbook" }
+    state: { cloudwatch: normal }
+    metrics:
+      alarms: { value: All OK, tone: good }
+    body: >-
+      This is the whole system. Part 1 sized it. Part 2 made each hold one write that only works
+      while the seat is free. Part 3 put CloudFront and a waiting room in front, added servers
+      before the rush and moved slow work to a queue. Part 4 broke it four ways and fixed each.
+      Part 5 planned the day: a load test, a cost estimate and budget, alarms with answers, and a
+      runbook. In an interview, walk through a design in the same order.
+    highlight: [fans-cdn, cdn-waiting-room, cdn-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync, app-b-payment, app-b-queue, queue-worker, worker-db]
+
+scenarios:
+  - id: queue-falls-behind
+    label: The queue falls behind
+    steps:
+      - id: alarm-fires
+        title: The oldest-order alarm fires
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Fans have paid but have no ticket. The alarm sees it before they complain."
+        changes:
+          - { text: Payments come faster than the load test assumed, tone: warn }
+          - { text: The worker is capped and orders wait longer, tone: bad }
+          - { text: The oldest-order alarm pages the on-call, tone: bad }
+        state: { cloudwatch: normal }
+        metrics:
+          alarms: { value: 1 firing, tone: bad }
+        badges: { queue: { text: oldest order 8 min, tone: bad }, cloudwatch: { text: alarm, tone: bad } }
+        body: >-
+          Payments arrive faster than the load test assumed. The worker's maximum concurrency
+          caps how many copies run at once, so orders wait longer and longer in the queue. Fans
+          have paid but have no ticket or email yet. The alarm on the age of the oldest message
+          crosses its threshold and notifies the on-call.
+        numbers:
+          - { label: Oldest order waiting, value: 8 minutes, kind: illustrative }
+          - { label: Alarm threshold, value: 5 minutes, kind: illustrative }
+        highlight: [app-b-queue, queue-worker]
+        sourceRefs: [sqs-metrics, lambda-sqs-scaling, cw-alarms]
+
+      - id: follow-the-runbook
+        title: Follow the runbook
+        tag: { label: Recovery, tone: good }
+        keyIdea: "Nobody improvises: the alarm links to the step that answers it."
+        changes:
+          - { text: Check the worker for errors first }
+          - { text: "No errors: raise the worker's maximum concurrency one step", tone: good }
+          - { text: Watch the database while the queue drains }
+        state: { cloudwatch: normal }
+        metrics:
+          alarms: { value: Clearing, tone: warn }
+        badges: { worker: { text: more copies, tone: good } }
+        body: >-
+          The alarm links to its runbook step. First, check the worker for errors: more copies
+          of a failing worker only fail faster. There are none, so raise the worker's maximum
+          concurrency one step and watch the database, because every extra copy adds database
+          writes. The queue drains and the tickets go out.
+        highlight: [queue-worker, worker-db]
+        sourceRefs: [wa-ops05-bp01, lambda-sqs-scaling]
+
+      - id: queue-falls-behind-fix
+        title: "Fix it: alarm, runbook, test the limit"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Every alarm needs an answer, and the answer needs a rehearsal."
+        state: { cloudwatch: normal }
+        metrics:
+          alarms: { value: All OK, tone: good }
+        body: >-
+          The alarm caught it and the runbook fixed it in minutes. These habits from the
+          Well-Architected Framework keep it that way.
+        fix:
+          detect:
+            text: Alarm on what fans feel, here the age of the oldest order, and give the alarm an owner and a link to its runbook step.
+            source: wa-ops06-bp01
+          recover:
+            text: Keep the step written down and tested, and automate it once it is proven, so whoever is on call gets the same result.
+            source: wa-ops05-bp01
+          prevent:
+            text: Load test with a real mix of holds and payments, held long enough for the queue to build, so the worker's limit shows up before the sale.
+            source: wa-load-test
+        highlight: [app-b-queue, queue-worker, worker-db]
+        sourceRefs: [wa-ops06-bp01, wa-ops05-bp01, wa-load-test]
+
+closing: >-
+  That is Ticket selling from requirements to sale day. The same five parts, sized, designed,
+  scaled, broken and run, fit any system you are asked to design.
