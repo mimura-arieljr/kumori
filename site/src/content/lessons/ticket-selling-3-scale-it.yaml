@@ -211,8 +211,9 @@ steps:
       at once. A Lambda function reads the queue, creates the ticket and sends the confirmation.
       Its maximum concurrency setting caps how many copies run at the same time, so a burst of
       sales becomes a steady stream of database writes. One catch: a standard queue delivers
-      each message at least once, and on rare occasions more than once. The worker must check
-      whether the ticket already exists before creating it. Part 4 tests this.
+      each message at least once, and on rare occasions more than once. The worker must create
+      the ticket with one write that only works if the order has no ticket yet. Part 4 tests
+      this.
     highlight: [app-b-db, app-b-queue, queue-worker, worker-db]
     tradeoff:
       question: Where does the work after payment run?
