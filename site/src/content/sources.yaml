@@ -224,3 +224,46 @@ lambda-sqs-scaling:
   title: Configuring scaling behavior for SQS event source mappings
   service: lambda
   url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+wa-rel06-bp01:
+  guide: Well-Architected Reliability Pillar
+  title: REL06-BP01 Monitor all components for the workload (Generation)
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel06-bp01.html
+wa-rel06-bp02:
+  guide: Well-Architected Reliability Pillar
+  title: REL06-BP02 Define and calculate metrics (Aggregation)
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel06-bp02.html
+wa-rel08-bp02:
+  guide: Well-Architected Reliability Pillar
+  title: REL08-BP02 Integrate functional testing as part of your deployment
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp02.html
+wa-rel11-bp05:
+  guide: Well-Architected Reliability Pillar
+  title: REL11-BP05 Use static stability to prevent bimodal behavior
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/rel11-bp05.html
+wa-sec04-bp01:
+  guide: Well-Architected Security Pillar
+  title: SEC04-BP01 Configure service and application logging
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/sec04-bp01.html
+wa-sec05-bp03:
+  guide: Well-Architected Security Pillar
+  title: SEC05-BP03 Implement inspection-based protection
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp03.html
+lambda-resilience:
+  guide: Lambda Developer Guide
+  title: Resilience in AWS Lambda
+  service: lambda
+  url: https://docs.aws.amazon.com/lambda/latest/dg/security-resilience.html
+cf-restrict-alb:
+  guide: CloudFront Developer Guide
+  title: Restrict access to Application Load Balancers
+  service: cloudfront
+  url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html
+alb-access-logs:
+  guide: ELB User Guide
+  title: Access logs for your Application Load Balancer
+  service: alb
+  url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html
+waf-captcha:
+  guide: AWS WAF Developer Guide
+  title: CAPTCHA and Challenge in AWS WAF
+  url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge.html

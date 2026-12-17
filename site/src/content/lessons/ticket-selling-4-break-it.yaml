@@ -1,0 +1,364 @@
+slug: ticket-selling-4-break-it
+title: "Ticket selling: break it and fix it"
+intro: >-
+  Part 3's design survives the rush when everything works. Break it four ways, and learn how to
+  detect, recover from and prevent each failure.
+lastChecked: "2026-12-17"
+
+metrics:
+  - { id: seat, label: Seat 12F, short: 12F }
+cover: where-it-breaks
+diagram:
+  frames:
+    - { id: region, kind: region, label: AWS Region, rect: { x: 236, y: 12, w: 714, h: 518 } }
+    - { id: az-a, kind: zone, label: Availability Zone A, rect: { x: 356, y: 44, w: 434, h: 196 } }
+    - { id: az-b, kind: zone, label: Availability Zone B, rect: { x: 356, y: 330, w: 434, h: 184 } }
+    - id: asg
+      kind: group
+      label: Auto Scaling group
+      icon: auto-scaling
+      rect: { x: 410, y: 58, w: 190, h: 446 }
+      labelAt: { x: 422, y: 268 }
+      role: Keeps the app servers running in both zones, and adds servers when told to.
+  nodes:
+    - { id: fans, label: Fans, icon: users, at: { x: 60, y: 270 }, role: "They open the site through CloudFront and wait their turn in the waiting room." }
+    - { id: dns, label: Route 53, icon: route53, at: { x: 160, y: 100 }, role: Answers the site name. }
+    - { id: bots, label: Scripted buyers, icon: users, at: { x: 160, y: 210 }, defaultState: hidden, role: "Programs that try to grab seats before real fans, by any route they can find." }
+    - { id: waiting-room, label: Waiting room, icon: cloudfront-functions, at: { x: 60, y: 400 }, role: "A CloudFront function that lets fans in by number, at the rate the app can take." }
+    - { id: cdn, label: CloudFront, icon: cloudfront, at: { x: 160, y: 350 }, role: "Serves pages and the seat map from the edge, and passes the rest to the load balancer." }
+    - { id: payment, label: Payment provider, icon: office-building, at: { x: 160, y: 450 }, badgeSide: below, role: "Charges the fan's card. Another company runs it, outside AWS, and the app calls it over the internet." }
+    - { id: lb, label: Load balancer, icon: alb, at: { x: 296, y: 270 }, role: Sends each request to a healthy app server. }
+    - { id: app-a, label: App A, icon: ec2, at: { x: 505, y: 144 }, badgeSide: below, role: Runs one copy of the ticket app in zone A. }
+    - { id: app-b, label: App B, icon: ec2, at: { x: 505, y: 420 }, role: Runs one copy of the ticket app in zone B. }
+    - { id: db, label: Database (primary), icon: rds, at: { x: 680, y: 144 }, badgeSide: below, role: "Holds seats, orders and tickets. Every hold is one write here." }
+    - { id: db-standby, label: Database (standby), icon: rds, at: { x: 680, y: 420 }, badgeSide: below, role: "A copy in zone B, kept in sync and ready to take over." }
+    - { id: worker, label: Ticket worker, icon: lambda, at: { x: 880, y: 144 }, role: "Creates each ticket and sends the confirmation, a few at a time." }
+    - { id: queue, label: Order queue, icon: sqs, at: { x: 750, y: 270 }, role: Holds paid orders until the ticket worker takes them. }
+  edges:
+    - { id: fans-dns, from: fans, to: dns }
+    - { id: fans-cdn, from: fans, to: cdn }
+    - { id: bots-lb, from: bots, to: lb }
+    - { id: cdn-waiting-room, from: cdn, to: waiting-room }
+    - { id: cdn-lb, from: cdn, to: lb }
+    - { id: lb-app-a, from: lb, to: app-a }
+    - { id: lb-app-b, from: lb, to: app-b }
+    - { id: app-a-db, from: app-a, to: db }
+    - { id: app-b-db, from: app-b, to: db }
+    - { id: app-b-standby, from: app-b, to: db-standby }
+    - { id: db-sync, from: db, to: db-standby, style: sync }
+    - { id: app-b-payment, from: app-b, to: payment }
+    - { id: app-b-queue, from: app-b, to: queue }
+    - { id: queue-worker, from: queue, to: worker }
+    - { id: worker-db, from: worker, to: db }
+
+steps:
+  - id: the-design
+    title: The design under test
+    tag: { label: Design, tone: info }
+    keyIdea: "A design is only as good as what happens when part of it fails."
+    changes:
+      - { text: Servers are added before the sale starts }
+      - { text: CloudFront and the waiting room sit at the edge }
+      - { text: "Holds are one write; slow work goes through the queue" }
+    state: { app-b-standby: hidden }
+    metrics:
+      seat: { value: Free }
+    body: >-
+      This is Part 3's design. Servers are added before the sale starts. CloudFront serves pages
+      and a seat map a few seconds old, and the waiting room lets fans in at a rate the app can
+      take. Each hold is one database write that only works while the seat is free, and the work
+      after payment goes through a queue.
+    highlight: [fans-cdn, cdn-waiting-room, cdn-lb, lb-app-a, lb-app-b, app-a-db, app-b-db, db-sync, app-b-payment, app-b-queue, queue-worker, worker-db]
+
+  - id: where-it-breaks
+    title: Four ways to break it
+    tag: { label: Break it, tone: bad }
+    keyIdea: "Pick a failure from Break it. Each one ends with how to fix it."
+    changes:
+      - { text: A release that lets two fans hold one seat, tone: bad }
+      - { text: A retry that charges a card twice, tone: bad }
+      - { text: A whole zone failing mid-sale, tone: bad }
+      - { text: Scripts that skip the waiting room, tone: bad }
+    state: { app-b-standby: hidden }
+    metrics:
+      seat: { value: Free }
+    badges: { app-a: { text: two holds?, tone: warn }, payment: { text: charged twice?, tone: warn }, lb: { text: a side door?, tone: warn } }
+    body: >-
+      When everything works, this design survives the rush. Four things can still go wrong: a
+      release that lets two fans hold the same seat, a retry that charges a card twice, a whole
+      Availability Zone failing mid-sale, and scripts that skip the waiting room. Pick one from
+      Break it. Each ends with a Fix it step: how to detect it, recover, and stop it happening
+      again.
+    highlight: []
+
+scenarios:
+  - id: double-sale
+    label: Sell one seat twice
+    steps:
+      - id: read-then-write
+        title: A release splits the hold in two
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Read, then write, lets two fans through at the same moment."
+        changes:
+          - { text: "New release: read 12F, then write the hold", tone: bad }
+          - { text: Two fans read 12F as free at the same moment }
+          - { text: Both holds succeed, tone: bad }
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Held twice, tone: bad }
+        badges: { db: { text: two holds on 12F, tone: bad } }
+        body: >-
+          A new release changes how a hold works. The app first reads 12F, and if it is free,
+          writes the hold in a second step. Two fans press Hold at the same moment: both reads
+          see 12F free before either write lands, so both holds succeed. Part 2's single write,
+          which only works while the seat is still free, would have let just one through.
+        highlight: [fans-cdn, cdn-lb, lb-app-a, lb-app-b, app-a-db, app-b-db]
+
+      - id: sold-twice
+        title: Two fans pay for one seat
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Every request succeeded. The failure is in the result."
+        changes:
+          - { text: Both fans pay }
+          - { text: The worker issues two tickets for 12F, tone: bad }
+          - { text: No error anywhere in the system, tone: warn }
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Sold twice, tone: bad }
+        badges: { worker: { text: two tickets for 12F, tone: bad } }
+        body: >-
+          Both fans pay, and the ticket worker issues two tickets for 12F. Nothing looks broken:
+          every request succeeded and every server is healthy. The problem only shows at the
+          venue, when two people arrive with the same seat number.
+        highlight: [app-b-payment, app-b-queue, queue-worker, worker-db]
+
+      - id: double-sale-fix
+        title: "Fix it: count, roll back, test the race"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Watch the business result, undo bad releases fast, and test the race before it ships."
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Held once, tone: good }
+        body: >-
+          Every request succeeded, so only a check on the result catches this. These three
+          habits come from the Well-Architected Framework.
+        fix:
+          detect:
+            text: Track business results alongside errors. Alarm as soon as any seat has more than one hold or sale.
+            source: wa-rel06-bp01
+          recover:
+            text: When that alarm fires, roll back automatically to the last good release, the one with the single conditional write.
+            source: wa-ops04-bp02
+          prevent:
+            text: Add a test to the deployment pipeline that sends two holds for one seat at the same moment and expects exactly one to succeed. A failing test stops the release.
+            source: wa-rel08-bp02
+        highlight: [fans-cdn, cdn-lb, lb-app-a, app-a-db]
+        sourceRefs: [wa-rel06-bp01, wa-ops04-bp02, wa-rel08-bp02]
+
+  - id: retry-twice
+    label: Retry a payment
+    steps:
+      - id: charged-twice
+        title: The provider is slow
+        tag: { label: Break it, tone: bad }
+        keyIdea: "No answer is not a no. A retry with a new id is a second payment."
+        changes:
+          - { text: The payment provider does not answer in time, tone: warn }
+          - { text: "A bug retries with a new payment id", tone: bad }
+          - { text: The card is charged twice, tone: bad }
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Sold, tone: good }
+        badges: { payment: { text: charged twice, tone: bad } }
+        body: >-
+          App B asks the payment provider to charge the fan's card, and no answer comes back in
+          time. The app retries, but a bug gives the retry a new payment id. The provider sees two
+          different payments, and both go through. Part 2 warned about this: the same id on every
+          retry is what lets the provider charge only once.
+        highlight: [app-b-payment]
+        numbers:
+          - { label: Payment timeout, value: 10 seconds, kind: illustrative }
+        sourceRefs: [wa-idempotent]
+
+      - id: ticket-twice
+        title: The queue repeats itself
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A queue can deliver the same message twice. The worker must not care."
+        changes:
+          - { text: The order message arrives twice }
+          - { text: The worker never checks for an existing ticket, tone: bad }
+          - { text: The fan gets two tickets for 12F, tone: bad }
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Sold, tone: good }
+        badges: { worker: { text: a second ticket, tone: bad } }
+        body: >-
+          The order message reaches the ticket worker twice. A standard queue delivers each
+          message at least once, and on rare occasions more than once. This worker never checks
+          whether the order already has a ticket, so it creates a second one for 12F.
+        highlight: [app-b-queue, queue-worker, worker-db]
+        sourceRefs: [sqs-at-least-once]
+
+      - id: retry-twice-fix
+        title: "Fix it: match, back off, make it idempotent"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Make doing it twice the same as doing it once."
+        state: { app-b-standby: hidden }
+        metrics:
+          seat: { value: Sold, tone: good }
+        body: >-
+          Both slips come from doing one thing twice. These habits from the Well-Architected
+          Reliability Pillar make twice the same as once.
+        fix:
+          detect:
+            text: Bring the provider's charges, your orders and your tickets together, and alarm on any order with more than one charge or ticket.
+            source: wa-rel06-bp02
+          recover:
+            text: Refund the extra charge the check finds. While the provider is slow, retry fewer times with growing, randomised waits, so retries do not pile up on it.
+            source: wa-retries
+          prevent:
+            text: Send the same payment id on every retry, so the provider charges once, and let the worker create a ticket only if the order has none yet.
+            source: wa-idempotent
+        highlight: [app-b-payment, app-b-queue, queue-worker, worker-db]
+        sourceRefs: [wa-rel06-bp02, wa-retries, wa-idempotent]
+
+  - id: lose-zone
+    label: Lose a zone mid-sale
+    steps:
+      - id: zone-a-dark
+        title: Zone A goes dark
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Half the servers and the primary database are gone at once."
+        changes:
+          - { text: App A stops answering health checks, tone: bad }
+          - { text: The load balancer sends every request to App B }
+          - { text: The primary database is unreachable, tone: bad }
+        state: { az-a: down, app-a: down, db: down, app-b-standby: hidden }
+        metrics:
+          seat: { value: Held, tone: warn }
+        badges: { db: { text: unreachable, tone: bad } }
+        body: >-
+          Mid-sale, Availability Zone A fails. App A stops answering health checks, so the load
+          balancer sends every request to App B. The primary database was in zone A, so holds and
+          sales stop for a moment, and fans whose request was in flight get an error and try
+          again.
+        highlight: [fans-cdn, cdn-lb, lb-app-b]
+        sourceRefs: [alb-health]
+
+      - id: standby-takes-over
+        title: The standby takes over
+        tag: { label: Recovery, tone: good }
+        keyIdea: "Nothing written before the failure is lost."
+        changes:
+          - { text: RDS fails over to the standby in zone B, tone: good }
+          - { text: Every hold and sale written before the failure is there }
+          - { text: "CloudFront, the queue and the worker carry on" }
+        state: { az-a: down, app-a: down, db: down, db-standby: promoting }
+        metrics:
+          seat: { value: Held, tone: warn }
+        badges: { db-standby: { text: becoming primary, tone: warn } }
+        body: >-
+          RDS fails over to the standby in zone B on its own and points the database's name at
+          it, so App B reconnects to the same address. Every hold and sale written before the
+          failure is there, because RDS copied each change to the standby before confirming it.
+          CloudFront and the waiting room run at edge locations, the queue keeps its messages on
+          several servers, and Lambda runs the worker in more than one zone, so they carry on.
+        highlight: [fans-cdn, cdn-lb, lb-app-b, app-b-standby]
+        numbers:
+          - { label: Sale paused for, value: about 1 to 2 minutes, kind: illustrative }
+        sourceRefs: [rds-failover, rds-multiaz, cf-intro, sqs-what, lambda-resilience]
+
+      - id: lose-zone-fix
+        title: "Fix it: watch, fail over, carry it in one zone"
+        tag: { label: Fix, tone: good }
+        keyIdea: "Have the capacity for one zone ready before the sale, not after the failure."
+        state: { az-a: down, app-a: down, db: down }
+        metrics:
+          seat: { value: Sold, tone: good }
+        badges: { db-standby: { text: now the primary, tone: good } }
+        body: >-
+          The sale paused briefly, and no sale was lost. These habits from the Well-Architected
+          Reliability Pillar make the next zone failure smaller still.
+        fix:
+          detect:
+            text: Monitor each zone's servers and the database, and alarm when a zone stops answering, so you know before fans tell you.
+            source: wa-monitor
+          recover:
+            text: Let the load balancer and RDS Multi-AZ move work to zone B on their own, with the app retrying briefly, so no one has to step in mid-sale.
+            source: wa-failover
+          prevent:
+            text: Before the sale, run enough servers in each zone to carry the whole rush alone. Then losing a zone does not depend on launching servers at the worst moment.
+            source: wa-rel11-bp05
+        highlight: [fans-cdn, cdn-lb, lb-app-b, app-b-standby]
+        sourceRefs: [wa-monitor, wa-failover, wa-rel11-bp05]
+
+  - id: skip-the-line
+    label: Skip the waiting room
+    steps:
+      - id: side-door
+        title: Scripts use the side door
+        tag: { label: Break it, tone: bad }
+        keyIdea: "A waiting room only works if it is the only way in."
+        changes:
+          - { text: Scripts find the load balancer's own address, tone: bad }
+          - { text: They send holds straight to it, tone: bad }
+          - { text: Fans in line find the best seats gone }
+        state: { bots: normal, app-b-standby: hidden }
+        metrics:
+          seat: { value: Held by a script, tone: bad }
+        badges: { lb: { text: not from CloudFront, tone: bad } }
+        body: >-
+          The load balancer has its own address, open to the internet. Scripted buyers find it
+          and send holds straight to it, so they never meet the waiting room. They hold the best
+          seats while real fans are still in line.
+        highlight: [bots-lb, lb-app-a, app-a-db]
+        sourceRefs: [cf-restrict-alb]
+
+      - id: counter-flood
+        title: Scripts flood the ticket counter
+        tag: { label: Break it, tone: bad }
+        keyIdea: "Drawing a number must cost a script more than it costs a fan."
+        changes:
+          - { text: Scripts can also come in through CloudFront }
+          - { text: They draw thousands of numbered tickets, tone: bad }
+          - { text: Real fans are pushed further back, tone: bad }
+        state: { bots: normal, app-b-standby: hidden }
+        metrics:
+          seat: { value: Free }
+        badges: { cdn: { text: thousands of tickets, tone: bad } }
+        body: >-
+          Shutting the side door is not enough. Scripts can come in through CloudFront like
+          everyone else and draw thousands of tickets, hoping some come up early. Each extra ticket pushes a real
+          fan further back. In the AWS waiting room example, the step that hands out tickets is
+          the one guarded against this.
+        highlight: [fans-cdn, cdn-waiting-room]
+        sourceRefs: [cff-waiting-room]
+
+      - id: skip-the-line-fix
+        title: "Fix it: log, close the side door, check for humans"
+        tag: { label: Fix, tone: good }
+        keyIdea: "One way in, and a check that a person is using it."
+        state: { bots: normal, bots-lb: hidden, app-b-standby: hidden }
+        metrics:
+          seat: { value: Free }
+        badges: { cdn: { text: AWS WAF CAPTCHA, tone: good } }
+        body: >-
+          The line is only fair if everyone has to stand in it. These habits come from the
+          Well-Architected Security Pillar.
+        fix:
+          detect:
+            text: Turn on the load balancer's access logs. Each entry records the client's address, so requests that did not come through CloudFront stand out.
+            source: wa-sec04-bp01
+          recover:
+            text: Let the load balancer accept traffic only from CloudFront. Allow just CloudFront's managed prefix list in its security group, and forward only requests carrying a secret header that CloudFront adds.
+            source: wa-sec05-bp02
+          prevent:
+            text: Put AWS WAF in front at CloudFront, with a CAPTCHA before anyone can draw a ticket, so scripts cannot fill the line.
+            source: wa-sec05-bp03
+        highlight: [fans-cdn, cdn-waiting-room, cdn-lb]
+        sourceRefs: [wa-sec04-bp01, alb-access-logs, wa-sec05-bp02, cf-restrict-alb, wa-sec05-bp03, waf-captcha, cff-waiting-room]
+
+closing: >-
+  Every fix here leans on something you set up before the sale: alarms, tests, spare capacity
+  and a single way in. Part 5 plans the sale day itself: what it costs, which alarms to set and
+  what the runbook says.

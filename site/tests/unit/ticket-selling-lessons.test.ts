@@ -118,3 +118,83 @@ describe('Ticket selling, part 3', () => {
     for (const n of l.steps.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
   });
 });
+
+describe('Ticket selling, part 4', () => {
+  const slug = 'ticket-selling-4-break-it';
+  const fixes: Record<string, [string, string, string]> = {
+    'double-sale': ['wa-rel06-bp01', 'wa-ops04-bp02', 'wa-rel08-bp02'],
+    'retry-twice': ['wa-rel06-bp02', 'wa-retries', 'wa-idempotent'],
+    'lose-zone': ['wa-monitor', 'wa-failover', 'wa-rel11-bp05'],
+    'skip-the-line': ['wa-sec04-bp01', 'wa-sec05-bp02', 'wa-sec05-bp03'],
+  };
+
+  test('is a part: no pillar, main steps the-design and where-it-breaks', async () => {
+    const l = await lesson(slug);
+    expect(l.pillar).toBeUndefined();
+    expect(l.steps.map((s) => s.id)).toEqual(['the-design', 'where-it-breaks']);
+  });
+
+  test('has the four scenarios in order', async () => {
+    const l = await lesson(slug);
+    expect(l.scenarios.map((s) => s.id)).toEqual(Object.keys(fixes));
+  });
+
+  test('each scenario ends with a Fix it step', async () => {
+    const l = await lesson(slug);
+    for (const sc of l.scenarios) {
+      const last = sc.steps.at(-1)!;
+      expect(last.fix, sc.id).toBeDefined();
+      expect(last.title, sc.id).toMatch(/^Fix it: /);
+    }
+  });
+
+  test('fix rows cite the agreed practices', async () => {
+    const l = await lesson(slug);
+    for (const sc of l.scenarios) {
+      const fix = sc.steps.at(-1)!.fix!;
+      expect([fix.detect.source, fix.recover.source, fix.prevent.source], sc.id).toEqual(fixes[sc.id]);
+    }
+  });
+
+  test('scripted buyers appear only when skipping the line', async () => {
+    const l = await lesson(slug);
+    const bots = l.diagram.nodes.find((n) => n.id === 'bots')!;
+    expect(bots.defaultState).toBe('hidden');
+    const tracks = [{ id: 'main', steps: l.steps }, ...l.scenarios];
+    for (const t of tracks) {
+      for (const s of t.steps) {
+        const shown = (s.state.bots ?? bots.defaultState) !== 'hidden';
+        expect(shown, `${t.id}/${s.id}`).toBe(t.id === 'skip-the-line');
+      }
+    }
+  });
+
+  test("App B's line to the standby shows only once the standby takes over", async () => {
+    const l = await lesson(slug);
+    const tracks = [{ id: 'main', steps: l.steps }, ...l.scenarios];
+    for (const t of tracks) {
+      for (const s of t.steps) {
+        const after = t.id === 'lose-zone' && s.id !== 'zone-a-dark';
+        expect(s.state['app-b-standby'] === 'hidden', `${t.id}/${s.id}`).toBe(!after);
+      }
+    }
+  });
+
+  test('the side door is closed in the skip-the-line fix', async () => {
+    const l = await lesson(slug);
+    const steps = l.scenarios.find((sc) => sc.id === 'skip-the-line')!.steps;
+    expect(steps.at(-1)!.state['bots-lb']).toBe('hidden');
+    expect(steps[0].state['bots-lb']).toBeUndefined();
+  });
+
+  test('the lost zone loses no sales', async () => {
+    const l = await lesson(slug);
+    for (const s of l.scenarios.find((sc) => sc.id === 'lose-zone')!.steps) expect(s.metrics.seat.value, s.id).not.toMatch(/lost|free/i);
+  });
+
+  test('every number without a source is illustrative', async () => {
+    const l = await lesson(slug);
+    const all = [...l.steps, ...l.scenarios.flatMap((sc) => sc.steps)];
+    for (const n of all.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
+  });
+});
