@@ -19,7 +19,7 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `badges`: node ids mapped to `{ text, tone? }`, small labels drawn beside the node.
   - `metrics`: metric ids mapped to `{ value, tone? }`. These values are illustrative.
   - `highlight`: edge ids drawn as the active path.
-  - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`.
+  - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`. Line (edge) ids take only `normal` or `hidden`, for a line that goes away when the design changes. State does not carry over: set it on every step that needs it.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
   - `tradeoff`: "why this and not that", as `{ question, options }`, with 2 or 3 options `{ name, pro, con, chosen? }` and exactly one `chosen: true`. Shown in the step panel after the change list. Its claims follow the sourcing rules like `body`: back them with the step's `sourceRefs`.
