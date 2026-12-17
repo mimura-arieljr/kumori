@@ -272,6 +272,26 @@ describe('Ticket selling, part 5', () => {
     expect(s.body).toMatch(/times a day/);
   });
 
+  test('the cost step names the two cost drivers, from their pages', async () => {
+    const s = (await lesson(slug)).steps.find((x) => x.id === 'cost')!;
+    expect(s.sourceRefs).toEqual(expect.arrayContaining(['ec2-billing', 'lambda-cost']));
+    expect(s.body).toMatch(/while they run/);
+    expect(s.body).toMatch(/per request/);
+  });
+
+  test('alarms link to runbook steps; nothing claims they open them', async () => {
+    for (const t of await tracks()) for (const s of t.steps) {
+      const text = [s.body, ...(s.changes ?? []).map((c) => c.text)].join(' ');
+      expect(text, `${t.id}/${s.id}`).not.toMatch(/opens its runbook/);
+    }
+  });
+
+  test('the runbook step does not badge an original server as added', async () => {
+    const s = (await lesson(slug)).steps.find((x) => x.id === 'runbook')!;
+    expect(Object.keys(s.badges ?? {})).not.toEqual(expect.arrayContaining(['app-a']));
+    expect(Object.keys(s.badges ?? {})).not.toEqual(expect.arrayContaining(['app-b']));
+  });
+
   test('every number without a source is illustrative', async () => {
     for (const t of await tracks()) for (const n of t.steps.flatMap((s) => s.numbers)) if (!n.source) expect(n.kind).toBe('illustrative');
   });

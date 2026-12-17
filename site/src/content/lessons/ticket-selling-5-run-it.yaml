@@ -100,16 +100,16 @@ steps:
     metrics:
       alarms: { value: None yet, tone: warn }
     body: >-
-      Enter each service in AWS Pricing Calculator with the usage from Part 1 and the load test.
-      It shows how each estimate is worked out, so you can see which parts of the design drive
-      the cost. Then create a budget in AWS Budgets with an alert on forecast spend, so you hear
-      before the month goes over plan, not after the bill. Budgets updates only a few times a day,
-      so it guards the month, not the rush itself: that is the alarms' job. After the sale, the
-      team that ran it reviews the cost.
+      Two kinds of cost meet here. Servers are billed while they run, busy or not, so the extra
+      sale servers cost until they are removed. Lambda charges per request and for the time the
+      code runs, so the worker's cost follows the orders. Estimate each service in AWS Pricing
+      Calculator with the Part 1 and load test numbers. Then set an AWS Budgets alert on forecast
+      spend. Budgets updates only a few times a day, so it guards the month, not the rush: that
+      is the alarms' job.
     numbers:
       - { label: Budget data refreshes, value: up to three times a day, kind: docs, source: budgets }
     highlight: []
-    sourceRefs: [pricing-calculator, budgets, wa-cost01-bp01, wa-cost02-bp03]
+    sourceRefs: [ec2-billing, lambda-cost, pricing-calculator, budgets, wa-cost01-bp01, wa-cost02-bp03]
 
   - id: alarms
     title: Alarms that each have an answer
@@ -141,16 +141,15 @@ steps:
     keyIdea: "Write the steps down before the day, and rehearse them."
     changes:
       - { text: "Before: servers added on schedule, load test passed, alarms on" }
-      - { text: "During: each alarm opens its runbook step" }
+      - { text: "During: each alarm links to its runbook step" }
       - { text: "After: extra servers removed, cost and problems reviewed" }
     state: { cloudwatch: normal }
     metrics:
       alarms: { value: All OK, tone: good }
-    badges: { app-a: { text: added on schedule, tone: good } }
     body: >-
       A runbook is a written procedure that gives the same result whoever follows it. Before the
       sale, a scheduled action adds servers (Part 3), the load test has passed, and the on-call
-      knows every alarm. During the sale, each alarm that fires opens its runbook step: what to
+      knows every alarm. During the sale, each alarm that fires links to its runbook step: what to
       check, and what to change. After it, another scheduled action removes the extra servers,
       and the team reviews the cost and anything that went wrong. Rehearse the runbook during the
       load test, so the day is not its first run.

@@ -315,3 +315,13 @@ sqs-metrics:
   title: Available CloudWatch metrics for Amazon SQS
   service: sqs
   url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html
+ec2-billing:
+  guide: EC2 User Guide
+  title: Amazon EC2 instance state changes
+  service: ec2
+  url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html
+lambda-cost:
+  guide: Big Data Analytics Options on AWS (whitepaper)
+  title: AWS Lambda
+  service: lambda
+  url: https://docs.aws.amazon.com/whitepapers/latest/big-data-analytics-options/aws-lambda.html
