@@ -10,6 +10,18 @@
   --fs-body: 15px;
   --fs-secondary: 14px;
   --fs-label: 11px;
+  /* Step card type: title and the key idea statement. */
+  --fs-card-title: 24px;
+  --fs-key: 20px;
+  /* Spacing scale: the step card uses only these. */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-24: 24px;
+  --space-28: 28px;
 }
 :root,
 :root[data-theme='light'] {

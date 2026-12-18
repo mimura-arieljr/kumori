@@ -113,7 +113,8 @@ describe('A request through AWS', () => {
       const refs = steps.flatMap((x) => x.sourceRefs);
       expect(refs).toEqual(expect.arrayContaining(['alb-health', 'elb-troubleshooting']));
       for (const x of steps) {
-        const text = [x.body, x.keyIdea, ...x.changes.map((c) => c.text), ...Object.values(x.badges).map((b) => b.text)].join(' ');
+        const key = x.keyIdea ? x.keyIdea.before + x.keyIdea.emphasis + x.keyIdea.after : '';
+        const text = [x.body, key, ...x.changes.map((c) => `${c.label} ${c.status}`), ...Object.values(x.badges).map((b) => b.text)].join(' ');
         if (text.includes('503')) expect(text, x.id).toMatch(/not (a )?503/);
       }
     });
@@ -129,7 +130,7 @@ describe('A request through AWS', () => {
 
     test('the database is made public by routing its own subnets to the internet, not by moving it', async () => {
       const step = (await scenario('db-public')).steps.find((x) => x.id === 'made-public')!;
-      const text = [step.body, ...step.changes.map((c) => c.text)].join(' ');
+      const text = [step.body, ...step.changes.map((c) => `${c.label} ${c.status}`)].join(' ');
       expect(text).not.toMatch(/move/i);
       expect(step.body).toMatch(/route table/);
     });
@@ -140,7 +141,7 @@ describe('A request through AWS', () => {
 
     test('pages fail only on new database connections, matching the step before', async () => {
       const step = (await scenario('db-rule-removed')).steps.find((x) => x.id === 'pages-fail')!;
-      const text = [step.body, ...step.changes.map((c) => c.text)].join(' ');
+      const text = [step.body, ...step.changes.map((c) => `${c.label} ${c.status}`)].join(' ');
       expect(text).not.toMatch(/every page/i);
       expect(text).toMatch(/new (database )?connection/i);
     });

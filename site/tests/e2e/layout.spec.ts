@@ -5,16 +5,24 @@ import { e2eLessons } from './lessons';
 const LESSONS = e2eLessons();
 
 // Elements whose text must fit inside their box.
-const BOXES = '.status-item, .badge, .pill, .tl button, .step-panel *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head, .fix-row, .fix-chip';
+const BOXES = '.status-item, .badge, .pill, .tl button, .step-card *, .stop h3, .btn, .break-btn, .cn-item, .nums li, .src-card, .rail-title, .scn-head, .fix-row, .fix-chip';
 // Icon buttons have no text; their tooltips are checked against the viewport instead.
 
 async function overflowing(page: Page) {
   return page.evaluate((sel) => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      // Screen-reader-only text is clipped to 1px on purpose.
-      if (el.offsetParent === null || el.classList.contains('sr-only')) continue;
+      // Screen-reader-only text is clipped to 1px on purpose; change labels end in an ellipsis on purpose.
+      if (el.offsetParent === null || el.classList.contains('sr-only') || el.classList.contains('sc-label')) continue;
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className || el.tagName}: ${el.textContent?.slice(0, 40)}`);
+    }
+    // A change is one row: the status never wraps under the label.
+    for (const li of document.querySelectorAll<HTMLElement>('.sc-changes li')) {
+      const label = li.querySelector('.sc-label')!.getBoundingClientRect();
+      const status = li.querySelector('.sc-change-status')!.getBoundingClientRect();
+      if (li.getBoundingClientRect().height > 37 || status.top >= label.bottom || status.left < label.right) {
+        bad.push(`change row wraps: ${li.textContent?.slice(0, 40)}`);
+      }
     }
     // The page itself must not scroll sideways (the diagram scrolls inside its own box).
     if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push('page scrolls sideways');
@@ -80,7 +88,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720], [1600, 900], [2560, 900]] as const) {
+for (const [width, height] of [[360, 800], [390, 900], [768, 900], [1280, 900], [1280, 720], [1600, 900], [2560, 900]] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`no overflow or crowding at ${width}x${height}, ${theme}`, async ({ page }) => {
       // Every step of every lesson and scenario: slower than the default 30 s.
@@ -112,7 +120,7 @@ for (const [width, height] of [[390, 900], [768, 900], [1280, 900], [1280, 720],
           }
           // The last step is Fix it, with the longest text in the panel.
           await expect(panel(page).locator('.fix-row')).toHaveCount(3);
-          await page.getByRole('button', { name: 'Back to the main story' }).click();
+          await page.getByRole('button', { name: 'Rejoin main story' }).click();
         }
       }
     });
@@ -173,7 +181,8 @@ test.describe('phone', () => {
     expect(Math.abs(box.x - (390 - (box.x + box.width)))).toBeLessThanOrEqual(1);
     await sheet.getByRole('button', { name: /Fail the database/ }).tap();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText('Break it: Fail the database')).toBeVisible();
+    await expect(panel(page).locator('.sc-eyebrow')).toHaveText('Fail the database');
+    await expect(panel(page).locator('.sc-status')).toHaveText(/^Break it · Step 1 of /);
   });
 
   test('tapping a node opens its info as a floating sheet at the bottom', async ({ page }) => {

@@ -13,10 +13,10 @@ steps:
   - id: brief
     title: The brief
     tag: { label: Scenario, tone: info }
-    keyIdea: "Sales open at one set time, so everyone arrives at once."
+    keyIdea: { text: "Sales open at one set time, so everyone arrives at once.", emphasis: "everyone arrives at once" }
     changes:
-      - { text: One concert, one venue }
-      - { text: Sales open at a set time }
+      - { sym: "+", label: "Event", status: "one concert", tone: neutral }
+      - { sym: "+", label: "Sale opening", status: "set start time", tone: neutral }
     badges: { fans: { text: waiting for the sale } }
     body: >-
       You are building the ticket site for a large concert. The venue has a fixed number of
@@ -26,12 +26,12 @@ steps:
   - id: must-do
     title: What it must do
     tag: { label: Requirements, tone: info }
-    keyIdea: "Four actions: see seats, hold one, pay, get a ticket."
+    keyIdea: { text: "Four actions: see seats, hold one, pay, get a ticket.", emphasis: "Four actions" }
     changes:
-      - { text: See the seat map }
-      - { text: Hold a seat for a short time }
-      - { text: Pay for the held seat }
-      - { text: Get a ticket }
+      - { sym: "+", label: "See the seat map", status: "required", tone: good }
+      - { sym: "+", label: "Hold a seat for a short time", status: "required", tone: good }
+      - { sym: "+", label: "Pay for the held seat", status: "required", tone: good }
+      - { sym: "+", label: "Get a ticket", status: "required", tone: good }
     body: >-
       Start with what a fan does. They look at the seat map, pick a seat and hold it while they
       pay. If they pay in time, the seat is theirs and they get a ticket. If they don't, the hold
@@ -40,12 +40,12 @@ steps:
   - id: must-hold
     title: What must always hold
     tag: { label: Requirements, tone: warn }
-    keyIdea: "Never sell one seat twice, and never charge twice."
+    keyIdea: { text: "Never sell one seat twice, and never charge twice.", emphasis: "never charge twice" }
     changes:
-      - { text: Never sell one seat twice, tone: bad }
-      - { text: Stay up through the opening rush, tone: warn }
-      - { text: First come, first served }
-      - { text: Pay once, even if a request is retried, tone: warn }
+      - { sym: "+", label: "Never sell a seat twice", status: "must hold", tone: bad }
+      - { sym: "+", label: "Up through the opening rush", status: "must hold", tone: warn }
+      - { sym: "+", label: "First come, first served", status: "must hold", tone: neutral }
+      - { sym: "+", label: "Charge each fan once", status: "must hold", tone: warn }
     body: >-
       Next come the rules the system must keep however busy it gets. Two fans must never end up
       with the same seat. The site must stay up through the opening minutes, when demand is
@@ -58,11 +58,11 @@ steps:
   - id: out-of-scope
     title: What it won't do
     tag: { label: Scope, tone: info }
-    keyIdea: "Saying what is out of scope is part of the design."
+    keyIdea: { text: "Saying what is out of scope is part of the design.", emphasis: "part of the design" }
     changes:
-      - { text: "No resale between fans" }
-      - { text: "No price changes during the sale" }
-      - { text: "No seat recommendations" }
+      - { sym: "-", label: "Resale between fans", status: "out of scope", tone: neutral }
+      - { sym: "-", label: "Price changes in the sale", status: "out of scope", tone: neutral }
+      - { sym: "-", label: "Seat recommendations", status: "out of scope", tone: neutral }
     body: >-
       Just as important is what you leave out. This version has no resale between fans, no
       prices that change during the sale and no seat suggestions. Writing that down keeps the
@@ -71,11 +71,11 @@ steps:
   - id: the-rush
     title: How big is the rush?
     tag: { label: Estimate, tone: warn }
-    keyIdea: "A million fans each make about 10 requests in the first minute."
+    keyIdea: { text: "A million fans each make about 10 requests in the first minute.", emphasis: "about 10 requests" }
     changes:
-      - { text: "50,000 seats" }
-      - { text: "1,000,000 fans in the first minute", tone: warn }
-      - { text: "About 10 requests each", tone: warn }
+      - { sym: "+", label: "Seats", status: "50,000", tone: neutral }
+      - { sym: "+", label: "Fans in the first minute", status: "1,000,000", tone: warn }
+      - { sym: "+", label: "Requests per fan", status: "about 10", tone: warn }
     badges: { fans: { text: "1,000,000 in minute 1", tone: warn } }
     body: >-
       Now size it. These are rough planning numbers, not measurements: the point is the order of
@@ -90,10 +90,10 @@ steps:
   - id: peak-vs-normal
     title: Peak versus a normal day
     tag: { label: Estimate, tone: bad }
-    keyIdea: "Design for the peak, not the average."
+    keyIdea: { text: "Design for the peak, not the average.", emphasis: "the peak, not the average" }
     changes:
-      - { text: "Peak: about 170,000 requests per second", tone: bad }
-      - { text: "Normal day: about 50 requests per second" }
+      - { sym: "~", label: "Peak requests per second", status: "about 170,000", tone: bad }
+      - { sym: "~", label: "Normal requests per second", status: "about 50", tone: neutral }
     badges: { fans: { text: "about 170,000 req/s", tone: bad } }
     body: >-
       Ten million requests in sixty seconds is about 170,000 a second, against about fifty on a
@@ -107,10 +107,10 @@ steps:
   - id: hard-parts
     title: The two hard parts
     tag: { label: What's next, tone: info }
-    keyIdea: "A sudden spike, and many buyers wanting the same few seats."
+    keyIdea: { text: "A sudden spike, and many buyers wanting the same few seats.", emphasis: "the same few seats" }
     changes:
-      - { text: A sudden spike at opening time, tone: warn }
-      - { text: Many buyers for the same seats, tone: warn }
+      - { sym: "+", label: "Sudden spike at opening", status: "hard part", tone: warn }
+      - { sym: "+", label: "Many buyers, same seats", status: "hard part", tone: warn }
     body: >-
       Two problems stand out. Traffic jumps from almost nothing to its peak in seconds, so there
       is no time to grow slowly. And thousands of fans want the same best seats, so many requests

@@ -426,3 +426,49 @@ describe('diagram entries', () => {
     expect(issuesFor(raw).join('\n')).toMatch(/diagram\.edges\.0.*colour/s);
   });
 });
+
+describe('step card data', () => {
+  test('a key idea splits around its emphasis phrase', () => {
+    const lesson = parseLesson(rawFixture(), fixtureSources());
+    expect(lesson.steps[1].keyIdea).toEqual({ before: 'One zone can ', emphasis: 'carry the load', after: '.' });
+  });
+
+  test('a key idea must contain its emphasis exactly once', () => {
+    const raw = rawFixture();
+    raw.steps[1].keyIdea = { text: 'One zone can carry the load.', emphasis: 'two zones' };
+    expect(issuesFor(raw).join('\n')).toContain('keyIdea: emphasis must appear in the text exactly once');
+    raw.steps[1].keyIdea = { text: 'Load in, load out.', emphasis: 'oad' };
+    expect(issuesFor(raw).join('\n')).toContain('keyIdea: emphasis must appear in the text exactly once');
+  });
+
+  test('a plain string key idea is refused', () => {
+    const raw = rawFixture();
+    raw.steps[1].keyIdea = 'One zone can carry the load.';
+    expect(issuesFor(raw).join('\n')).toMatch(/steps\.1\.keyIdea/);
+  });
+
+  test('a change is one symbol, a short label, a short status and a tone', () => {
+    const lesson = parseLesson(rawFixture(), fixtureSources());
+    expect(lesson.steps[1].changes[0]).toEqual({ sym: '-', label: 'Zone A', status: 'gone', tone: 'bad' });
+  });
+
+  test('change labels stay within 28 characters and statuses within 16', () => {
+    const raw = rawFixture();
+    raw.steps[1].changes[0].label = 'x'.repeat(29);
+    raw.steps[1].changes[1].status = 'y'.repeat(17);
+    const text = issuesFor(raw).join('\n');
+    expect(text).toMatch(/steps\.1\.changes\.0\.label/);
+    expect(text).toMatch(/steps\.1\.changes\.1\.status/);
+  });
+
+  test('a change refuses an unknown symbol, a YAML null (~ unquoted) and the old text field', () => {
+    const raw = rawFixture();
+    raw.steps[1].changes[0].sym = '*';
+    raw.steps[1].changes[1].sym = null;
+    raw.steps[0].changes = [{ text: 'old', tone: 'bad' }];
+    const text = issuesFor(raw).join('\n');
+    expect(text).toMatch(/steps\.1\.changes\.0\.sym/);
+    expect(text).toMatch(/steps\.1\.changes\.1\.sym/);
+    expect(text).toMatch(/steps\.0\.changes\.0/);
+  });
+});

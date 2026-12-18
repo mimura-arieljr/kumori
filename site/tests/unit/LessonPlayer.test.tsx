@@ -31,7 +31,8 @@ function breakIt(label: string) {
 
 const renderPlayer = () => render(<LessonPlayer lesson={lesson} services={services} course={course} />);
 const panel = () => within(screen.getByRole('region', { name: 'Step' }));
-const counter = (text: string) => expect(panel().getByText(text)).toBeInTheDocument();
+// The status row reads "The lesson · Step 1 of 2" or "Break it · Step 1 of 2".
+const counter = (text: string) => expect(panel().getByText((_, el) => el?.classList.contains('sc-status') === true && el.textContent!.endsWith(text))).toBeInTheDocument();
 const next = () => fireEvent.click(panel().getByRole('button', { name: /^(Next|Lesson complete)/ }));
 
 beforeEach(() => window.localStorage.clear());
@@ -145,11 +146,13 @@ describe('LessonPlayer behaviour', () => {
     renderPlayer();
     next();
     breakIt('Kill App 1');
-    expect(screen.getByText('Break it: Kill App 1')).toBeInTheDocument();
+    expect(panel().getByText('Kill App 1')).toHaveClass('sc-eyebrow');
+    expect(panel().getByText('Break it · Step 1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Break it/ })).toBeInTheDocument();
     counter('Step 1 of 1');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the main story' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rejoin main story' }));
     counter('Step 2 of 2');
+    expect(panel().getByText('The lesson · Step 2 of 2')).toBeInTheDocument();
   });
 
   test('the timeline jumps to a step, also from inside a scenario', () => {
@@ -215,7 +218,7 @@ describe('LessonPlayer focus and announcements', () => {
     kill.focus();
     fireEvent.click(kill);
     expect(screen.getByRole('heading', { level: 2, name: 'Fix it: App 1 dies' })).toHaveFocus();
-    const back = screen.getByRole('button', { name: 'Back to the main story' });
+    const back = screen.getByRole('button', { name: 'Rejoin main story' });
     back.focus();
     fireEvent.click(back);
     expect(screen.getByRole('heading', { level: 2, name: 'Normal traffic' })).toHaveFocus();
