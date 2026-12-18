@@ -1,0 +1,407 @@
+/* Step card: one layout for main steps and Break it steps.
+   - Spacing uses only the --space-* scale in tokens.css.
+   - Blocks below the title are 28px apart; the footer never comes closer than 28px. */
+.step-card {
+  padding: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  --track-tone: var(--accent);
+}
+.step-card[data-variant='break'] {
+  --track-tone: var(--bad);
+}
+.step-card .sc-mono {
+  font-family: var(--font-num);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Head: track and status row, outside the scroll area. */
+.step-card .sc-head {
+  flex: none;
+}
+.step-card .sc-track {
+  display: block;
+  height: 28px;
+  overflow: visible;
+}
+.sc-track .sc-line {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.sc-track .sc-dotted {
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.sc-track .sc-branch {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2;
+}
+.sc-track .sc-node {
+  fill: var(--surface);
+  stroke: var(--track-tone);
+  stroke-width: 2;
+}
+.sc-track .sc-node[data-filled] {
+  fill: var(--track-tone);
+}
+/* On narrow cards Rejoin moves under the status instead of splitting it. */
+.step-card .sc-status-row {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: var(--space-12);
+}
+.step-card .sc-status {
+  margin: 0;
+  color: var(--track-tone);
+  white-space: nowrap;
+}
+.step-card .sc-rejoin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 44px;
+  margin-block: calc(-1 * var(--space-12));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: 500 var(--fs-secondary) / 1.2 var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: auto;
+}
+/* Narrow phones: drop the icon so Rejoin fits beside the status. */
+@media (max-width: 400px) {
+  .step-card .sc-rejoin svg {
+    display: none;
+  }
+}
+.step-card .sc-rejoin:hover {
+  color: var(--ink);
+}
+
+/* Scroll area: title group to the last section. Inner padding leaves room for focus rings. */
+.step-card .sc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: var(--space-4) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-4);
+}
+.step-card .sc-content > * + * {
+  margin-top: var(--space-28);
+}
+.step-card .sc-content > .sc-body {
+  margin-top: var(--space-16);
+}
+.step-card .sc-eyebrow {
+  margin: 0 0 var(--space-8);
+  color: var(--ink-soft);
+}
+.step-card h2 {
+  margin: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.step-card h2:focus {
+  outline: none;
+}
+.step-card h2:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.step-card .sc-body {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+/* Key idea: a statement between two hairlines, not a callout box. */
+.step-card .sc-key {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-18) 0;
+}
+.step-card .sc-key-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin: 0 0 var(--space-12);
+  color: var(--ink-soft);
+}
+.step-card .sc-key-text {
+  margin: 0;
+  font-size: var(--fs-key);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.step-card .sc-key-em {
+  font-style: normal;
+  color: var(--accent);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+/* Section labels (What changed, Trade-off, Numbers, ...). */
+.step-card .sc-label-head {
+  margin: 0 0 var(--space-6);
+  color: var(--ink-soft);
+}
+
+/* What changed: one 36px row per item, coloured by tone. */
+.step-card .sc-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step-card .sc-changes li {
+  --tone: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 36px;
+  animation: sc-row-in 350ms ease both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.step-card .sc-changes li[data-tone='good'] {
+  --tone: var(--good);
+}
+.step-card .sc-changes li[data-tone='warn'] {
+  --tone: var(--warn);
+}
+.step-card .sc-changes li[data-tone='bad'] {
+  --tone: var(--bad);
+}
+.step-card .sc-sym {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font: 500 15px/1 var(--font-num);
+  color: var(--tone);
+}
+.step-card .sc-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.step-card .sc-change-status {
+  flex: none;
+  font: 400 12px/1.3 var(--font-num);
+  color: var(--tone);
+  text-align: right;
+  white-space: nowrap;
+}
+@keyframes sc-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* Fix it rows: phase, one sentence, the best practice link. */
+.step-card .fix-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-12);
+}
+.step-card .fix-row {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--good);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.step-card .fix-row .eyebrow {
+  color: var(--good);
+}
+.step-card .fix-row p {
+  margin: 0;
+  font-size: var(--fs-secondary);
+  line-height: 1.5;
+}
+.step-card .fix-chip {
+  justify-self: start;
+  font-size: var(--fs-secondary);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent);
+}
+
+/* Trade-off: one card per option; the chosen one has an accent edge. */
+.step-card .tradeoff-q {
+  margin: 0 0 var(--space-8);
+  font-size: var(--fs-secondary);
+  line-height: 1.5;
+}
+.step-card .tradeoff ul {
+  display: grid;
+  gap: var(--space-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step-card .tradeoff li {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-secondary);
+  line-height: 1.45;
+}
+.step-card .tradeoff li[data-chosen] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.step-card .tradeoff li p {
+  margin: 0;
+}
+.step-card .tradeoff-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+.step-card .tradeoff-chosen {
+  font: 500 var(--fs-label) / 1 var(--font-num);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--good);
+}
+.step-card .tradeoff-label {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+/* Numbers */
+.step-card .nums {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-secondary);
+}
+.step-card .nums li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.4;
+}
+.step-card .nums-label {
+  min-width: 0;
+}
+.step-card .nums-kind {
+  font-size: var(--fs-label);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.step-card .nums .v {
+  font-family: var(--font-num);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Closing prompt on the last main step. */
+.step-card .closing {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-12) var(--space-16);
+  font-size: var(--fs-secondary);
+}
+.step-card .closing p {
+  margin: 0;
+}
+.step-card .closing .pillar {
+  margin-top: var(--space-8);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.step-card .next-part {
+  margin-top: var(--space-12);
+  font-weight: 500;
+}
+.step-card .next-part a {
+  color: var(--accent);
+}
+
+/* Footer: pinned to the bottom, never closer than 28px to the content. */
+.step-card .sc-foot {
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--space-28);
+}
+.step-card .sources-jump {
+  margin: 0 0 var(--space-16);
+  font-size: var(--fs-secondary);
+}
+.step-card .sources-jump a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.step-card .nav-btns {
+  display: flex;
+  gap: var(--space-12);
+}
+.step-card .nav-btns .btn {
+  min-height: 48px;
+  padding: var(--space-8) var(--space-16);
+  font-size: var(--fs-secondary);
+}
+.step-card .nav-btns .next {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.3;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.step-card .hint {
+  margin: var(--space-12) 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+kbd {
+  font: 500 11px var(--font-num);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 var(--space-4);
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-card .sc-changes li {
+    animation: none;
+  }
+}

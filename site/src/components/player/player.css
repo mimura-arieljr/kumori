@@ -2,7 +2,7 @@
 .lesson-app {
   --page-pad: 14px;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr) 372px;
+  grid-template-columns: 232px minmax(0, 1fr) clamp(372px, 27vw, 440px);
   gap: 14px;
   padding: var(--page-pad);
   height: max(640px, calc(100dvh - 2 * var(--page-pad)));
@@ -257,10 +257,14 @@
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
   /* A 44px tap target. */
-  .step-panel .sources-jump a,
-  .step-panel .fix-chip {
-    display: inline-block;
-    padding-block: 13px;
+  .step-card .sources-jump a,
+  .step-card .fix-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .lesson-app .step-card {
+    padding: 20px;
   }
   .lesson-main {
     padding: 14px 12px 12px;
@@ -292,18 +296,18 @@
   .canvas {
     margin: 4px 0;
   }
-  .step-panel .nav-btns {
+  .step-card .nav-btns {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 20;
     margin: 0;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
   }
-  .step-panel .hint {
+  .step-card .hint {
     display: none;
   }
 }

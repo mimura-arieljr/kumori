@@ -43,10 +43,10 @@ steps:
   - id: the-v1
     title: The v1 design
     tag: { label: Design, tone: info }
-    keyIdea: "Start simple: it is easier to check, and easier to measure later."
+    keyIdea: { text: "Start simple: it is easier to check, and easier to measure later.", emphasis: "Start simple" }
     changes:
-      - { text: One load balancer, two app servers }
-      - { text: One database with a standby in the other zone }
+      - { sym: "+", label: "Load balancer", status: "one", tone: good }
+      - { sym: "+", label: "Database and standby", status: "two zones", tone: good }
     metrics:
       seat: { value: Free }
     body: >-
@@ -62,10 +62,10 @@ steps:
   - id: seat-map
     title: See the seat map
     tag: { label: Request, tone: info }
-    keyIdea: "Every request takes the same path: name, load balancer, app, database."
+    keyIdea: { text: "Every request takes the same path: name, load balancer, app, database.", emphasis: "the same path" }
     changes:
-      - { text: Route 53 answers with the load balancer }
-      - { text: The app reads free seats from the database }
+      - { sym: "~", label: "Route 53 answer", status: "load balancer", tone: neutral }
+      - { sym: "~", label: "Free seats", status: "read by the app", tone: neutral }
     metrics:
       seat: { value: Free }
     badges: { app-a: { text: reading seats } }
@@ -79,11 +79,11 @@ steps:
   - id: hold-a-seat
     title: Hold a seat
     tag: { label: Request, tone: warn }
-    keyIdea: "One write that only works while the seat is still free."
+    keyIdea: { text: "One write that only works while the seat is still free.", emphasis: "only works while the seat is still free" }
     changes:
-      - { text: "Hold 12F, only if it is free", tone: warn }
-      - { text: A second fan trying 12F is told it is taken }
-      - { text: The hold expires if nobody pays }
+      - { sym: "+", label: "Hold on 12F", status: "only if free", tone: warn }
+      - { sym: "~", label: "Second fan on 12F", status: "told it is taken", tone: neutral }
+      - { sym: "~", label: "Unpaid hold", status: "expires", tone: neutral }
     metrics:
       seat: { value: Held, tone: warn }
     badges: { db: { text: seat 12F held, tone: warn } }
@@ -99,7 +99,7 @@ steps:
   - id: which-database
     title: Which database?
     tag: { label: Trade-off, tone: info }
-    keyIdea: "Both can hold a seat safely. Pick the one that fits the data you have."
+    keyIdea: { text: "Both can hold a seat safely. Pick the one that fits the data you have.", emphasis: "fits the data you have" }
     metrics:
       seat: { value: Held, tone: warn }
     body: >-
@@ -122,11 +122,11 @@ steps:
   - id: pay
     title: Pay
     tag: { label: Request, tone: warn }
-    keyIdea: "The payment provider is outside AWS, so plan for it to fail or be slow."
+    keyIdea: { text: "The payment provider is outside AWS, so plan for it to fail or be slow.", emphasis: "fail or be slow" }
     changes:
-      - { text: App B calls the payment provider }
-      - { text: "Same payment id on every retry", tone: warn }
-      - { text: "No answer is not a no: check before reselling", tone: warn }
+      - { sym: "+", label: "Payment provider call", status: "from App B", tone: neutral }
+      - { sym: "~", label: "Payment id on retries", status: "always the same", tone: warn }
+      - { sym: "~", label: "No answer is not a no", status: "check first", tone: warn }
     metrics:
       seat: { value: Held, tone: warn }
     badges: { payment: { text: charging the card, tone: warn } }
@@ -144,11 +144,11 @@ steps:
   - id: confirm
     title: Confirm and issue the ticket
     tag: { label: Request, tone: good }
-    keyIdea: "Sold, ticket issued, and the standby has a copy."
+    keyIdea: { text: "Sold, ticket issued, and the standby has a copy.", emphasis: "the standby has a copy" }
     changes:
-      - { text: 12F marked sold, tone: good }
-      - { text: Ticket created for the fan, tone: good }
-      - { text: The standby gets the change in sync }
+      - { sym: "~", label: "Seat 12F", status: "sold", tone: good }
+      - { sym: "+", label: "Ticket for the fan", status: "created", tone: good }
+      - { sym: "~", label: "Standby copy", status: "in sync", tone: neutral }
     metrics:
       seat: { value: Sold, tone: good }
     badges: { db: { text: seat 12F sold, tone: good } }
@@ -162,7 +162,7 @@ steps:
   - id: which-compute
     title: What runs the app?
     tag: { label: Trade-off, tone: info }
-    keyIdea: "Choose how much of the server you want to control."
+    keyIdea: { text: "Choose how much of the server you want to control.", emphasis: "how much of the server" }
     metrics:
       seat: { value: Sold, tone: good }
     body: >-

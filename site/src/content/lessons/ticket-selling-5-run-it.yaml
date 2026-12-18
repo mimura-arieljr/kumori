@@ -53,10 +53,10 @@ steps:
   - id: sale-day
     title: Plan the sale day
     tag: { label: Run it, tone: info }
-    keyIdea: "Running a system is part of its design."
+    keyIdea: { text: "Running a system is part of its design.", emphasis: "part of its design" }
     changes:
-      - { text: "Parts 1 to 4 sized, designed, scaled and broke it" }
-      - { text: Part 5 plans the day itself }
+      - { sym: "~", label: "Size, design, scale, break", status: "Parts 1 to 4", tone: neutral }
+      - { sym: "+", label: "Plan for the sale day", status: "Part 5", tone: good }
     metrics:
       alarms: { value: None yet, tone: warn }
     body: >-
@@ -72,10 +72,10 @@ steps:
   - id: load-test
     title: Rehearse the rush
     tag: { label: Load test, tone: info }
-    keyIdea: "Find what breaks first, and which metric warned you, before fans do."
+    keyIdea: { text: "Find what breaks first, and which metric warned you, before fans do.", emphasis: "before fans do" }
     changes:
-      - { text: Simulated fans drive the Part 1 peak and beyond }
-      - { text: "Found: the order queue grows first", tone: warn }
+      - { sym: "+", label: "Test fans at Part 1 peak", status: "and beyond", tone: neutral }
+      - { sym: "~", label: "Order queue", status: "grows first", tone: warn }
     metrics:
       alarms: { value: None yet, tone: warn }
     badges: { fans: { text: test fans, tone: info }, queue: { text: grows first, tone: warn } }
@@ -92,11 +92,11 @@ steps:
   - id: cost
     title: What one sale costs
     tag: { label: Cost, tone: info }
-    keyIdea: "Estimate before the sale, get warned on forecast, review after."
+    keyIdea: { text: "Estimate before the sale, get warned on forecast, review after.", emphasis: "get warned on forecast" }
     changes:
-      - { text: An estimate in AWS Pricing Calculator }
-      - { text: A budget that alerts on forecast spend }
-      - { text: A cost review after the sale }
+      - { sym: "+", label: "Cost estimate", status: "before the sale", tone: good }
+      - { sym: "+", label: "Budget alert", status: "on forecast", tone: good }
+      - { sym: "+", label: "Cost review", status: "after the sale", tone: good }
     metrics:
       alarms: { value: None yet, tone: warn }
     body: >-
@@ -114,12 +114,12 @@ steps:
   - id: alarms
     title: Alarms that each have an answer
     tag: { label: Alarms, tone: info }
-    keyIdea: "An alarm nobody knows how to answer is only noise."
+    keyIdea: { text: "An alarm nobody knows how to answer is only noise.", emphasis: "only noise" }
     changes:
-      - { text: Any seat sold more than once, tone: good }
-      - { text: Errors returned by the app servers, tone: good }
-      - { text: Age of the oldest order in the queue, tone: good }
-      - { text: "Each with an owner and a runbook step" }
+      - { sym: "+", label: "Alarm: seat sold 2+ times", status: "added", tone: good }
+      - { sym: "+", label: "Alarm: app server errors", status: "added", tone: good }
+      - { sym: "+", label: "Alarm: oldest order age", status: "added", tone: good }
+      - { sym: "+", label: "Owner and runbook step", status: "per alarm", tone: neutral }
     state: { cloudwatch: new }
     metrics:
       alarms: { value: All OK, tone: good }
@@ -138,11 +138,11 @@ steps:
   - id: runbook
     title: The sale-day runbook
     tag: { label: Runbook, tone: info }
-    keyIdea: "Write the steps down before the day, and rehearse them."
+    keyIdea: { text: "Write the steps down before the day, and rehearse them.", emphasis: "rehearse them" }
     changes:
-      - { text: "Before: servers added on schedule, load test passed, alarms on" }
-      - { text: "During: each alarm links to its runbook step" }
-      - { text: "After: extra servers removed, cost and problems reviewed" }
+      - { sym: "+", label: "Scale-out, test, alarms", status: "before the sale", tone: neutral }
+      - { sym: "+", label: "Alarm to runbook links", status: "during the sale", tone: neutral }
+      - { sym: "+", label: "Scale-in and review", status: "after the sale", tone: neutral }
     state: { cloudwatch: normal }
     metrics:
       alarms: { value: All OK, tone: good }
@@ -159,13 +159,14 @@ steps:
   - id: the-whole-system
     title: "Ticket selling, the whole system"
     tag: { label: Summary, tone: good }
-    keyIdea: "Size it, design it, scale it, break it, run it: the shape of any system design answer."
+    keyIdea: { text: "Size it, design it, scale it, break it, run it: the shape of any system design answer.", emphasis: "the shape of any system design answer" }
     changes:
-      - { text: "Part 1: a million fans, fifty thousand seats" }
-      - { text: "Part 2: one write that cannot sell a seat twice" }
-      - { text: "Part 3: CloudFront, a waiting room, scheduled scaling, a queue" }
-      - { text: "Part 4: four failures, each with a fix" }
-      - { text: "Part 5: load test, cost, alarms, runbook" }
+      - { sym: "+", label: "A million fans, 50,000 seats", status: "Part 1", tone: good }
+      - { sym: "+", label: "One write, never sold twice", status: "Part 2", tone: good }
+      - { sym: "+", label: "CloudFront and waiting room", status: "Part 3", tone: good }
+      - { sym: "+", label: "Scheduled scaling and queue", status: "Part 3", tone: good }
+      - { sym: "+", label: "Four failures, each fixed", status: "Part 4", tone: good }
+      - { sym: "+", label: "Test, cost, alarms, runbook", status: "Part 5", tone: good }
     state: { cloudwatch: normal }
     metrics:
       alarms: { value: All OK, tone: good }
@@ -184,11 +185,11 @@ scenarios:
       - id: alarm-fires
         title: The oldest-order alarm fires
         tag: { label: Break it, tone: bad }
-        keyIdea: "Fans have paid but have no ticket. The alarm sees it before they complain."
+        keyIdea: { text: "Fans have paid but have no ticket. The alarm sees it before they complain.", emphasis: "before they complain" }
         changes:
-          - { text: Payments come faster than the load test assumed, tone: warn }
-          - { text: The worker is capped and orders wait longer, tone: bad }
-          - { text: The oldest-order alarm pages the on-call, tone: bad }
+          - { sym: "~", label: "Payment rate", status: "above load test", tone: warn }
+          - { sym: "~", label: "Worker at its cap", status: "orders wait more", tone: bad }
+          - { sym: "+", label: "Oldest-order alarm", status: "pages on-call", tone: bad }
         state: { cloudwatch: normal }
         metrics:
           alarms: { value: 1 firing, tone: bad }
@@ -207,11 +208,11 @@ scenarios:
       - id: follow-the-runbook
         title: Follow the runbook
         tag: { label: Recovery, tone: good }
-        keyIdea: "Nobody improvises: the alarm links to the step that answers it."
+        keyIdea: { text: "Nobody improvises: the alarm links to the step that answers it.", emphasis: "Nobody improvises" }
         changes:
-          - { text: Check the worker for errors first }
-          - { text: "No errors: raise the worker's maximum concurrency one step", tone: good }
-          - { text: Watch the database while the queue drains }
+          - { sym: "~", label: "Worker errors", status: "checked first", tone: neutral }
+          - { sym: "~", label: "Worker max concurrency", status: "up one step", tone: good }
+          - { sym: "~", label: "Database during the drain", status: "watched", tone: neutral }
         state: { cloudwatch: normal }
         metrics:
           alarms: { value: Clearing, tone: warn }
@@ -227,7 +228,7 @@ scenarios:
       - id: queue-falls-behind-fix
         title: "Fix it: alarm, runbook, test the limit"
         tag: { label: Fix, tone: good }
-        keyIdea: "Every alarm needs an answer, and the answer needs a rehearsal."
+        keyIdea: { text: "Every alarm needs an answer, and the answer needs a rehearsal.", emphasis: "needs a rehearsal" }
         state: { cloudwatch: normal }
         metrics:
           alarms: { value: All OK, tone: good }

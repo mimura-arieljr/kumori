@@ -58,10 +58,10 @@ steps:
   - id: setup
     title: The setup
     tag: { label: Setup, tone: info }
-    keyIdea: "Two zones means one can fail without taking the whole app down."
+    keyIdea: { text: "Two zones means one can fail without taking the whole app down.", emphasis: "one can fail" }
     changes:
-      - { text: "Two zones, two app servers in each" }
-      - { text: "Database primary in zone A, standby in zone B" }
+      - { sym: "+", label: "Two zones, 2 servers each", status: "added", tone: good }
+      - { sym: "+", label: "Database primary, standby", status: "zones A, B", tone: good }
     badges: { db-standby: { text: Copy kept in sync } }
     metrics:
       up: { value: "2 of 2" }
@@ -80,10 +80,10 @@ steps:
   - id: normal-traffic
     title: Normal traffic
     tag: { label: Normal, tone: info }
-    keyIdea: "The load balancer spreads requests across both zones."
+    keyIdea: { text: "The load balancer spreads requests across both zones.", emphasis: "across both zones" }
     changes:
-      - { text: Requests spread across all four servers }
-      - { text: Every server writes to the primary }
+      - { sym: "~", label: "Requests", status: "across 4 servers", tone: neutral }
+      - { sym: "~", label: "All server writes", status: "to the primary", tone: neutral }
     badges: { app1: { text: "about 25%" }, app2: { text: "about 25%" }, app3: { text: "about 25%" }, app4: { text: "about 25%" } }
     metrics:
       up: { value: "2 of 2" }
@@ -103,10 +103,10 @@ steps:
   - id: health-checks
     title: Health checks
     tag: { label: How it works, tone: info }
-    keyIdea: "Health checks, not people, decide when a server leaves the pool."
+    keyIdea: { text: "Health checks, not people, decide when a server leaves the pool.", emphasis: "not people" }
     changes:
-      - { text: The load balancer probes each server }
-      - { text: "2 failures in a row: out of service" }
+      - { sym: "~", label: "Health checks", status: "on each server", tone: neutral }
+      - { sym: "~", label: "2 failed checks in a row", status: "out of service", tone: neutral }
     badges: { app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good }, app3: { text: healthy, tone: good }, app4: { text: healthy, tone: good } }
     metrics:
       up: { value: "2 of 2" }
@@ -128,11 +128,11 @@ steps:
   - id: zone-a-down
     title: Zone A goes dark
     tag: { label: Failure, tone: bad }
-    keyIdea: "Detection takes time. Until 2 checks fail, some requests still go to zone A."
+    keyIdea: { text: "Detection takes time. Until 2 checks fail, some requests still go to zone A.", emphasis: "Detection takes time" }
     changes:
-      - { text: Zone A stops answering, tone: bad }
-      - { text: App 1 and App 2 removed after 2 failed checks, tone: bad }
-      - { text: Every request now goes to zone B, tone: warn }
+      - { sym: "-", label: "Zone A", status: "not answering", tone: bad }
+      - { sym: "-", label: "App 1 and App 2", status: "2 checks failed", tone: bad }
+      - { sym: "~", label: "All requests", status: "to zone B only", tone: warn }
     badges: { app1: { text: failed 2 checks, tone: bad }, app2: { text: failed 2 checks, tone: bad }, db-primary: { text: not answering, tone: bad } }
     metrics:
       up: { value: "1 of 2", tone: bad }
@@ -154,10 +154,10 @@ steps:
   - id: traffic-shifts
     title: Zone B carries everything
     tag: { label: Impact, tone: warn }
-    keyIdea: "Static stability: size each zone so it can carry the load alone."
+    keyIdea: { text: "Static stability: size each zone so it can carry the load alone.", emphasis: "carry the load alone" }
     changes:
-      - { text: App 3 and App 4 carry all traffic, tone: warn }
-      - { text: Load per server roughly doubles, tone: warn }
+      - { sym: "~", label: "App 3 and App 4", status: "all traffic", tone: warn }
+      - { sym: "~", label: "Load per server", status: "about 2x", tone: warn }
     badges: { app3: { text: about 2x load, tone: warn }, app4: { text: about 2x load, tone: warn } }
     metrics:
       up: { value: "1 of 2", tone: bad }
@@ -179,11 +179,11 @@ steps:
   - id: db-failover
     title: The database fails over
     tag: { label: Recovery, tone: good }
-    keyIdea: "Failover is a DNS change, so your apps must reconnect."
+    keyIdea: { text: "Failover is a DNS change, so your apps must reconnect.", emphasis: "your apps must reconnect" }
     changes:
-      - { text: Standby promoted to primary, tone: good }
-      - { text: Database DNS name now points to zone B }
-      - { text: Apps reconnect to the new primary }
+      - { sym: "~", label: "Standby database", status: "now primary", tone: good }
+      - { sym: "~", label: "Database DNS name", status: "points to zone B", tone: neutral }
+      - { sym: "~", label: "App connections", status: "to new primary", tone: neutral }
     badges: { db-standby: { text: promoting, tone: warn }, db-primary: { text: not answering, tone: bad } }
     metrics:
       up: { value: "1 of 2", tone: bad }
@@ -204,10 +204,10 @@ steps:
   - id: capacity-restored
     title: Capacity comes back
     tag: { label: Recovery, tone: good }
-    keyIdea: "Auto Scaling uses load balancer health checks only if you turn them on."
+    keyIdea: { text: "Auto Scaling uses load balancer health checks only if you turn them on.", emphasis: "only if you turn them on" }
     changes:
-      - { text: Auto Scaling launches a server in zone B, tone: good }
-      - { text: It rebalances when zone A recovers }
+      - { sym: "+", label: "New server in zone B", status: "launched", tone: good }
+      - { sym: "~", label: "Balance across zones", status: "when A recovers", tone: neutral }
     badges: { app5: { text: new, tone: good }, db-standby: { text: now primary, tone: good } }
     metrics:
       up: { value: "1 of 2", tone: bad }
@@ -230,10 +230,10 @@ scenarios:
       - id: server-down
         title: App 1 stops responding
         tag: { label: Break it, tone: bad }
-        keyIdea: "One server down is routine. The load balancer routes around it."
+        keyIdea: { text: "One server down is routine. The load balancer routes around it.", emphasis: "routes around it" }
         changes:
-          - { text: App 1 removed after 2 failed checks, tone: bad }
-          - { text: The other three servers share its load }
+          - { sym: "-", label: "App 1", status: "2 checks failed", tone: bad }
+          - { sym: "~", label: "Other three servers", status: "share its load", tone: warn }
         badges: { app1: { text: failed 2 checks, tone: bad } }
         metrics:
           up: { value: "2 of 2" }
@@ -251,10 +251,10 @@ scenarios:
       - id: server-replaced
         title: Auto Scaling replaces it
         tag: { label: Recovery, tone: good }
-        keyIdea: "Turn on load balancer health checks so Auto Scaling replaces what the load balancer gave up on."
+        keyIdea: { text: "Turn on load balancer health checks so Auto Scaling replaces what the load balancer gave up on.", emphasis: "Turn on load balancer health checks" }
         changes:
-          - { text: Auto Scaling replaces App 1, tone: good }
-          - { text: All four servers share the load again }
+          - { sym: "+", label: "Replacement for App 1", status: "launched", tone: good }
+          - { sym: "~", label: "All four servers", status: "share the load", tone: neutral }
         badges: { app1: { text: new, tone: good } }
         metrics:
           up: { value: "2 of 2" }
@@ -272,7 +272,7 @@ scenarios:
       - id: server-fix
         title: "Fix it: alarm, replace, rehearse"
         tag: { label: Fix, tone: good }
-        keyIdea: "Hear about it, let automation replace it, and break it on purpose before it breaks for real."
+        keyIdea: { text: "Hear about it, let automation replace it, and break it on purpose before it breaks for real.", emphasis: "break it on purpose" }
         metrics:
           up: { value: "2 of 2" }
           healthy: { value: "4 of 4", tone: good }
@@ -301,10 +301,10 @@ scenarios:
       - id: primary-fails
         title: The primary database fails
         tag: { label: Break it, tone: bad }
-        keyIdea: "Every app server can be up while every database call fails."
+        keyIdea: { text: "Every app server can be up while every database call fails.", emphasis: "every database call fails" }
         changes:
-          - { text: The primary database fails, tone: bad }
-          - { text: Database calls fail until the standby is promoted, tone: bad }
+          - { sym: "-", label: "Primary database", status: "failed", tone: bad }
+          - { sym: "-", label: "Database calls", status: "fail for now", tone: bad }
         badges: { db-primary: { text: not answering, tone: bad }, db-standby: { text: promoting, tone: warn } }
         metrics:
           up: { value: "2 of 2" }
@@ -322,10 +322,10 @@ scenarios:
       - id: standby-takes-over
         title: The standby takes over
         tag: { label: Recovery, tone: good }
-        keyIdea: "Failover moves the DNS name, so build connection retries into your app."
+        keyIdea: { text: "Failover moves the DNS name, so build connection retries into your app.", emphasis: "build connection retries into your app" }
         changes:
-          - { text: The standby in zone B is the new primary, tone: good }
-          - { text: Apps in both zones reconnect to it }
+          - { sym: "~", label: "Standby in zone B", status: "now primary", tone: good }
+          - { sym: "~", label: "Apps in both zones", status: "reconnect", tone: neutral }
         badges: { db-standby: { text: now primary, tone: good } }
         metrics:
           up: { value: "2 of 2" }
@@ -342,7 +342,7 @@ scenarios:
       - id: db-fix
         title: "Fix it: alert, fail over, retry"
         tag: { label: Fix, tone: good }
-        keyIdea: "Know when a failover happens, let RDS run it, and make the app ride it out."
+        keyIdea: { text: "Know when a failover happens, let RDS run it, and make the app ride it out.", emphasis: "make the app ride it out" }
         metrics:
           up: { value: "2 of 2" }
           healthy: { value: "4 of 4" }
@@ -372,10 +372,10 @@ scenarios:
       - id: stale-dns
         title: Failover done, errors continue
         tag: { label: Break it, tone: bad }
-        keyIdea: "A finished failover does not help an app still using the old address."
+        keyIdea: { text: "A finished failover does not help an app still using the old address.", emphasis: "the old address" }
         changes:
-          - { text: Failover is done }
-          - { text: "Apps keep calling the old primary's address", tone: bad }
+          - { sym: "~", label: "Database failover", status: "done", tone: neutral }
+          - { sym: "~", label: "Old primary's address", status: "still in use", tone: bad }
         badges: { db-primary: { text: still being called, tone: bad } }
         metrics:
           up: { value: "2 of 2" }
@@ -392,10 +392,10 @@ scenarios:
       - id: stale-fix
         title: "Fix it: look up again and reconnect"
         tag: { label: Fix, tone: good }
-        keyIdea: "Keep DNS answers only briefly and reconnect after database errors."
+        keyIdea: { text: "Keep DNS answers only briefly and reconnect after database errors.", emphasis: "reconnect after database errors" }
         changes:
-          - { text: Apps look up the database name again, tone: good }
-          - { text: They reconnect to the new primary in zone B, tone: good }
+          - { sym: "~", label: "Database name", status: "looked up again", tone: good }
+          - { sym: "+", label: "Connection to new primary", status: "in zone B", tone: good }
         badges: { db-standby: { text: now primary, tone: good } }
         metrics:
           up: { value: "2 of 2" }

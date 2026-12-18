@@ -250,7 +250,7 @@ describe('Ticket selling, part 5', () => {
   test('states no prices', async () => {
     for (const t of await tracks()) {
       for (const s of t.steps) {
-        const text = [s.body, ...s.numbers.map((n) => n.value), ...(s.changes ?? []).map((c) => c.text), ...(s.fix ? [s.fix.detect.text, s.fix.recover.text, s.fix.prevent.text] : [])].join(' ');
+        const text = [s.body, ...s.numbers.map((n) => n.value), ...(s.changes ?? []).map((c) => `${c.label} ${c.status}`), ...(s.fix ? [s.fix.detect.text, s.fix.recover.text, s.fix.prevent.text] : [])].join(' ');
         expect(text, `${t.id}/${s.id}`).not.toMatch(/\$|USD|dollar/i);
       }
     }
@@ -281,7 +281,7 @@ describe('Ticket selling, part 5', () => {
 
   test('alarms link to runbook steps; nothing claims they open them', async () => {
     for (const t of await tracks()) for (const s of t.steps) {
-      const text = [s.body, ...(s.changes ?? []).map((c) => c.text)].join(' ');
+      const text = [s.body, ...(s.changes ?? []).map((c) => `${c.label} ${c.status}`)].join(' ');
       expect(text, `${t.id}/${s.id}`).not.toMatch(/opens its runbook/);
     }
   });

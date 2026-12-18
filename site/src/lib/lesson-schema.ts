@@ -25,6 +25,25 @@ const point = z.object({ x: z.number().min(0).max(960), y: z.number().min(0).max
 
 export const FIX_PHASES = ['detect', 'recover', 'prevent'] as const;
 
+// What changed: one short line per item, so it fits one row on a phone.
+export const CHANGE_LABEL_MAX = 28;
+export const CHANGE_STATUS_MAX = 16;
+const changeSchema = z.strictObject({
+  sym: z.enum(['+', '-', '~']),
+  label: z.string().min(1).max(CHANGE_LABEL_MAX),
+  status: z.string().min(1).max(CHANGE_STATUS_MAX),
+  tone: z.enum(['good', 'warn', 'bad', 'neutral']),
+});
+
+// The key idea names one phrase to stress; the card shows it in the accent colour.
+const keyIdeaSchema = z
+  .strictObject({ text: z.string().min(1), emphasis: z.string().min(1) })
+  .refine((k) => k.text.split(k.emphasis).length === 2, { message: 'emphasis must appear in the text exactly once' })
+  .transform((k) => {
+    const at = k.text.indexOf(k.emphasis);
+    return { before: k.text.slice(0, at), emphasis: k.emphasis, after: k.text.slice(at + k.emphasis.length) };
+  });
+
 // A Fix it row: one sentence and the best practice behind it (a source id).
 const fixRow = z.object({ text: z.string().min(1), source: id });
 
@@ -33,8 +52,8 @@ const stepSchema = z.object({
   title: z.string().min(1),
   body: z.string().min(1),
   tag: z.object({ label: z.string().min(1), tone }).optional(),
-  keyIdea: z.string().min(1).optional(),
-  changes: z.array(z.object({ text: z.string().min(1), tone: tone.optional() })).default([]),
+  keyIdea: keyIdeaSchema.optional(),
+  changes: z.array(changeSchema).default([]),
   badges: z.record(z.string(), z.object({ text: z.string().min(1), tone: tone.optional() })).default({}),
   metrics: z.record(z.string(), z.object({ value: z.string().min(1), tone: tone.optional() })).default({}),
   highlight: z.array(id).default([]),
@@ -121,6 +140,8 @@ export type Point = z.infer<typeof point>;
 export type { Source } from './sources';
 export type LessonNumber = z.infer<typeof numberSchema>;
 export type Step = z.infer<typeof stepSchema>;
+export type Change = z.infer<typeof changeSchema>;
+export type KeyIdea = z.infer<typeof keyIdeaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
 export type FixRow = z.infer<typeof fixRow>;
 export type Fix = NonNullable<Step['fix']>;

@@ -33,10 +33,10 @@ steps:
     title: Zone A fails
     body: Only App 2 gets traffic.
     tag: { label: Failure, tone: bad }
-    keyIdea: One zone can carry the load.
+    keyIdea: { text: One zone can carry the load., emphasis: carry the load }
     changes:
-      - { text: Zone A is gone, tone: bad }
-      - { text: App 2 takes all traffic }
+      - { sym: "-", label: Zone A, status: gone, tone: bad }
+      - { sym: "~", label: App 2, status: all traffic, tone: neutral }
     badges: { app1: { text: unreachable, tone: bad } }
     highlight: [lb-app2]
     state: { zone-a: down, app1: down }

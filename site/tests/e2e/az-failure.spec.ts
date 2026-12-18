@@ -20,9 +20,10 @@ test('break it: kill a server, then return to the same main step', async ({ page
   await next(page);
   await expectStep(page, 'Step 3 of 7');
   await breakIt(page, 'Kill one server');
-  await expect(page.getByText('Break it: Kill one server')).toBeVisible();
+  await expect(panel(page).locator('.sc-eyebrow')).toHaveText('Kill one server');
+  await expect(panel(page).locator('.sc-status')).toHaveText(/^Break it · Step 1 of /);
   await expect(page.locator('[data-node="app1"]')).toHaveClass(/node--down/);
-  await page.getByRole('button', { name: 'Back to the main story' }).click();
+  await page.getByRole('button', { name: 'Rejoin main story' }).click();
   await expectStep(page, 'Step 3 of 7');
 });
 
@@ -214,7 +215,7 @@ for (const path of ['/', LESSON]) {
     await expect(foot).toContainText(/Built from AWS documentation as of \w+ \d{4}\./);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const last = (await foot.locator('p').last().boundingBox())!;
-    const bars = page.locator('.step-panel .nav-btns');
+    const bars = page.locator('.step-card .nav-btns');
     if (path === LESSON) {
       await expect(bars).toHaveCount(1);
       expect(last.y + last.height).toBeLessThanOrEqual((await bars.boundingBox())!.y);

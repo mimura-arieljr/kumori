@@ -17,7 +17,8 @@ export async function open(page: Page, path: string) {
 
 export const panel = (page: Page) => page.getByRole('region', { name: 'Step' });
 export const next = (page: Page) => panel(page).getByRole('button', { name: /^Next/ }).click();
-export const expectStep = (page: Page, text: string) => expect(panel(page).getByText(text, { exact: true })).toBeVisible();
+// The status row reads "The lesson · Step 2 of 7" or "Break it · Step 1 of 3".
+export const expectStep = (page: Page, text: string) => expect(panel(page).locator('.sc-status')).toHaveText(new RegExp(`· ${text}$`));
 
 // Opens Break it and picks a scenario (a menu on desktop, a sheet on phones).
 export async function breakIt(page: Page, label: string) {

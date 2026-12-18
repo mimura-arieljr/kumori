@@ -13,16 +13,20 @@ Each lesson is one YAML file in `site/src/content/lessons/`. The file name must 
   - `nodes`: services, with `icon` (one of the names in `site/src/assets/aws-icons/index.ts`), `at: { x, y }` (the icon's centre) and `role` (one sentence: what this part does in this lesson). Set `defaultState: hidden` for a node that only appears later. Optional `badgeSide: left | right | below` moves its badge when it would cover another node (default: right, or left near the right edge).
   - `edges`: `{ id, from, to }` between nodes. Optional `style: sync` (a dashed line with no moving requests, such as database replication; default `flow`) and `bend: above | below` to curve around other nodes.
 - `steps`: the main story. Each step has `id`, `title`, `body`, and optionally:
-  - `tag`: `{ label, tone }`, the pill above the title. Tones: `info`, `good`, `warn`, `bad`.
-  - `keyIdea`: the one sentence to remember.
-  - `changes`: what changed in this step, as `{ text, tone? }`.
+  - `tag`: `{ label, tone }`. On a main step its label is the eyebrow above the title; in a scenario the scenario's label is. The tone colours the timeline. Tones: `info`, `good`, `warn`, `bad`.
+  - `keyIdea`: the one sentence to remember, as `{ text, emphasis }`. `emphasis` is the phrase to stress, copied from `text`; it must appear there exactly once.
+  - `changes`: what changed in this step, one row each, as `{ sym, label, status, tone }`:
+    - `sym`: `"+"` added, `"-"` removed, `"~"` changed. Quote it: a bare `~` is YAML for null.
+    - `label`: the thing, at most 28 characters (aim for fewer, so it fits one line on a phone).
+    - `status`: what happened to it, at most 16 characters, e.g. `removed`, `kept, for now`.
+    - `tone`: `good`, `warn`, `bad` or `neutral`. Colours the symbol and the status.
   - `badges`: node ids mapped to `{ text, tone? }`, small labels drawn beside the node.
   - `metrics`: metric ids mapped to `{ value, tone? }`. These values are illustrative.
   - `highlight`: edge ids drawn as the active path.
   - `state`: node or frame ids mapped to `normal`, `down`, `degraded`, `promoting`, `new` or `hidden`. Line (edge) ids take only `normal` or `hidden`, for a line that goes away when the design changes. State does not carry over: set it on every step that needs it.
   - `numbers`: `{ label, value, kind, source? }`.
   - `sourceRefs`: source ids for the claims in `body`. They are listed under the lesson, by step. A `numbers` entry's `source` must also be in its step's `sourceRefs`.
-  - `tradeoff`: "why this and not that", as `{ question, options }`, with 2 or 3 options `{ name, pro, con, chosen? }` and exactly one `chosen: true`. Shown in the step panel after the change list. Its claims follow the sourcing rules like `body`: back them with the step's `sourceRefs`.
+  - `tradeoff`: "why this and not that", as `{ question, options }`, with 2 or 3 options `{ name, pro, con, chosen? }` and exactly one `chosen: true`. Shown in the step card after the change list. Its claims follow the sourcing rules like `body`: back them with the step's `sourceRefs`.
   - `fix`: only on a scenario's last step. Three rows, `detect`, `recover` and `prevent`, each `{ text, source }`: one sentence and the Well-Architected best practice behind it. Each row's `source` must also be in the step's `sourceRefs`.
 - `scenarios`: "break it" branches, `{ id, label, steps }`. They start from the healthy system. The id `main` is reserved. Each scenario ends with a "Fix it" step that has `fix` (tag `{ label: Fix, tone: good }`, title starting "Fix it: ").
 - `closing`: the "what would you change?" question shown on the last main step.

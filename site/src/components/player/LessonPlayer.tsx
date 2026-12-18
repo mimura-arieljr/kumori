@@ -20,7 +20,7 @@ import { PHONE, useMediaQuery } from '../../lib/use-media';
 import { StatusLine } from './StatusLine';
 import { NodeDialog, NodeTooltip } from './NodeInfo';
 import { SourcesByStep } from './SourcesByStep';
-import { StepPanel } from './StepPanel';
+import { StepCard } from './StepCard';
 import { Timeline } from './Timeline';
 import './player.css';
 
@@ -102,7 +102,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
     const active = document.activeElement;
     const fromBreakIt = active instanceof HTMLElement && active.closest('.toolbar-start') !== null;
     if (!active || active === document.body || !active.isConnected || fromBreakIt) {
-      root.current?.querySelector<HTMLElement>('.step-panel h2')?.focus();
+      root.current?.querySelector<HTMLElement>('.step-card h2')?.focus();
     }
   }, [trackKey]);
 
@@ -274,11 +274,12 @@ export function LessonPlayer({ lesson, services, course }: Props) {
       <Timeline steps={lesson.steps} current={mainIndex} inScenario={scenarioId !== null} onGoTo={goToMain} />
       </div>
 
-      <StepPanel
+      <StepCard
+        variant={scenarioId ? 'break' : 'main'}
         step={step}
-        position={state.stepIndex + 1}
-        total={total}
-        scenarioLabel={scenarioLabel}
+        stepIndex={state.stepIndex}
+        stepCount={total}
+        sectionLabel={scenarioLabel ?? step.tag?.label ?? null}
         sources={lesson.sources}
         sourcesAnchor={railAnchor(trackKey, step.id)}
         onSourcesJump={(e) => {
@@ -301,7 +302,7 @@ export function LessonPlayer({ lesson, services, course }: Props) {
         canNext={state.stepIndex < total - 1}
         onBack={() => dispatch({ type: 'back' })}
         onNext={() => dispatch({ type: 'next' })}
-        onExitScenario={() => dispatch({ type: 'exitScenario' })}
+        onRejoin={() => dispatch({ type: 'exitScenario' })}
       />
 
       <NodeDialog
