@@ -26,7 +26,7 @@
 }
 .step-card .sc-track {
   display: block;
-  height: auto;
+  height: 28px;
   overflow: visible;
 }
 .sc-track .sc-line {
@@ -72,6 +72,7 @@
   align-items: center;
   gap: var(--space-6);
   min-height: 44px;
+  margin-block: calc(-1 * var(--space-12));
   padding: 0;
   border: 0;
   background: none;
@@ -82,6 +83,12 @@
   cursor: pointer;
   white-space: nowrap;
   margin-left: auto;
+}
+/* Narrow phones: drop the icon so Rejoin fits beside the status. */
+@media (max-width: 400px) {
+  .step-card .sc-rejoin svg {
+    display: none;
+  }
 }
 .step-card .sc-rejoin:hover {
   color: var(--ink);
@@ -389,7 +396,7 @@ kbd {
   border: 1px solid var(--line);
   border-bottom-width: 2px;
   border-radius: 4px;
-  padding: 1px 5px;
+  padding: 0 var(--space-4);
   background: var(--surface-2);
 }
 

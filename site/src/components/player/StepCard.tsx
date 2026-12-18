@@ -64,7 +64,7 @@ export function StepCard(p: Props) {
       <div className="sc-scroll">
         {/* Stable live region; the keyed child is replaced on each step. */}
         <div aria-live="polite">
-          <div className="sc-content" key={step.id}>
+          <div className="sc-content" key={`${p.variant}:${p.sectionLabel}:${step.id}`}>
             <div className="sc-title">
               {p.sectionLabel && <p className="sc-eyebrow sc-mono">{p.sectionLabel}</p>}
               <h2 tabIndex={-1}>{step.title}</h2>

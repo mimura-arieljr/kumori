@@ -61,7 +61,7 @@ steps:
     keyIdea: { text: "Two zones means one can fail without taking the whole app down.", emphasis: "one can fail" }
     changes:
       - { sym: "+", label: "Two zones, 2 servers each", status: "added", tone: good }
-      - { sym: "+", label: "Database primary and standby", status: "zones A and B", tone: good }
+      - { sym: "+", label: "Database primary, standby", status: "zones A, B", tone: good }
     badges: { db-standby: { text: Copy kept in sync } }
     metrics:
       up: { value: "2 of 2" }
@@ -83,7 +83,7 @@ steps:
     keyIdea: { text: "The load balancer spreads requests across both zones.", emphasis: "across both zones" }
     changes:
       - { sym: "~", label: "Requests", status: "across 4 servers", tone: neutral }
-      - { sym: "~", label: "Writes from every server", status: "to the primary", tone: neutral }
+      - { sym: "~", label: "All server writes", status: "to the primary", tone: neutral }
     badges: { app1: { text: "about 25%" }, app2: { text: "about 25%" }, app3: { text: "about 25%" }, app4: { text: "about 25%" } }
     metrics:
       up: { value: "2 of 2" }
@@ -105,7 +105,7 @@ steps:
     tag: { label: How it works, tone: info }
     keyIdea: { text: "Health checks, not people, decide when a server leaves the pool.", emphasis: "not people" }
     changes:
-      - { sym: "~", label: "Load balancer health checks", status: "on each server", tone: neutral }
+      - { sym: "~", label: "Health checks", status: "on each server", tone: neutral }
       - { sym: "~", label: "2 failed checks in a row", status: "out of service", tone: neutral }
     badges: { app1: { text: healthy, tone: good }, app2: { text: healthy, tone: good }, app3: { text: healthy, tone: good }, app4: { text: healthy, tone: good } }
     metrics:

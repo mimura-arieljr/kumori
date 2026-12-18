@@ -82,7 +82,7 @@ steps:
     keyIdea: { text: "One write that only works while the seat is still free.", emphasis: "only works while the seat is still free" }
     changes:
       - { sym: "+", label: "Hold on 12F", status: "only if free", tone: warn }
-      - { sym: "-", label: "Second fan's try for 12F", status: "told it is taken", tone: neutral }
+      - { sym: "~", label: "Second fan on 12F", status: "told it is taken", tone: neutral }
       - { sym: "~", label: "Unpaid hold", status: "expires", tone: neutral }
     metrics:
       seat: { value: Held, tone: warn }

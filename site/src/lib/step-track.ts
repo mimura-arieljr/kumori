@@ -1,4 +1,4 @@
-// Geometry of the step card's track, in a 392 x 28 view box.
+// Geometry of the step card's track, designed on a 392 x 28 box (x scales with the width, y does not).
 export type TrackVariant = 'main' | 'break';
 
 export const TRACK = {
@@ -6,7 +6,7 @@ export const TRACK = {
   height: 28,
   main: { from: 12, to: 380, y: 14 },
   // The branch leaves the dotted main line and runs right, below it.
-  break: { from: 130, to: 360, y: 20, mainY: 6, forkX: 92 },
+  break: { from: 130, to: 360, y: 20, mainY: 6 },
 } as const;
 
 export interface TrackNode {

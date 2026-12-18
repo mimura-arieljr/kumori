@@ -76,10 +76,10 @@ steps:
     tag: { label: Break it, tone: bad }
     keyIdea: { text: "Pick a failure from Break it. Each one ends with how to fix it.", emphasis: "how to fix it" }
     changes:
-      - { sym: "-", label: "One seat held twice", status: "bad release", tone: bad }
-      - { sym: "-", label: "Card charged twice", status: "bad retry", tone: bad }
+      - { sym: "+", label: "Seat held twice", status: "bad release", tone: bad }
+      - { sym: "+", label: "Card charged twice", status: "bad retry", tone: bad }
       - { sym: "-", label: "Whole zone", status: "fails mid-sale", tone: bad }
-      - { sym: "-", label: "Waiting room", status: "scripts skip it", tone: bad }
+      - { sym: "~", label: "Waiting room skipped", status: "by scripts", tone: bad }
     state: { app-b-standby: hidden }
     metrics:
       seat: { value: Free }
@@ -302,8 +302,8 @@ scenarios:
         tag: { label: Break it, tone: bad }
         keyIdea: { text: "A waiting room only works if it is the only way in.", emphasis: "the only way in" }
         changes:
-          - { sym: "+", label: "Load balancer address", status: "found by scripts", tone: bad }
-          - { sym: "+", label: "Holds to the load balancer", status: "from scripts", tone: bad }
+          - { sym: "+", label: "Side-door address", status: "found by scripts", tone: bad }
+          - { sym: "+", label: "Holds sent direct", status: "by scripts", tone: bad }
           - { sym: "-", label: "Best seats", status: "gone for fans", tone: warn }
         state: { bots: normal, app-b-standby: hidden }
         metrics:

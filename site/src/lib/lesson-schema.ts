@@ -38,7 +38,7 @@ const changeSchema = z.strictObject({
 // The key idea names one phrase to stress; the card shows it in the accent colour.
 const keyIdeaSchema = z
   .strictObject({ text: z.string().min(1), emphasis: z.string().min(1) })
-  .refine((k) => k.text.split(k.emphasis).length === 2, { message: 'keyIdea: emphasis must appear in the text exactly once' })
+  .refine((k) => k.text.split(k.emphasis).length === 2, { message: 'emphasis must appear in the text exactly once' })
   .transform((k) => {
     const at = k.text.indexOf(k.emphasis);
     return { before: k.text.slice(0, at), emphasis: k.emphasis, after: k.text.slice(at + k.emphasis.length) };

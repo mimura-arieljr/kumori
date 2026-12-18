@@ -50,7 +50,8 @@ describe('StepCard: main variant', () => {
     panel();
     const svg = card().querySelector('svg.sc-track')!;
     expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveAttribute('viewBox', '0 0 392 28');
+    expect(svg).toHaveAttribute('height', '28');
+    expect(svg).not.toHaveAttribute('viewBox');
     expect(svg.querySelectorAll('.sc-node')).toHaveLength(7);
     expect(svg.querySelectorAll('.sc-node[data-filled]')).toHaveLength(2);
     expect(svg.querySelector('.sc-dotted')).toBeNull();

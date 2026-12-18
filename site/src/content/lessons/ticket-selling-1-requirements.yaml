@@ -92,8 +92,8 @@ steps:
     tag: { label: Estimate, tone: bad }
     keyIdea: { text: "Design for the peak, not the average.", emphasis: "the peak, not the average" }
     changes:
-      - { sym: "~", label: "Peak requests per second", status: "about 170,000", tone: bad }
-      - { sym: "~", label: "Normal requests per second", status: "about 50", tone: neutral }
+      - { sym: "+", label: "Peak per second", status: "about 170,000", tone: bad }
+      - { sym: "+", label: "Normal day per second", status: "about 50", tone: neutral }
     badges: { fans: { text: "about 170,000 req/s", tone: bad } }
     body: >-
       Ten million requests in sixty seconds is about 170,000 a second, against about fifty on a

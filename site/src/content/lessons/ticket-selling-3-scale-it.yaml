@@ -155,7 +155,7 @@ steps:
     changes:
       - { sym: "+", label: "Numbered ticket per fan", status: "on arrival", tone: neutral }
       - { sym: "~", label: "Number now served", status: "raised by a job", tone: neutral }
-      - { sym: "+", label: "Pass for fans below it", status: "short-lived", tone: good }
+      - { sym: "+", label: "Pass for called numbers", status: "short-lived", tone: good }
       - { sym: "~", label: "Everyone else", status: "sees their place", tone: neutral }
     state: { cdn: normal, waiting-room: new, fans-lb: hidden }
     metrics:
@@ -200,8 +200,8 @@ steps:
     keyIdea: { text: "Do the slow work later, at a pace the database can take.", emphasis: "at a pace the database can take" }
     changes:
       - { sym: "+", label: "Order on the queue", status: "after 12F sold", tone: good }
-      - { sym: "+", label: "Ticket and confirmation", status: "by Lambda worker", tone: neutral }
-      - { sym: "~", label: "Worker maximum concurrency", status: "caps workers", tone: neutral }
+      - { sym: "+", label: "Ticket, confirmation", status: "Lambda worker", tone: neutral }
+      - { sym: "~", label: "Maximum concurrency", status: "caps workers", tone: neutral }
       - { sym: "~", label: "Queue messages", status: "may arrive twice", tone: warn }
     state: { cdn: normal, waiting-room: normal, queue: new, worker: new, fans-lb: hidden }
     metrics:

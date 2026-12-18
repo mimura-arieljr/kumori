@@ -70,7 +70,7 @@ steps:
     keyIdea: { text: "Only the load balancer sits where the internet can reach it.", emphasis: "Only the load balancer" }
     changes:
       - { sym: "+", label: "Browser connection", status: "to load balancer", tone: neutral }
-      - { sym: "~", label: "Load balancer in 2+ zones", status: "public subnets", tone: neutral }
+      - { sym: "~", label: "Load balancer", status: "public, 2+ zones", tone: neutral }
     badges: { alb: { text: public addresses } }
     metrics:
       hop: { value: Load balancer }
@@ -112,7 +112,7 @@ steps:
     changes:
       - { sym: "+", label: "Database query", status: "from the server", tone: neutral }
       - { sym: "~", label: "Database public access", status: "off", tone: neutral }
-      - { sym: "+", label: "Database inbound rule", status: "app servers only", tone: neutral }
+      - { sym: "+", label: "Inbound rule", status: "app servers only", tone: neutral }
     badges: { db: { text: private only } }
     metrics:
       hop: { value: Database }
@@ -151,9 +151,9 @@ steps:
     tag: { label: Recap, tone: info }
     keyIdea: { text: "Each layer can reach only the next one in.", emphasis: "only the next one in" }
     changes:
-      - { sym: "~", label: "Internet can reach", status: "load balancer", tone: neutral }
-      - { sym: "~", label: "Load balancer can reach", status: "app servers", tone: neutral }
-      - { sym: "~", label: "App servers can reach", status: "the database", tone: neutral }
+      - { sym: "~", label: "Internet reaches only", status: "load balancer", tone: neutral }
+      - { sym: "~", label: "Load balancer reaches", status: "app servers", tone: neutral }
+      - { sym: "~", label: "App servers reach", status: "the database", tone: neutral }
     metrics:
       hop: { value: Done, tone: good }
       elapsed: { value: "about 60 ms" }
@@ -262,7 +262,7 @@ scenarios:
         keyIdea: { text: "With no healthy server left, the load balancer tries them all anyway.", emphasis: "tries them all anyway" }
         changes:
           - { sym: "~", label: "Requests to every server", status: "still sent", tone: warn }
-          - { sym: "~", label: "Errors users get, not 503", status: "502 or 504", tone: bad }
+          - { sym: "~", label: "Errors users see", status: "502/504, not 503", tone: bad }
         badges: { users: { text: 502 or 504, tone: bad } }
         metrics:
           hop: { value: App servers, tone: bad }
@@ -310,7 +310,7 @@ scenarios:
         keyIdea: { text: "No single switch did it. Three changes together put the database on the internet.", emphasis: "Three changes together" }
         changes:
           - { sym: "~", label: "Database public access", status: "turned on", tone: bad }
-          - { sym: "~", label: "Database subnet routes", status: "to the internet", tone: bad }
+          - { sym: "~", label: "Subnet routes", status: "to the internet", tone: bad }
           - { sym: "~", label: "Database port", status: "open to anyone", tone: bad }
         badges: { db: { text: Public, tone: bad } }
         state: { internet: normal }

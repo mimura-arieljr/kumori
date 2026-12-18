@@ -94,7 +94,7 @@ steps:
     tag: { label: Cost, tone: info }
     keyIdea: { text: "Estimate before the sale, get warned on forecast, review after.", emphasis: "get warned on forecast" }
     changes:
-      - { sym: "+", label: "Pricing Calculator estimate", status: "before", tone: good }
+      - { sym: "+", label: "Cost estimate", status: "before the sale", tone: good }
       - { sym: "+", label: "Budget alert", status: "on forecast", tone: good }
       - { sym: "+", label: "Cost review", status: "after the sale", tone: good }
     metrics:
@@ -116,9 +116,9 @@ steps:
     tag: { label: Alarms, tone: info }
     keyIdea: { text: "An alarm nobody knows how to answer is only noise.", emphasis: "only noise" }
     changes:
-      - { sym: "+", label: "Seat sold more than once", status: "alarm", tone: good }
-      - { sym: "+", label: "App server errors", status: "alarm", tone: good }
-      - { sym: "+", label: "Oldest order's age", status: "alarm", tone: good }
+      - { sym: "+", label: "Alarm: seat sold 2+ times", status: "added", tone: good }
+      - { sym: "+", label: "Alarm: app server errors", status: "added", tone: good }
+      - { sym: "+", label: "Alarm: oldest order age", status: "added", tone: good }
       - { sym: "+", label: "Owner and runbook step", status: "per alarm", tone: neutral }
     state: { cloudwatch: new }
     metrics:
@@ -140,9 +140,9 @@ steps:
     tag: { label: Runbook, tone: info }
     keyIdea: { text: "Write the steps down before the day, and rehearse them.", emphasis: "rehearse them" }
     changes:
-      - { sym: "+", label: "Scale-out, test, alarms", status: "before", tone: neutral }
-      - { sym: "+", label: "Alarm to runbook links", status: "during", tone: neutral }
-      - { sym: "+", label: "Scale-in and review", status: "after", tone: neutral }
+      - { sym: "+", label: "Scale-out, test, alarms", status: "before the sale", tone: neutral }
+      - { sym: "+", label: "Alarm to runbook links", status: "during the sale", tone: neutral }
+      - { sym: "+", label: "Scale-in and review", status: "after the sale", tone: neutral }
     state: { cloudwatch: normal }
     metrics:
       alarms: { value: All OK, tone: good }
@@ -188,7 +188,7 @@ scenarios:
         keyIdea: { text: "Fans have paid but have no ticket. The alarm sees it before they complain.", emphasis: "before they complain" }
         changes:
           - { sym: "~", label: "Payment rate", status: "above load test", tone: warn }
-          - { sym: "~", label: "Orders wait, worker capped", status: "growing", tone: bad }
+          - { sym: "~", label: "Worker at its cap", status: "orders wait more", tone: bad }
           - { sym: "+", label: "Oldest-order alarm", status: "pages on-call", tone: bad }
         state: { cloudwatch: normal }
         metrics:
@@ -212,7 +212,7 @@ scenarios:
         changes:
           - { sym: "~", label: "Worker errors", status: "checked first", tone: neutral }
           - { sym: "~", label: "Worker max concurrency", status: "up one step", tone: good }
-          - { sym: "~", label: "Database, as queue drains", status: "watched", tone: neutral }
+          - { sym: "~", label: "Database during the drain", status: "watched", tone: neutral }
         state: { cloudwatch: normal }
         metrics:
           alarms: { value: Clearing, tone: warn }
